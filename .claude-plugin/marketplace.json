@@ -1,5 +1,6 @@
 {
   "name": "vorski-imagineering",
+  "description": "Imagineering: turn a Git repository into the shared working home of a project built by a team from several organisations",
   "owner": {
     "name": "Vorski Imagineering"
   },

@@ -12,7 +12,14 @@ Releases are named as gogogo names them: version `1.0.<build>`, the build being 
 
 ## Use it
 
-- **Claude Code:** install this repository as a plugin, then open your project and say "start a project here".
+- **Claude Code:** install the plugin from this repository:
+
+  ```
+  /plugin marketplace add Vorski-Imagineering/imagineering
+  /plugin install imagineering@vorski-imagineering
+  ```
+
+  On Claude Code 2.1.275 or later, one line does both: `/plugin install imagineering --marketplace Vorski-Imagineering/imagineering`. Then open your project and say "start a project here".
 - **Codex:** the `start-project` skill copies the skills into your project's `.agents/skills/`, so anyone who clones the project has them.
 
 ## Inside
