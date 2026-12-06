@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""Read, change and check an Imagineering project's data.
+
+This is the only thing that writes the data files. Every change is logged in .imagineering/data/actions.js
+with who made it, when and why (--why). Python standard library only.
+
+    python3 .imagineering/holon.py add person --name "Ana" --organisation Acme --role "..." --why "..."
+    python3 .imagineering/holon.py set demo:decision/go state=agreed band=finished --why "..."
+    python3 .imagineering/holon.py waiting --person ana
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from holonlib import catalogue, check, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
+from holonlib.datafile import DataFileError  # noqa: E402
+from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
+
+FIXED_FIELDS = ("id", "created", "type")
+
+
+class Usage(Exception):
+    pass
+
+
+def parse_value(text):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
+
+
+def parse_pairs(pairs):
+    """field=value pairs; a value of - is read from standard input (for long text or JSON with quotes)."""
+    fields = {}
+    used_stdin = False
+    for pair in pairs or []:
+        if "=" not in pair:
+            raise Usage(f"{pair!r} should look like field=value")
+        key, value = pair.split("=", 1)
+        if value == "-":
+            if used_stdin:
+                raise Usage("only one field can be read from standard input")
+            used_stdin = True
+            value = sys.stdin.read().strip()
+        fields[key.strip()] = parse_value(value)
+    return fields
+
+
+def need_why(args):
+    if not (args.why or "").strip():
+        raise Usage("say why with --why; every change is logged with its reason")
+    return args.why
+
+
+# ---- commands -------------------------------------------------------------------------------
+
+
+def cmd_init(args):
+    who = log.who_am_i(args.root, args.who)
+    made = init(args.root, args.name, args.short, args.kind, who, need_why(args),
+                description=args.description, parent=args.parent)
+    print("Started the project." if made else "The project is already set up; nothing changed.")
+    if args.plugin:
+        changed = sync.sync(args.root, args.plugin)
+        migrations.upgrade(args.root, args.plugin, who, args.why)
+        _, fixed = sync.doctor(args.root, fix=True)
+        print(f"Brought in the plugin ({len(changed)} files)." + ("".join("\n" + f for f in fixed)))
+
+
+def cmd_add(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    if args.what == "person":
+        if not (args.name and args.organisation and args.role is not None):
+            raise Usage("a person needs --name, --organisation and --role")
+        person = {"id": project.new_id("person", args.name, args.slug), "name": args.name,
+                  "organisation": args.organisation, "role": args.role, "bio": None}
+        project.people.append(person)
+        project.save()
+        project.log(who, "added person", [person["id"]], why)
+        print(person["id"])
+        return
+    if not (args.type and args.title):
+        raise Usage("an artifact needs --type and --title")
+    model.slugify(args.type)
+    run = project.require(args.run, "run") if args.run else None
+    if run is not None and not args.step:
+        raise Usage("--run needs --step too")
+    today = model.today()
+    record = {"id": project.new_id(args.type, args.title, args.slug), "type": args.type, "title": args.title,
+              "state": args.state or "drafted", "band": args.band or "active", "files": [], "runs": [],
+              "evidence": None, "approved": None, "created": today, "updated": today}
+    if record["band"] not in model.BANDS:
+        raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
+    extra = parse_pairs(args.set)
+    for key in FIXED_FIELDS:
+        if key in extra:
+            raise Refused(f"{key} is set by holon.py and can't be given")
+    record.update(extra)
+    if run is not None:
+        record["runs"].append({"run": run["id"], "step": args.step, "role": args.run_role})
+        run.setdefault("artifacts", []).append(record["id"])
+    project.add_artifact(record)
+    project.save()
+    project.log(who, "added " + args.type, [record["id"]] + ([run["id"]] if run else []), why)
+    print(record["id"])
+
+
+def cmd_set(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    record = project.require(args.id)
+    fields = parse_pairs(args.pairs)
+    for key in fields:
+        if key in FIXED_FIELDS:
+            raise Refused(f"{key} can't be changed")
+    if "band" in fields and fields["band"] not in model.BANDS:
+        raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
+    if "evidence" in fields and fields["evidence"] not in model.EVIDENCE + (None,):
+        raise Refused(f"evidence must be one of: {', '.join(model.EVIDENCE)}")
+    change = {k: [record.get(k), v] for k, v in fields.items() if record.get(k) != v}
+    if not change:
+        print("Nothing to change.")
+        return
+    record.update(fields)
+    if "updated" in record:
+        record["updated"] = model.today()
+    project.save()
+    project.log(who, "changed " + ", ".join(change), [args.id], why, change=change)
+    print(f"Changed {args.id}: " + ", ".join(change))
+
+
+def cmd_link(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    record = project.require(args.id)
+    if project.kind_of(args.id) in ("run", "person"):
+        raise Refused(f"{args.id} is a {project.kind_of(args.id)}; only documents and other records are linked")
+    run = project.require(args.run, "run")
+    steps = [s.get("id") for s in run.get("steps") or []]
+    if args.step not in steps:
+        raise Refused(f"{run['id']} has no step {args.step!r}; its steps are: {', '.join(steps)}")
+    links = record.setdefault("runs", [])
+    if any(l.get("run") == run["id"] and l.get("role") == args.role for l in links):
+        raise Refused(f"{args.id} is already linked to {run['id']} as {args.role}")
+    links.append({"run": run["id"], "step": args.step, "role": args.role})
+    if args.id not in run.setdefault("artifacts", []):
+        run["artifacts"].append(args.id)
+    if "updated" in record:
+        record["updated"] = model.today()
+    project.save()
+    project.log(who, "linked", [args.id, run["id"]], why)
+    print(f"Linked {args.id} to {run['id']} ({args.role}).")
+
+
+def cmd_whoami(args):
+    import settings
+
+    root = find_root(args.root)
+    if args.person:
+        settings.set_value("Me", args.person, root)
+        print(args.person)
+        return
+    print(log.who_am_i(root))
+
+
+def cmd_checkin(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    answers = {"did": args.did, "next": args.next, "need": args.need}
+    path = project.root / layout.checkins(project.root) / f"{model.today()}-{who}.md"
+    text = (f"# Check-in: {who}, {model.today()}\n\n## What I did\n\n{args.did}\n\n"
+            f"## What's next\n\n{args.next}\n\n## What I need\n\n{args.need}\n")
+    if path.exists():
+        text = path.read_text(encoding="utf-8").rstrip("\n") + "\n\n---\n\n" + text
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    project.log(who, "checked in", [], args.why or "check-in", checkin=answers)
+    print(f"Checked in: {path.relative_to(project.root)}")
+
+
+def split_ids(text):
+    return [part.strip() for part in (text or "").split(",") if part.strip()]
+
+
+def cmd_start_run(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    outline = parse_value(args.outline) if args.outline else None
+    run = runs.start_run(project, args.process, args.title, split_ids(args.participants), who, need_why(args),
+                         slug=args.slug, deadline=args.deadline, parent=args.parent, outline=outline,
+                         responsible=args.lead)
+    print(run["id"])
+
+
+def cmd_step(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    run = runs.open_step(project, args.run, args.step, who, need_why(args), state=args.state, band=args.band,
+                         ask=split_ids(args.ask), asked=args.asked, due=args.due)
+    print(f"{args.run}: {run['state']}")
+
+
+def cmd_give(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    run = runs.give(project, args.run, args.step, args.person or who, who, need_why(args),
+                    artifact=args.artifact, note=args.note)
+    print(f"{args.run}: {run['state']}")
+
+
+def show(args, data, lines):
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(lines) if lines else "Nothing.")
+
+
+def cmd_show(args):
+    record = Project.find(args.root).require(args.id)
+    print(json.dumps(record, ensure_ascii=False, indent=2))
+
+
+def cmd_waiting(args):
+    project = Project.find(args.root)
+    items = queries.waiting(project, person=args.person)
+    lines = [f"- {i['run_title']}: {i['step_name']} ({i['person']} owes {i['asked']}"
+             + (f", due {i['due']}" if i["due"] else "") + (", OVERDUE" if i["overdue"] else "") + f")  [{i['run']}]"
+             for i in items]
+    show(args, items, lines)
+
+
+def cmd_status(args):
+    project = Project.find(args.root)
+    data = queries.status(project, args.run)
+    run = data["run"]
+    lines = [f"{run['title']} [{run['id']}]: {run['state']} ({run['band']})"]
+    for step in data["steps"]:
+        mark = ">" if step["current"] else " "
+        line = f"{mark} {step['name']}: {step['state']} ({step['band']})"
+        if step["given_by"]:
+            line += "; given by " + ", ".join(step["given_by"])
+        if step["owed_by"]:
+            line += "; owed by " + ", ".join(step["owed_by"])
+        lines.append(line)
+    lines += [f"  artifact: {a['title']} ({a['type']}, {a['state']}) [{a['id']}]" for a in data["artifacts"]]
+    lines += [f"  child run: {c['title']} ({c['state']}) [{c['id']}]" for c in data["children"]]
+    show(args, data, lines)
+
+
+def cmd_find(args):
+    project = Project.find(args.root)
+    items = queries.find(project, type=args.type, state=args.state, band=args.band, person=args.person,
+                         since=args.since, text=args.text)
+    show(args, items, [f"- {i['title']} ({i['kind']}, {i['state']}) [{i['id']}]" for i in items])
+
+
+def cmd_changes(args):
+    project = Project.find(args.root)
+    items = queries.changes(project, args.since)
+    show(args, items, [f"- {a['when'][:16]} {a['who']}: {a['did']} {', '.join(a['on'])} ({a['why']})" for a in items])
+
+
+def cmd_suggest(args):
+    project = Project.find(args.root)
+    items = queries.suggest(project)
+    show(args, items, [f"- {i['text']}" for i in items])
+
+
+def cmd_check(args):
+    root = find_root(args.root)
+    if args.fix:
+        changed = check.fix_layout(root)
+        if changed:
+            who = log.who_am_i(root, args.who)
+            log.append_action(root, who, "tidied the layout of " + ", ".join(changed), [], args.why or "check --fix")
+            print("Tidied: " + ", ".join(changed))
+    problems = check.check(root)
+    for problem in problems:
+        where = problem.file + (f":{problem.line}" if problem.line else "")
+        print(f"{where}: " + (f"{problem.id}: " if problem.id else "") + problem.message)
+    if problems:
+        raise SystemExit(1)
+    print("All good.")
+
+
+def cmd_registry(args):
+    if args.plugin:
+        entries = catalogue.write_plugin_registry(args.plugin)
+        where = "the plugin"
+    else:
+        entries = catalogue.write_project_catalogue(find_root(args.root))
+        where = "this project"
+    counts = {k: sum(1 for e in entries if e["kind"] == k) for k in ("process", "type")}
+    print(f"Registry for {where}: {counts['process']} processes, {counts['type']} types.")
+
+
+def cmd_merge_driver(args):
+    code, message = merge.run_driver(args.base, args.ours, args.theirs, args.path)
+    if message:
+        print(message, file=sys.stderr)
+    if code:
+        raise SystemExit(code)
+
+
+def plugin_path(args, root):
+    import settings
+
+    path = args.plugin or settings.get("Plugin path", root) or release.installed(root)
+    if not path:
+        raise Usage("say where the plugin is with --plugin PATH (it is then remembered as your Plugin path)")
+    if not (Path(path) / "tools" / "holon.py").exists():
+        raise Refused(f"{path} doesn't look like the Imagineering plugin (no tools/holon.py there)")
+    if args.plugin:
+        settings.set_value("Plugin path", str(Path(path).resolve()), root)
+    return path
+
+
+def cmd_sync(args):
+    root = find_root(args.root)
+    try:
+        changed = sync.sync(root, plugin_path(args, root), force=args.force)
+    except release.Backwards as error:
+        raise Refused(str(error)) from error
+    print("Up to date; nothing changed." if not changed else "Updated from the plugin:\n" +
+          "\n".join("  " + c for c in changed))
+
+
+def cmd_version(args):
+    root = find_root(args.root)
+    plugin = Path(args.plugin) if args.plugin else release.installed(root)
+    copied = root / ".imagineering" / migrations.MANIFEST
+    source = copied.parent if copied.exists() else plugin if plugin and (plugin / migrations.MANIFEST).exists() else None
+    current = migrations.status(root, migrations.manifest(source) if source else None)
+    tools = release.project_release(root)
+    print(f"This project: Imagineering {release.label(tools)}, data schema {current['schema_version']}")
+    print("Applied migrations: " + (", ".join(current["migrations"]) or "none"))
+    if not plugin:
+        print("Installed plugin: not found (say where with --plugin PATH)")
+        return
+    theirs = release.identify(plugin)
+    print(f"Installed plugin: Imagineering {release.label(theirs)} at {plugin}")
+    print({"same": "Up to date.", "newer": "An update is available: run upgrade to apply it.",
+           "older": "The installed plugin is older than this project: update the plugin first.",
+           "diverged": "The project and the plugin are on different lines of history.",
+           "unknown": "Can't tell which is newer."}[release.relation(release.filled(tools, theirs), theirs)])
+
+
+def cmd_upgrade(args):
+    root = find_root(args.root)
+    who = log.who_am_i(root, args.who)
+    why = need_why(args)
+    plugin = plugin_path(args, root)
+    try:
+        result = migrations.upgrade(root, plugin, who, why, force=args.force)
+    except migrations.MigrationError as error:
+        raise Refused(str(error)) from error
+    changed = sync.sync(root, plugin, force=args.force)
+    _, fixed = sync.doctor(root, fix=True)
+    if result["ran"]:
+        print("Applied migrations: " + ", ".join(result["ran"]))
+    print(f"Imagineering {release.label(release.project_release(root))}, schema {result['after']['schema_version']}.")
+    if changed:
+        print(f"Synced {len(changed)} plugin files.")
+    for line in fixed:
+        print("Fixed: " + line)
+
+
+def cmd_migrate_layout(args):
+    root = find_root(args.root)
+    who = log.who_am_i(root, args.who)
+    why = need_why(args)
+    try:
+        moved = layout.migrate(root)
+    except (FileExistsError, FileNotFoundError) as error:
+        raise Refused(str(error)) from error
+    if not moved:
+        print("Already using the compact layout; nothing changed.")
+        return
+    log.append_action(root, who, "migrated the project to the compact layout", [], why)
+    print("Moved into the compact layout:\n" + "\n".join(f"  {old} -> {new}" for old, new in moved))
+
+
+def cmd_doctor(args):
+    root = find_root(args.root)
+    problems, fixed = sync.doctor(root, fix=args.fix)
+    for line in fixed:
+        print("Fixed: " + line)
+    for line in problems:
+        print(line)
+    if not problems and not fixed and not args.quiet:
+        print("All set.")
+
+
+# ---- parser ---------------------------------------------------------------------------------
+
+
+def build_parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--root", default=".", help="the project folder (default: here or above)")
+    common.add_argument("--who", help="person id making the change (default: your Me setting)")
+    common.add_argument("--why", help="why this change is made; required for every change")
+    common.add_argument("--via", choices=model.VIA, help="how the change is made (default: guessed)")
+
+    parser = argparse.ArgumentParser(prog="holon.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("init", parents=[common], help="start a project in this folder")
+    p.add_argument("--name", required=True)
+    p.add_argument("--short", required=True, help="short name used in every id, e.g. riverside")
+    p.add_argument("--kind", required=True, choices=model.KINDS_OF_REPO)
+    p.add_argument("--description")
+    p.add_argument("--parent", help="short name of the parent repo, if any")
+    p.add_argument("--plugin", help="the plugin folder: bring in its tools, pages and skills, then set up Git")
+    p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("add", parents=[common], help="add a person or an artifact")
+    p.add_argument("what", choices=("person", "artifact"))
+    p.add_argument("--name")
+    p.add_argument("--organisation")
+    p.add_argument("--role")
+    p.add_argument("--type")
+    p.add_argument("--title")
+    p.add_argument("--slug")
+    p.add_argument("--state")
+    p.add_argument("--band")
+    p.add_argument("--set", action="append", metavar="FIELD=VALUE")
+    p.add_argument("--run")
+    p.add_argument("--step")
+    p.add_argument("--role-in-run", dest="run_role", default="made", choices=model.LINK_ROLES)
+    p.set_defaults(func=cmd_add)
+
+    p = sub.add_parser("set", parents=[common], help="change fields of a record")
+    p.add_argument("id")
+    p.add_argument("pairs", nargs="+", metavar="FIELD=VALUE")
+    p.set_defaults(func=cmd_set)
+
+    p = sub.add_parser("link", parents=[common], help="say how a process worked on a record")
+    p.add_argument("id")
+    p.add_argument("--run", required=True)
+    p.add_argument("--step", required=True)
+    p.add_argument("--role", required=True, choices=model.LINK_ROLES)
+    p.set_defaults(func=cmd_link)
+
+    p = sub.add_parser("whoami", parents=[common], help="show or set who you are")
+    p.add_argument("person", nargs="?")
+    p.set_defaults(func=cmd_whoami)
+
+    p = sub.add_parser("checkin", parents=[common], help="record what you did, what's next, what you need")
+    p.add_argument("--did", required=True)
+    p.add_argument("--next", required=True)
+    p.add_argument("--need", required=True)
+    p.set_defaults(func=cmd_checkin)
+
+    p = sub.add_parser("start-run", parents=[common], help="start a run of a process (on a person's say-so)")
+    p.add_argument("process")
+    p.add_argument("--title", required=True)
+    p.add_argument("--participants", required=True, help="person ids, comma separated (the flow's members)")
+    p.add_argument("--lead", help="the person who leads the flow (METIS's responsible); defaults to whoever starts it")
+    p.add_argument("--slug")
+    p.add_argument("--deadline", help="YYYY-MM-DD")
+    p.add_argument("--parent", help="the run that suggested this one")
+    p.add_argument("--outline", help="JSON list of {id, heading, points, step}")
+    p.set_defaults(func=cmd_start_run)
+
+    p = sub.add_parser("step", parents=[common], help="open or update a step of a run")
+    p.add_argument("run")
+    p.add_argument("step")
+    p.add_argument("--state")
+    p.add_argument("--band", choices=model.BANDS)
+    p.add_argument("--ask", help="person ids to ask, comma separated")
+    p.add_argument("--asked", help="what they are asked for")
+    p.add_argument("--due", help="YYYY-MM-DD")
+    p.set_defaults(func=cmd_step)
+
+    p = sub.add_parser("give", parents=[common], help="record a person's part in a step")
+    p.add_argument("run")
+    p.add_argument("step")
+    p.add_argument("--person", help="whose part (default: you)")
+    p.add_argument("--artifact", help="the artifact they gave, if any")
+    p.add_argument("--note")
+    p.set_defaults(func=cmd_give)
+
+    p = sub.add_parser("show", parents=[common], help="print one record in full")
+    p.add_argument("id")
+    p.add_argument("--json", action="store_true", help="(the record is always printed as JSON)")
+    p.set_defaults(func=cmd_show)
+
+    p = sub.add_parser("waiting", parents=[common], help="what is waiting on whom")
+    p.add_argument("--person")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_waiting)
+
+    p = sub.add_parser("status", parents=[common], help="where a run stands")
+    p.add_argument("run")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("find", parents=[common], help="find runs, artifacts and people")
+    for option in ("--type", "--state", "--band", "--person", "--since", "--text"):
+        p.add_argument(option)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_find)
+
+    p = sub.add_parser("changes", parents=[common], help="logged changes since a date")
+    p.add_argument("--since", required=True, help="YYYY-MM-DD")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_changes)
+
+    p = sub.add_parser("suggest", parents=[common], help="plain suggestions for what to do next")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_suggest)
+
+    p = sub.add_parser("check", parents=[common], help="check the data's format, ids and references")
+    p.add_argument("--fix", action="store_true", help="rewrite files in holon.py's layout (no content change)")
+    p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("registry", parents=[common], help="regenerate the catalogue of processes and types")
+    p.add_argument("--plugin", help="build the plugin's own registry from this plugin folder")
+    p.set_defaults(func=cmd_registry)
+
+    p = sub.add_parser("merge-driver", help="(called by git) merge a data file record by record")
+    p.add_argument("base")
+    p.add_argument("ours")
+    p.add_argument("theirs")
+    p.add_argument("path", nargs="?", default="")
+    p.set_defaults(func=cmd_merge_driver)
+
+    p = sub.add_parser("sync", parents=[common], help="bring in the plugin's tools, pages and skills")
+    p.add_argument("--plugin", help="the plugin folder (default: your Plugin path setting, else Claude Code's install)")
+    p.add_argument("--force", action="store_true", help="copy from a plugin older than the project, on purpose")
+    p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("version", parents=[common], help="show this project's release and the installed plugin's")
+    p.add_argument("--plugin", help="the plugin folder (default: your Plugin path setting, else Claude Code's install)")
+    p.set_defaults(func=cmd_version)
+
+    p = sub.add_parser("upgrade", parents=[common], help="apply missing migrations and sync the plugin")
+    p.add_argument("--plugin", help="the plugin folder (default: your Plugin path setting, else Claude Code's install)")
+    p.add_argument("--force", action="store_true", help="copy from a plugin older than the project, on purpose")
+    p.set_defaults(func=cmd_upgrade)
+
+    p = sub.add_parser("migrate-layout", parents=[common], help="move a legacy project into the compact layout")
+    p.set_defaults(func=cmd_migrate_layout)
+
+    p = sub.add_parser("doctor", parents=[common], help="check this clone is set up safely")
+    p.add_argument("--fix", action="store_true")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_doctor)
+
+    for register in EXTRA_COMMANDS:
+        register(sub, common)
+    return parser
+
+
+EXTRA_COMMANDS = []
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    log.set_via(getattr(args, "via", None))
+    try:
+        args.func(args)
+    except Usage as problem:
+        print(f"holon.py: {problem}", file=sys.stderr)
+        return 2
+    except DataFileError as problem:
+        print(f"{problem}\nA data file can't be read. Run holon.py check to see what to fix.", file=sys.stderr)
+        return 1
+    except (Refused, NotAProject, log.WhoError, ValueError) as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

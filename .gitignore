@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+.superpowers/
+settings/*
+!settings/README.md
+build-plan/

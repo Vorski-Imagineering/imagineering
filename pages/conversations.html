@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversations</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Conversations</h1>
+  <p class="lede">The project's meetings and calls, newest first: who was there, what was said, and the transcript where one is kept.</p>
+  <div id="conversations"></div>
+  <footer class="footer">Drawn from the project's meeting notes. To add one, ask the assistant in your session: log the meeting, and give it the transcript or your notes.</footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("conversations.html");
+  var box = document.getElementById("conversations");
+  var notes = HP.artifacts("meeting-notes").slice().sort(function (a, b) {
+    return (b.created || "").localeCompare(a.created || "");
+  });
+  if (!notes.length) {
+    box.appendChild(E("p", { "class": "empty" },
+      "No meetings are recorded yet. Ask the assistant in your session to log one from its transcript or notes."));
+    return;
+  }
+  notes.forEach(function (note) {
+    var meta = [E("span", { "class": "tag" }, note.transcript ? "Transcript" : "Notes"), " ", HP.band(note.band)];
+    if (note.created) meta.push(" · logged " + HP.date(note.created));
+    if ((note.attended || []).length) meta.push(" · " + HP.names(note.attended));
+    var run = (note.runs || [])[0];
+    box.appendChild(E("article", { "class": "card" }, [
+      E("div", { "class": "item-title", role: "heading", "aria-level": "2" }, HP.link(note.id)),
+      E("div", { "class": "item-meta" }, meta),
+      note.body ? E("p", {}, note.body) : null,
+      note.transcript ? E("p", { "class": "muted" }, E("a", { href: HP.fileHref(note.transcript) }, "Read the transcript")) : null,
+      run ? E("p", { "class": "muted" }, ["From ", HP.link(run.run)]) : null
+    ]));
+  });
+});
+</script>
+</body>
+</html>

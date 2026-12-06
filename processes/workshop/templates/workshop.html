@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+  A workshop page. Copy to .imagineering/data/artifacts/workshop/<slug>/workshop.html and fill every {{...}}.
+  One <section class="section workshop-slide"> per step: no sub-slides. Add data-skip-live to
+  skip a slide in the room.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{Workshop title}}</title>
+<link rel="stylesheet" href="../../../../viewer/theme.css">
+<script src="../../../../viewer/holon-pages.js"></script>
+<style>
+.workshop-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .5rem 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; text-wrap: balance; }
+.workshop-question { font: 400 clamp(1.4rem, 3vw, 2.4rem)/1.2 var(--serif); }
+.workshop-timer { margin-left: auto; font-variant-numeric: tabular-nums; }
+.workshop-answers { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .5rem 1rem; }
+.workshop-answers dd { margin: 0; }
+</style>
+</head>
+<body data-masthead>
+<main class="page" id="main">
+  <h1>{{Workshop title}}</h1>
+  <p class="lede">{{What this workshop is trying to make happen}} <span class="muted"><time datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time></span></p>
+
+  <nav class="workshop-bar" aria-label="Slides">
+    <span id="position" aria-live="polite"></span>
+    <progress id="slide-progress" aria-label="Slide position"></progress>
+    <button type="button" class="button" id="previous">Previous</button>
+    <button type="button" class="button" id="next">Next</button>
+    <!-- Set data-slide, data-speaker and data-started-at (ISO time) when someone starts; data-ended-at when they finish. -->
+    <span class="workshop-timer" id="speaker-timer" hidden data-slide="" data-speaker="" data-started-at="" data-ended-at=""><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
+  </nav>
+
+  <!-- The brief, from framing the workshop: the first slide, read out to open. -->
+  <section class="section workshop-slide" id="brief" aria-labelledby="brief-title">
+    <h2 id="brief-title" tabindex="-1">Why we're here</h2>
+    <dl class="workshop-answers">
+      <dt>Outcome</dt><dd>{{What we leave with, in one sentence}}</dd>
+      <dt>Decide or inform</dt><dd>{{Do we decide here, or shape something someone else decides?}}</dd>
+      <dt>Who's here</dt><dd>{{The members, and what each brings}}</dd>
+      <dt>If we don't get there</dt><dd>{{What happens if this workshop doesn't reach its outcome}}</dd>
+      <dt>Constraints</dt><dd>{{Time, what is already settled, what is out of scope}}</dd>
+    </dl>
+  </section>
+
+  <!-- Copy this section once per step. -->
+  <section class="section workshop-slide" id="{{slide-id}}" aria-labelledby="{{slide-id}}-title">
+    <p class="muted"><span class="tag">{{Group}}</span> {{0–12 min}}</p>
+    <h2 id="{{slide-id}}-title" tabindex="-1">{{Slide title}}</h2>
+    <p class="prose">{{One line of context, with links to separate pages for reading material}}</p>
+
+    <div class="card" data-round="opening">
+      <h3>First round</h3>
+      <blockquote class="quote workshop-question">{{Opening question}}</blockquote>
+      <p class="muted">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Waiting</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="analysis">
+      <h3>Analysis and follow-up questions</h3>
+      <!-- What to compare, which choice to surface, how many follow-ups. A specialist slide names its brief here. -->
+      <p class="muted">After the first round</p>
+    </div>
+
+    <div class="card" data-round="followup">
+      <h3>Second round</h3>
+      <p class="muted">Speaking order: {{PERSON_A}}, then {{PERSON_B}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Waiting</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="readback">
+      <h3>Readback</h3>
+      <p class="muted">What we heard, and what remains open</p>
+    </div>
+  </section>
+
+  <!-- Keep this slide last. -->
+  <section class="section workshop-slide" id="open-questions" aria-labelledby="open-questions-title">
+    <h2 id="open-questions-title" tabindex="-1">Open questions</h2>
+    <ul class="list"><li class="item muted">Nothing yet</li></ul>
+  </section>
+
+  <footer class="footer">{{Where this comes from: the agenda and records it draws on}}</footer>
+</main>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section[id][aria-labelledby]'));
+  var byId = function (id) { return document.getElementById(id); };
+  var timer = byId('speaker-timer'), index = 0;
+  var startedAt = Date.parse(timer.dataset.startedAt), endedAt = Date.parse(timer.dataset.endedAt);
+  byId('slide-progress').max = slides.length;
+
+  function tick() {
+    var active = isFinite(startedAt) && timer.dataset.speaker && timer.dataset.slide === slides[index].id;
+    timer.hidden = !active;
+    if (!active) return;
+    var seconds = Math.max(0, Math.floor(((isFinite(endedAt) ? endedAt : Date.now()) - startedAt) / 1000));
+    byId('speaker-name').textContent = timer.dataset.speaker;
+    byId('speaker-elapsed').textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
+  }
+  function show(moved) {
+    var found = slides.map(function (s) { return '#' + s.id; }).indexOf(location.hash);
+    index = found < 0 ? 0 : found;
+    slides.forEach(function (s, i) { s.hidden = i !== index; });
+    byId('previous').disabled = index === 0;
+    byId('next').disabled = index === slides.length - 1;
+    byId('position').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length;
+    byId('slide-progress').value = index + 1;
+    tick();
+    if (moved) { slides[index].querySelector('h2').focus({ preventScroll: true }); scrollTo(0, 0); }
+  }
+  function move(step) {
+    var to = index + step;
+    while (slides[to] && slides[to].hasAttribute('data-skip-live')) to += step;
+    if (slides[to]) location.hash = slides[to].id;
+  }
+  byId('previous').addEventListener('click', function () { move(-1); });
+  byId('next').addEventListener('click', function () { move(1); });
+  addEventListener('hashchange', function () { show(true); });
+  addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
+  });
+  show(false);
+  setInterval(tick, 1000);
+})();
+</script>
+<!-- Shows edits on screen during the workshop. Remove this line once it is over. -->
+<script>setTimeout(function () { location.reload(); }, 5000);</script>
+</body>
+</html>

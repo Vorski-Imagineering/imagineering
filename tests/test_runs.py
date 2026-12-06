@@ -1,0 +1,204 @@
+import os
+import shutil
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tests.support import PLUGIN, ProjectCase, cli
+from holonlib import datafile, layout
+from holonlib.project import Project
+
+FIXTURE = PLUGIN / "tests" / "fixtures" / "catalogue.js"
+
+
+def at(when):
+    return mock.patch.dict(os.environ, {"HOLON_NOW": when})
+
+
+class RunCase(ProjectCase):
+    def setUp(self):
+        # Made at a fixed time, before every time the tests pin, so "changes since" never sees it.
+        with at("2026-12-03T08:00:00+00:00"):
+            self.make_project()
+        shutil.copy(FIXTURE, self.root / ".imagineering" / "catalogue.js")
+
+    def tearDown(self):
+        self.drop_project()
+
+    def ok(self, *args, who="victor"):
+        code, out, err = cli(self.root, *args, who=who)
+        self.assertEqual(code, 0, err)
+        return out.strip()
+
+    def start(self, *extra):
+        with at("2026-12-03T09:00:00+00:00"):
+            return self.ok("start-run", "questionnaire", "--title", "Goals questionnaire",
+                           "--participants", "ana,ben", "--why", "plan goals", *extra)
+
+    def run_record(self, run_id="demo:run/goals-questionnaire"):
+        return Project(self.root).get(run_id)
+
+    def step(self, name, run_id="demo:run/goals-questionnaire"):
+        return next(s for s in self.run_record(run_id)["steps"] if s["id"] == name)
+
+    def actions(self):
+        return datafile.read(self.root / layout.actions(self.root))[1]
+
+
+class StartRunTest(RunCase, unittest.TestCase):
+    def test_start_makes_steps_and_parts(self):
+        run_id = self.start()
+        self.assertEqual(run_id, "demo:run/goals-questionnaire")
+        run = self.run_record()
+        self.assertEqual([s["id"] for s in run["steps"]], ["draft", "answer", "bring-together"])
+        self.assertEqual(run["step"], "draft")
+        self.assertEqual(run["started_by"], "victor")
+        self.assertEqual(run["started"], "2026-12-03")
+        self.assertEqual(run["participants"], ["ana", "ben"])
+        self.assertEqual(self.step("draft")["band"], "waiting")
+        self.assertEqual([p["person"] for p in self.step("draft")["people"]], ["victor"])
+        self.assertEqual([p["person"] for p in self.step("answer")["people"]], ["ana", "ben"])
+        self.assertEqual(self.step("answer")["people"][0]["asked"], "answers")
+        self.assertEqual(self.step("answer")["band"], "not started")
+        self.assertEqual(self.step("bring-together")["people"], [])
+        self.assertEqual(run["state"], "waiting on Victor for the questions")
+
+    def test_unknown_participant_refused(self):
+        code, _, err = cli(self.root, "start-run", "questionnaire", "--title", "Q", "--participants", "zoe",
+                           "--why", "x")
+        self.assertEqual(code, 1)
+        self.assertIn("Add them first", err)
+
+    def test_unknown_process_refused(self):
+        code, _, err = cli(self.root, "start-run", "nope", "--title", "Q", "--participants", "ana", "--why", "x")
+        self.assertEqual(code, 1)
+        self.assertIn("questionnaire", err)
+
+    def test_outline_defaults_from_process(self):
+        self.ok("start-run", "plan-a-chapter", "--title", "Chapter 3", "--participants", "ana", "--why", "x")
+        run = self.run_record("demo:run/chapter-3")
+        self.assertEqual(run["outline"][0]["id"], "goals")
+        self.assertEqual(run["step"], "look-back")
+        self.assertEqual(run["band"], "active")
+
+    def test_child_run_links_both_ways(self):
+        self.ok("start-run", "plan-a-chapter", "--title", "Chapter 3", "--participants", "ana", "--why", "x")
+        child = self.start("--parent", "demo:run/chapter-3")
+        self.assertEqual(self.run_record(child)["parent"], "demo:run/chapter-3")
+        self.assertEqual(self.run_record("demo:run/chapter-3")["children"], [child])
+
+    def test_start_names_one_lead(self):
+        self.start()
+        self.assertEqual(self.run_record()["responsible"], "victor")
+
+    def test_start_with_another_lead(self):
+        self.start("--lead", "ana")
+        self.assertEqual(self.run_record()["responsible"], "ana")
+
+    def test_start_with_unknown_lead_refused(self):
+        with at("2026-12-03T09:00:00+00:00"):
+            code, _, err = cli(self.root, "start-run", "questionnaire", "--title", "Goals questionnaire",
+                               "--participants", "ana,ben", "--lead", "nobody", "--why", "plan goals", who="victor")
+        self.assertNotEqual(code, 0)
+
+    def test_start_logs_once(self):
+        before = len(self.actions())
+        self.start()
+        self.assertEqual(len(self.actions()), before + 1)
+        self.assertEqual(self.actions()[-1]["did"], "started run")
+
+
+class GiveTest(RunCase, unittest.TestCase):
+    def draft_done(self):
+        self.start("--deadline", "2026-12-10")
+        self.ok("add", "artifact", "--type", "questionnaire", "--title", "Goals questions",
+                "--run", "demo:run/goals-questionnaire", "--step", "draft", "--why", "drafted")
+        self.ok("give", "demo:run/goals-questionnaire", "draft", "--artifact", "demo:questionnaire/goals-questions",
+                "--why", "drafted")
+
+    def test_finishing_draft_opens_answer(self):
+        self.draft_done()
+        self.assertEqual(self.step("draft")["band"], "finished")
+        self.assertEqual(self.run_record()["step"], "answer")
+        self.assertEqual(self.step("answer")["band"], "waiting")
+        self.assertEqual(self.run_record()["state"], "waiting on Ana and Ben for answers")
+
+    def test_both_answers_finish_the_step(self):
+        self.draft_done()
+        self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "my answers", who="ana")
+        self.assertEqual(self.step("answer")["band"], "waiting")
+        self.assertEqual(self.run_record()["state"], "waiting on Ben for answers")
+        self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "my answers", who="ben")
+        self.assertEqual(self.step("answer")["band"], "finished")
+        self.assertEqual(self.run_record()["step"], "bring-together")
+        self.assertEqual(self.step("bring-together")["band"], "active")
+        part = self.step("answer")["people"][1]
+        self.assertTrue(part["done"])
+        self.assertTrue(part["given"])
+
+    def test_number_rule(self):
+        self.draft_done()
+        project = Project(self.root)
+        run = project.get("demo:run/goals-questionnaire")
+        next(s for s in run["steps"] if s["id"] == "answer")["complete"] = {"when": 1}
+        project.save()
+        self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "mine", who="ana")
+        self.assertEqual(self.step("answer")["band"], "finished")
+
+    def test_deadline_passing_never_completes(self):
+        self.draft_done()
+        with at("2026-12-12T09:00:00+00:00"):
+            self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "late", who="ana")
+        self.assertEqual(self.step("answer")["band"], "waiting")
+        self.assertEqual(self.step("answer")["state"], "deadline passed, still owed by Ben")
+
+    def test_unknown_person_refused(self):
+        self.draft_done()
+        code, _, err = cli(self.root, "give", "demo:run/goals-questionnaire", "answer", "--why", "x", who="zoe")
+        self.assertEqual(code, 1)
+        self.assertIn("Add them first", err)
+
+    def test_someone_elses_person_step_refused(self):
+        self.start()
+        code, _, err = cli(self.root, "give", "demo:run/goals-questionnaire", "draft", "--why", "x", who="ana")
+        self.assertEqual(code, 1)
+        self.assertIn("Victor", err)
+
+    def test_step_not_started_refused(self):
+        self.start()
+        code, _, err = cli(self.root, "give", "demo:run/goals-questionnaire", "answer", "--why", "x", who="ana")
+        self.assertEqual(code, 1)
+        self.assertIn("hasn't started", err)
+
+    def test_last_step_finishes_all(self):
+        self.draft_done()
+        for who in ("ana", "ben"):
+            self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "mine", who=who)
+        self.ok("give", "demo:run/goals-questionnaire", "bring-together", "--why", "summary")
+        run = self.run_record()
+        self.assertEqual(run["state"], "all steps done")
+        self.assertEqual(run["band"], "active")
+
+    def test_artifact_given_is_linked(self):
+        self.draft_done()
+        art = Project(self.root).get("demo:questionnaire/goals-questions")
+        self.assertEqual(art["runs"], [{"run": "demo:run/goals-questionnaire", "step": "draft", "role": "made"}])
+        self.assertEqual(self.step("draft")["people"][0]["artifact"], "demo:questionnaire/goals-questions")
+
+
+class OpenStepTest(RunCase, unittest.TestCase):
+    def test_open_step_with_people(self):
+        self.ok("start-run", "plan-a-chapter", "--title", "Chapter 3", "--participants", "ana", "--why", "x")
+        self.ok("step", "demo:run/chapter-3", "goals", "--ask", "ana,ben", "--asked", "their goals",
+                "--due", "2026-12-10", "--why", "start goals")
+        run = Project(self.root).get("demo:run/chapter-3")
+        goals = next(s for s in run["steps"] if s["id"] == "goals")
+        self.assertEqual(run["step"], "goals")
+        self.assertEqual([p["person"] for p in goals["people"]], ["ana", "ben"])
+        self.assertEqual(goals["people"][1]["due"], "2026-12-10")
+        self.assertEqual(goals["band"], "waiting")
+        self.assertEqual(goals["state"], "waiting on Ana and Ben for their goals")
+
+
+if __name__ == "__main__":
+    unittest.main()

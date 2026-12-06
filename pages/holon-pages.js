@@ -1,0 +1,422 @@
+/* Imagineering pages: load the project's data files and help draw them.
+ *
+ * Data files are plain JSON wrapped as HOLON.data("<name>", [ ... ]); and loaded with classic
+ * <script> tags, so pages open by double-click with nothing installed. This file defines HOLON
+ * (which the data files call) and HP (which pages use). Copied into each project by sync.
+ */
+(function () {
+  "use strict";
+
+  var store = {};
+  window.HOLON = { data: function (name, records) { store[name] = records; } };
+
+  var BANDS = ["not started", "active", "waiting", "finished"];
+  /* The viewer lives in .imagineering/viewer. Pages anywhere in the repository find both the
+     project root (HP.base) and the standard pages (HP.pages) from this script's own address. */
+  var here = "";
+  try {
+    var me = document.currentScript;
+    here = ((me && me.getAttribute("src")) || "").replace(/holon-pages\.js(?:[?#].*)?$/, "");
+  } catch (e) { here = ""; }
+  var HP = { base: here + "../../", pages: here, problems: [], store: store };
+  var started = false;
+
+  /* ---- loading ------------------------------------------------------------------------- */
+
+  function loadScript(file, name, optional, next) {
+    var tag = document.createElement("script");
+    tag.src = HP.base + file;
+    tag.onload = function () {
+      if (!(name in store) && !optional) HP.problems.push(file);
+      next();
+    };
+    tag.onerror = function () {
+      if (!optional) HP.problems.push(file);
+      next();
+    };
+    document.head.appendChild(tag);
+  }
+
+  function loadAll(list, done) {
+    if (!list.length) return done();
+    var first = list[0];
+    loadScript(first[0], first[1], first[2], function () { loadAll(list.slice(1), done); });
+  }
+
+  HP.load = function (onReady) {
+    started = true;
+    var core = [[".imagineering/data/holon.js", "holon"], [".imagineering/catalogue.js", "catalogue"],
+                [".imagineering/data/runs.js", "runs"], [".imagineering/data/people.js", "people"],
+                [".imagineering/data/actions.js", "actions"], [".imagineering/settings/me.js", "me", true],
+                [".imagineering/pages.js", "own-pages", true]];
+    loadAll(core, function () {
+      var types = (HP.holon().types || []).map(function (t) {
+        return [".imagineering/data/artifacts/" + t + "/records.js", "artifacts/" + t];
+      });
+      loadAll(types, function () {
+        if (HP.problems.length) showProblems();
+        try { autoMenu(); onReady(); } catch (error) {
+          HP.problems.push("(page) " + error.message);
+          showProblems();
+          throw error;
+        }
+      });
+    });
+  };
+
+  function showProblems() {
+    var old = document.getElementById("hp-banner");
+    if (old) old.remove();
+    var banner = HP.el("div", { "class": "banner", id: "hp-banner", role: "alert" }, [
+      HP.el("strong", {}, "Couldn't read " + HP.problems.join(", ") + ". "),
+      "Some of this page may be missing. Check the project with ",
+      HP.el("code", {}, "python3 .imagineering/holon.py check"),
+      " to see what to fix."
+    ]);
+    document.body.insertBefore(banner, document.body.firstChild);
+  }
+
+  /* ---- data ---------------------------------------------------------------------------- */
+
+  HP.data = function (name) { return store[name] || []; };
+  HP.holon = function () { return (store.holon || [])[0] || {}; };
+  HP.runs = function () { return HP.data("runs"); };
+  HP.people = function () { return HP.data("people"); };
+  HP.actions = function () { return HP.data("actions"); };
+  HP.catalogue = function () { return HP.data("catalogue"); };
+  /* Pages made for this project (listed by sync and the doctor): [{path, title}], paths from the root. */
+  HP.ownPages = function () { return HP.data("own-pages"); };
+  HP.process = function (id) {
+    return HP.catalogue().filter(function (e) { return e.kind === "process" && e.id === id; })[0] || null;
+  };
+
+  HP.artifacts = function (type) {
+    var out = [];
+    Object.keys(store).forEach(function (key) {
+      if (key.indexOf("artifacts/") !== 0) return;
+      if (type && key !== "artifacts/" + type) return;
+      out = out.concat(store[key]);
+    });
+    return out;
+  };
+
+  /* Documents: records whose type the catalogue marks as a document (and always the "document" type). */
+  HP.isDocument = function (record) {
+    if (!record || !record.type) return false;
+    if (record.type === "document") return true;
+    return HP.catalogue().some(function (e) { return e.kind === "type" && e.id === record.type && e.document; });
+  };
+  HP.documents = function () { return HP.artifacts().filter(HP.isDocument); };
+
+  /* How a process worked on a record, as people say it: "reviewed in", "started in". */
+  var ROLE_VERBS = { starts: "started in", drafts: "drafted in", reviews: "reviewed in", revises: "revised in",
+                     uses: "used in", made: "made in", used: "used in" };
+  HP.roleVerb = function (role) { return ROLE_VERBS[role] || "linked to"; };
+
+  HP.get = function (id) {
+    var all = HP.runs().concat(HP.artifacts(), HP.people());
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  };
+
+  HP.person = function (id) {
+    var p = HP.get(id);
+    return p && p.name ? p.name : id;
+  };
+
+  HP.names = function (ids) {
+    var names = (ids || []).map(HP.person);
+    if (names.length < 2) return names.join("");
+    return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  };
+
+  HP.today = function () {
+    var d = new Date();
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  };
+
+  /* Who is looking: settings/me.js, else a choice remembered in this browser. */
+  function meKey() { return "imagineering:me:" + (HP.holon().short || ""); }
+  HP.me = function () {
+    var fromSettings = (store.me || [])[0];
+    if (fromSettings && fromSettings.person) return fromSettings.person;
+    try { return window.localStorage.getItem(meKey()); } catch (e) { return null; }
+  };
+  HP.setMe = function (id) {
+    try { window.localStorage.setItem(meKey(), id); } catch (e) { /* private mode */ }
+  };
+  HP.picker = function (onPick) {
+    var select = HP.el("select", { id: "hp-me" }, [HP.el("option", { value: "" }, "Choose…")].concat(
+      HP.people().map(function (p) { return HP.el("option", { value: p.id }, p.name); })));
+    select.value = HP.me() || "";
+    select.addEventListener("change", function () { HP.setMe(select.value); if (onPick) onPick(select.value); });
+    return HP.el("label", { "class": "picker" }, ["You are ", select]);
+  };
+
+  /* Last visit, kept in this browser. Returns the previous visit and records this one. */
+  HP.lastVisit = function () {
+    var key = "imagineering:visit:" + (HP.holon().short || "");
+    var previous = null;
+    try {
+      previous = window.localStorage.getItem(key);
+      window.localStorage.setItem(key, new Date().toISOString());
+    } catch (e) { /* private mode */ }
+    return previous;
+  };
+
+  /* What each person still owes, in steps that are open. */
+  HP.waiting = function (person) {
+    var today = HP.today(), out = [];
+    HP.runs().forEach(function (run) {
+      if (run.band === "finished") return;
+      (run.steps || []).forEach(function (step) {
+        if (step.band !== "active" && step.band !== "waiting") return;
+        (step.people || []).forEach(function (part) {
+          if (part.done || (person && part.person !== person)) return;
+          out.push({ run: run, step: step, part: part, overdue: !!(part.due && part.due < today) });
+        });
+      });
+    });
+    out.sort(function (a, b) {
+      if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+      return (a.part.due || "9999").localeCompare(b.part.due || "9999");
+    });
+    return out;
+  };
+
+  /* The same three plain suggestions as holon.py suggest. */
+  HP.suggest = function () {
+    var out = [], today = HP.today();
+    HP.waiting().forEach(function (w) {
+      if (w.overdue) out.push({ text: HP.person(w.part.person) + "'s " + w.part.asked + " for " + w.run.title +
+        " were due " + HP.date(w.part.due) + ". Send a reminder, or go on without them?", on: w.run.id });
+    });
+    var last = {};
+    HP.actions().forEach(function (a) { (a.on || []).forEach(function (id) { last[id] = a.when; }); });
+    HP.runs().forEach(function (run) {
+      if (run.band === "finished") return;
+      var def = HP.process(run.process) || { steps: [] };
+      var defs = {};
+      (def.steps || []).forEach(function (s) { defs[s.id] = s; });
+      var wanted = [];
+      (run.steps || []).forEach(function (s) {
+        if (s.band === "finished") wanted = wanted.concat((defs[s.id] || {}).may_trigger || []);
+      });
+      if ((run.steps || []).length && run.steps.every(function (s) { return s.band === "finished"; })) {
+        wanted = wanted.concat(def.may_trigger || []);
+      }
+      var started = (run.children || []).map(function (c) { return (HP.get(c) || {}).process; });
+      wanted.filter(function (p, i) { return wanted.indexOf(p) === i && started.indexOf(p) < 0; })
+        .forEach(function (p) {
+          var name = ((HP.process(p) || {}).name || p).toLowerCase();
+          out.push({ text: run.title + " could lead to a " + name + ". Start one?", on: run.id });
+        });
+      var since = (last[run.id] || run.started || today).slice(0, 10);
+      if ((Date.parse(today) - Date.parse(since)) / 86400000 >= 14) {
+        out.push({ text: run.title + " has had no change since " + HP.date(since) + ". Still going?", on: run.id });
+      }
+    });
+    return out;
+  };
+
+  /* ---- drawing ------------------------------------------------------------------------- */
+
+  HP.el = function (tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (attrs[k] === null || attrs[k] === undefined || attrs[k] === false) return;
+      if (k === "html") node.innerHTML = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    [].concat(children === undefined ? [] : children).forEach(function (child) {
+      if (child === null || child === undefined || child === false) return;
+      node.appendChild(typeof child === "string" || typeof child === "number" ?
+        document.createTextNode(String(child)) : child);
+    });
+    return node;
+  };
+
+  HP.esc = function (text) {
+    return String(text === null || text === undefined ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  };
+
+  /* A small, safe Markdown: paragraphs, headings, lists, bold, italics, code, links. */
+  HP.md = function (text) {
+    function inline(s) {
+      return HP.esc(s)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|[^):\s]+\.(?:html|md|pdf)(?:#[^)\s]*)?)\)/g,
+          '<a href="$2">$1</a>');
+    }
+    var html = [], list = null, para = [];
+    function flushPara() { if (para.length) { html.push("<p>" + inline(para.join(" ")) + "</p>"); para = []; } }
+    function flushList() { if (list) { html.push("<" + list.tag + ">" + list.items.join("") + "</" + list.tag + ">"); list = null; } }
+    String(text || "").split(/\r?\n/).forEach(function (line) {
+      var m;
+      if (!line.trim()) { flushPara(); flushList(); return; }
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+        flushPara(); flushList();
+        var level = Math.min(m[1].length + 2, 6);
+        html.push("<h" + level + ">" + inline(m[2]) + "</h" + level + ">");
+        return;
+      }
+      if ((m = line.match(/^\s*(?:[-*]|(\d+)[.)])\s+(.*)$/))) {
+        flushPara();
+        var tag = m[1] ? "ol" : "ul";
+        if (!list || list.tag !== tag) { flushList(); list = { tag: tag, items: [] }; }
+        list.items.push("<li>" + inline(m[2]) + "</li>");
+        return;
+      }
+      if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); html.push('<blockquote class="quote">' + inline(m[1]) + "</blockquote>"); return; }
+      flushList();
+      para.push(line.trim());
+    });
+    flushPara(); flushList();
+    return html.join("\n");
+  };
+
+  HP.slug = function (text) { return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-"); };
+
+  HP.band = function (band) {
+    var known = BANDS.indexOf(band) >= 0;
+    return HP.el("span", { "class": "band band-" + (known ? HP.slug(band) : "not-started") }, known ? band : "no band");
+  };
+
+  HP.gap = function (value, question) {
+    var empty = value === null || value === undefined || value === "" ||
+      (Array.isArray(value) && !value.length);
+    if (empty) return HP.el("span", { "class": "gap" }, question || "Not known yet");
+    return document.createTextNode(String(value));
+  };
+
+  HP.date = function (iso) {
+    if (!iso) return "";
+    var d = new Date(String(iso).slice(0, 10) + "T12:00:00");
+    if (isNaN(d)) return String(iso);
+    return d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+      "Dec"][d.getMonth()] + " " + d.getFullYear();
+  };
+
+  /* Links that come from data: only web addresses, mail and plain relative links, never a script. */
+  HP.safeHref = function (url) {
+    var text = String(url === null || url === undefined ? "" : url).trim();
+    if (!text || /^\/\//.test(text)) return null;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return /^(https?|mailto):/i.test(text) ? text : null;
+    return text;
+  };
+  /* A file in the repository, given from the project's root, as seen from pages/. */
+  HP.fileHref = function (path) {
+    var safe = HP.safeHref(path);
+    if (!safe || /^[a-z][a-z0-9+.-]*:/i.test(safe) || safe.charAt(0) === "#") return safe;
+    return HP.base + safe.replace(/^\/+/, "");
+  };
+  /* A source: {url} for the web, {path} for a file in the repository. */
+  HP.sourceHref = function (src) {
+    src = src || {};
+    if (src.url) return HP.safeHref(src.url);
+    return src.path ? HP.fileHref(src.path) : null;
+  };
+
+  /* A document's own file: its first entry in files, a path in the repository or a web address. */
+  HP.docHref = function (doc) {
+    var file = ((doc && doc.files) || [])[0];
+    var path = typeof file === "string" ? file : file && file.path;
+    return path ? HP.fileHref(path) : null;
+  };
+
+  /* Documents by their folder ("Plans/2027"): {docs, folders: {name: node}, count}, count including subfolders. */
+  HP.folderTree = function (docs) {
+    function node() { return { docs: [], folders: {}, count: 0 }; }
+    var root = node();
+    (docs || []).forEach(function (doc) {
+      var here = root;
+      root.count++;
+      String(doc.folder || "").split("/").filter(function (p) { return p.trim(); }).forEach(function (part) {
+        here.folders[part] = here.folders[part] || node();
+        here = here.folders[part];
+        here.count++;
+      });
+      here.docs.push(doc);
+    });
+    return root;
+  };
+
+  HP.href = function (id) {
+    var rec = HP.get(id);
+    if (!rec) return null;
+    if (HP.runs().indexOf(rec) >= 0) return HP.pages + "run.html?id=" + encodeURIComponent(id);
+    if (HP.isDocument(rec) && HP.docHref(rec)) return HP.docHref(rec);
+    var link = (rec.runs || [])[0];
+    if (link) return HP.pages + "run.html?id=" + encodeURIComponent(link.run) + "#" + encodeURIComponent(id);
+    return HP.docHref(rec);
+  };
+
+  HP.link = function (id, text) {
+    var rec = HP.get(id), href = HP.href(id);
+    var label = text || (rec && (rec.title || rec.name)) || id;
+    return href ? HP.el("a", { href: href }, label) : HP.el("span", {}, label);
+  };
+
+  HP.masthead = function (current) {
+    if (document.querySelector && document.querySelector("header.masthead")) return;
+    var holon = HP.holon();
+    var chapterRun = HP.runs().filter(function (r) { return r.process === "plan-a-chapter"; }).slice(-1)[0];
+    var links = [["index.html", "Home"], ["run.html", "Flows"]];
+    if (chapterRun) links.push(["chapter-comparison.html", "Chapters"]);
+    links.push(["documents.html", "Documents"], ["conversations.html", "Conversations"]);
+    var standard = ["index.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
+                    "activity.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
+    var own = HP.ownPages().filter(function (page) {
+      var name = (page.path || "").split("/").pop();
+      return standard.indexOf(name) < 0;
+    }).map(function (page) { return [page.path, page.title || "Project page", true]; });
+    /* More: the standard History and About, then, under their own heading, the pages made for this project. */
+    var moreLinks = [["activity.html", "History"], ["about.html", "About"]].concat(own);
+    var currentName = (current || "").split("/").pop();
+    function anchor(l) {
+      var name = (l[0] || "").split("/").pop();
+      var selected = name === currentName;
+      return HP.el("a", { href: l[2] ? HP.fileHref(l[0]) : HP.pages + l[0],
+        "class": selected ? "nav-current" : null, "aria-current": selected ? "page" : null }, l[1]);
+    }
+    var nav = HP.el("nav", { "class": "nav", "aria-label": "Project pages" }, links.map(function (l) {
+      return anchor(l);
+    }).concat([HP.el("details", { "class": "nav-more" }, [
+      HP.el("summary", { "class": moreLinks.some(function (l) {
+        return (l[0] || "").split("/").pop() === currentName;
+      }) ? "nav-current" : null }, "More"),
+      HP.el("div", { "class": "nav-more-menu" }, moreLinks.slice(0, 2).map(anchor).concat(own.length ?
+        [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
+    ])]));
+    var header = HP.el("header", { "class": "masthead" }, [
+      HP.el("a", { "class": "masthead-name", href: HP.pages + "index.html" }, [
+        HP.el("span", { "class": "masthead-logo", "aria-hidden": "true" }),
+        HP.el("span", { "class": "masthead-text" }, holon.name || "Project")]), nav]);
+    document.body.insertBefore(header, document.body.firstChild);
+    document.title = (document.title ? document.title + ": " : "") + (holon.name || "Project");
+  };
+
+  HP.param = function (name) {
+    var m = new RegExp("[?&]" + name + "=([^&#]*)").exec(window.location.search);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+  };
+
+  /* A page that asks for it with <body data-masthead> gets the standard menu without any code of its own. */
+  function autoMenu() {
+    var body = document.body;
+    if (!body || !body.hasAttribute || !body.hasAttribute("data-masthead")) return;
+    var current = body.getAttribute("data-masthead") || window.location.pathname.split("/").pop() || "index.html";
+    HP.masthead(current);
+  }
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("DOMContentLoaded", function () {
+      if (!started && document.body.hasAttribute("data-masthead")) HP.load(function () {});
+    });
+  }
+
+  window.HP = HP;
+})();

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1 id="name"></h1>
+  <p class="lede" id="description"></p>
+  <section class="section" aria-labelledby="glance-title">
+    <h2 class="section-title" id="glance-title">At a glance</h2>
+    <div class="stats" id="glance"></div>
+  </section>
+  <section class="yours" id="yours" aria-labelledby="yours-title"></section>
+  <section class="section" aria-labelledby="coming-title">
+    <h2 class="section-title" id="coming-title">Next up</h2>
+    <ul class="list" id="coming"></ul>
+  </section>
+  <section class="section" aria-labelledby="changed-title">
+    <h2 class="section-title" id="changed-title">What changed since your last visit</h2>
+    <div id="changed"></div>
+  </section>
+  <section class="section" aria-labelledby="next-title">
+    <h2 class="section-title" id="next-title">Suggested next steps</h2>
+    <ul class="list" id="next"></ul>
+  </section>
+  <section class="section" aria-labelledby="runs-title">
+    <h2 class="section-title" id="runs-title">Flows under way</h2>
+    <ul class="list" id="runs"></ul>
+  </section>
+  <section class="section" id="own" aria-labelledby="own-title" hidden>
+    <h2 class="section-title" id="own-title">Pages made for this project</h2>
+    <ul class="list" id="own-pages"></ul>
+  </section>
+  <footer class="footer">Data in this repository, drawn by the page. To change anything, ask the assistant in your session.</footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el, holon = HP.holon();
+  var previousVisit = HP.lastVisit();
+  HP.masthead("index.html");
+  document.getElementById("name").textContent = holon.name || "This project";
+  document.getElementById("description").appendChild(HP.gap(holon.description, "What is this project for?"));
+
+  function drawYours() {
+    var box = document.getElementById("yours"), me = HP.me();
+    box.textContent = "";
+    box.appendChild(E("h2", { "class": "section-title", id: "yours-title" }, "Waiting on you"));
+    if (!me) {
+      box.appendChild(E("p", {}, "Choose who you are to see what is waiting on you."));
+      box.appendChild(E("p", {}, HP.picker(drawYours)));
+      return;
+    }
+    var items = HP.waiting(me);
+    if (!items.length) {
+      box.appendChild(E("p", { "class": "empty" }, "Nothing is waiting on you, " + HP.person(me) + "."));
+    } else {
+      box.appendChild(E("ul", { "class": "list" }, items.map(function (w) {
+        var due = w.part.due ? (w.overdue ? E("span", { "class": "overdue" }, "Due " + HP.date(w.part.due) + ", overdue")
+          : "Due " + HP.date(w.part.due)) : "No date set";
+        return E("li", { "class": "item" }, [
+          E("div", { "class": "item-title" }, HP.link(w.run.id, w.run.title + ": " + w.step.name)),
+          E("div", { "class": "item-meta" }, ["Asked for: ", w.part.asked + ". ", due])
+        ]);
+      })));
+      box.appendChild(E("p", { "class": "muted" }, "To give your part, open this repository in your Claude Code or Codex session and ask: what's waiting on me?"));
+    }
+    box.appendChild(E("p", { "class": "muted" }, HP.picker(drawYours)));
+  }
+  drawYours();
+
+  var today = HP.today();
+  var runsOpen = HP.runs().filter(function (r) { return r.band !== "finished"; });
+  var todosOpen = HP.artifacts("to-do").filter(function (t) { return t.band !== "finished"; });
+  var glance = document.getElementById("glance");
+  [[runsOpen.length, runsOpen.length === 1 ? "flow under way" : "flows under way", "run.html"],
+   [todosOpen.length, todosOpen.length === 1 ? "open to-do" : "open to-dos", "records.html"],
+   [HP.documents().length, HP.documents().length === 1 ? "document" : "documents", "documents.html"],
+   [HP.artifacts("decision").length, HP.artifacts("decision").length === 1 ? "decision" : "decisions", "records.html"]
+  ].forEach(function (s) {
+    glance.appendChild(E("a", { "class": "stat", href: s[2] }, [
+      E("span", { "class": "stat-number" }, String(s[0])), " ", E("span", { "class": "stat-label" }, s[1])]));
+  });
+
+  /* Next up: whatever open has a date, soonest (and overdue) first. */
+  var dated = [];
+  runsOpen.forEach(function (r) { if (r.deadline) dated.push({ date: r.deadline, rec: r, kind: "Flow", who: r.responsible || r.owner }); });
+  todosOpen.forEach(function (t) { if (t.due) dated.push({ date: t.due, rec: t, kind: "To-do", who: t.owner }); });
+  dated.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var coming = document.getElementById("coming");
+  if (!dated.length) coming.appendChild(E("li", { "class": "empty" }, "Nothing open has a date yet."));
+  dated.slice(0, 3).forEach(function (d) {
+    var late = d.date < today;
+    coming.appendChild(E("li", { "class": "item" }, [
+      E("div", { "class": "item-title" }, [E("span", { "class": "tag" }, d.kind), " ", HP.link(d.rec.id)]),
+      E("div", { "class": "item-meta" }, [
+        late ? E("span", { "class": "overdue" }, "Overdue since " + HP.date(d.date)) : "Due " + HP.date(d.date),
+        d.who ? " · " + HP.person(d.who) : ""])
+    ]));
+  });
+  if (dated.length > 3) coming.appendChild(E("li", { "class": "item muted" },
+    [String(dated.length - 3) + " more with a date: ", E("a", { href: "records.html" }, "see the records")]));
+
+  var actions = HP.actions();
+  var latest = actions.length ? actions[actions.length - 1].when : null;
+  var since = previousVisit;
+  if (!since && latest) {
+    var d = new Date(latest.slice(0, 10) + "T12:00:00");
+    d.setDate(d.getDate() - 14);
+    since = d.toISOString();
+  }
+  var recent = actions.filter(function (a) { return !since || Date.parse(a.when) > Date.parse(since); }).reverse();
+  var changed = document.getElementById("changed");
+  if (!recent.length) {
+    changed.appendChild(E("p", { "class": "empty" }, "Nothing has changed since you last looked."));
+  } else {
+    if (previousVisit) changed.appendChild(E("p", { "class": "muted" }, "Since " + HP.date(previousVisit) + "."));
+    var groups = {}, order = [];
+    recent.slice(0, 40).forEach(function (a) {
+      var runId = (a.on || []).filter(function (id) { return /:run\//.test(id); })[0] || "";
+      if (!groups[runId]) { groups[runId] = []; order.push(runId); }
+      groups[runId].push(a);
+    });
+    order.forEach(function (runId) {
+      var run = HP.get(runId);
+      changed.appendChild(E("h3", {}, run ? HP.link(runId) : "Other changes"));
+      changed.appendChild(E("ul", { "class": "list" }, groups[runId].map(function (a) {
+        var on = (a.on || []).filter(function (id) { return id !== runId; }).map(function (id) {
+          var rec = HP.get(id);
+          return rec ? (rec.title || rec.name) : null;
+        }).filter(Boolean);
+        return E("li", { "class": "item" }, [
+          E("div", {}, [E("strong", {}, HP.person(a.who)), " ", a.did + (on.length ? ": " + on.join(", ") : "")]),
+          E("div", { "class": "item-meta" }, HP.date(a.when) + (a.why ? ". " + a.why : ""))
+        ]);
+      })));
+    });
+  }
+
+  var next = document.getElementById("next");
+  var suggestions = HP.suggest();
+  suggestions.forEach(function (s) {
+    next.appendChild(E("li", { "class": "item" }, [E("div", {}, s.text), E("div", { "class": "item-meta" }, HP.link(s.on))]));
+  });
+  next.appendChild(E("li", { "class": "item muted" }, suggestions.length ?
+    "For more, ask the assistant in your session: what should we do next?" :
+    "Nothing stands out. Ask the assistant in your session: what should we do next?"));
+
+  var runs = runsOpen;
+  var list = document.getElementById("runs");
+  if (!runs.length) list.appendChild(E("li", { "class": "empty" }, "No flows yet. Ask the assistant to start one, for example: let's plan the next chapter."));
+  runs.forEach(function (run) {
+    var proc = HP.process(run.process);
+    list.appendChild(E("li", { "class": "item" }, [
+      E("div", { "class": "item-title" }, HP.link(run.id)),
+      E("div", { "class": "item-meta" }, [HP.band(run.band), " ", run.state + ". ",
+        E("span", { "class": "tag" }, proc ? proc.name : run.process)])
+    ]));
+  });
+
+  var own = HP.ownPages();
+  if (own.length) {
+    document.getElementById("own").hidden = false;
+    own.forEach(function (p) {
+      document.getElementById("own-pages").appendChild(E("li", { "class": "item" },
+        E("a", { href: HP.fileHref(p.path) }, p.title || p.path)));
+    });
+  }
+});
+</script>
+</body>
+</html>

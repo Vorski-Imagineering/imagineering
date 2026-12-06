@@ -1,0 +1,13 @@
+{
+  "name": "vorski-imagineering",
+  "owner": {
+    "name": "Vorski Imagineering"
+  },
+  "plugins": [
+    {
+      "name": "imagineering",
+      "source": "./",
+      "description": "Turns a Git repository into the working home of a project that a team from several organisations builds together."
+    }
+  ]
+}

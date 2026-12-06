@@ -1,0 +1,19 @@
+#!/bin/sh
+# Imagineering: refuse commits that would add sensitive information (see .imagineering/guard.py),
+# then run the project's own check, .imagineering/hooks/pre-commit.local, if it has one.
+# Sync rewrites this file; it never writes or removes pre-commit.local.
+root=$(git rev-parse --show-toplevel) || exit 1
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Commit refused: the sensitive-information check needs python3." >&2
+  exit 1
+fi
+python3 "$root/.imagineering/guard.py" scan-staged || exit $?
+local_hook="$root/.imagineering/hooks/pre-commit.local"
+if [ -e "$local_hook" ]; then
+  if [ ! -x "$local_hook" ]; then
+    echo "Commit refused: .imagineering/hooks/pre-commit.local is not executable (chmod +x it)." >&2
+    exit 1
+  fi
+  exec "$local_hook" "$@"
+fi
+exit 0

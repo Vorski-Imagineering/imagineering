@@ -1,0 +1,174 @@
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.support import PLUGIN, cli
+from holonlib import release, sync
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def commit(repo, name):
+    (Path(repo) / name).write_text(name, encoding="utf-8")
+    git(repo, "add", name)
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", f"Add {name}")
+    return git(repo, "rev-parse", "HEAD")
+
+
+PROFILE = "+++\nprofile = 1\n\n[release]\nmajor = 1\n+++\n"
+
+
+class NamingTest(unittest.TestCase):
+    def test_claude_code_tracks_the_plugin_by_commit(self):
+        manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertNotIn("version", manifest)
+        self.assertFalse((PLUGIN / "plugin.json").exists())
+
+    def test_major_comes_from_the_profile(self):
+        self.assertEqual(release.major(PLUGIN), 1)
+
+    def test_a_checkout_is_named_by_its_build(self):
+        info = release.identify(PLUGIN)
+        build = int(git(PLUGIN, "rev-list", "--count", "HEAD"))
+        self.assertEqual(info["build"], build)
+        self.assertEqual(info["version"], f"1.0.{build}")
+        self.assertEqual(release.label(info), f"1.0.{build} ({build} · {info['sha'][:7]})")
+
+
+class HistoryTest(unittest.TestCase):
+    """A small plugin history: a, b, c on main and d on a side branch from a."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name) / "plugin"
+        self.repo.mkdir()
+        git(self.repo, "init", "-q", "-b", "main")
+        (self.repo / ".agents").mkdir()
+        (self.repo / ".agents" / "dev-process.md").write_text(PROFILE, encoding="utf-8")
+        git(self.repo, "add", ".agents")
+        self.a = commit(self.repo, "a")
+        self.b = commit(self.repo, "b")
+        self.c = commit(self.repo, "c")
+        git(self.repo, "checkout", "-q", "-b", "side", self.a)
+        self.d = commit(self.repo, "d")
+        git(self.repo, "checkout", "-q", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def at(self, sha):
+        return {"sha": sha, "build": int(git(self.repo, "rev-list", "--count", sha)), "repo": self.repo,
+                "version": None}
+
+    def test_relation_follows_the_history(self):
+        self.assertEqual(release.relation(self.at(self.a), self.at(self.c)), "newer")
+        self.assertEqual(release.relation(self.at(self.c), self.at(self.a)), "older")
+        self.assertEqual(release.relation(self.at(self.d), self.at(self.c)), "diverged")
+        self.assertEqual(release.relation(self.at(self.c), self.at(self.c)), "same")
+
+    def test_without_history_builds_decide(self):
+        self.assertEqual(release.relation({"build": 3, "sha": None}, {"build": 5, "sha": None}), "newer")
+        self.assertEqual(release.relation({"build": 5, "sha": None}, {"build": 3, "sha": None}), "older")
+        self.assertEqual(release.relation({"build": None, "sha": None}, {"build": 3, "sha": None}), "unknown")
+
+    def test_a_shallow_clone_orders_releases_by_date(self):
+        old = {"build": None, "sha": "a" * 40, "date": "2026-12-02T10:00:00+00:00"}
+        new = {"build": None, "sha": "b" * 40, "date": "2026-12-06T09:00:00+01:00"}
+        self.assertEqual(release.relation(old, new), "newer")
+        self.assertEqual(release.relation(new, old), "older")
+        self.assertEqual(release.label(old), "commit aaaaaaa of 2026-12-02")
+
+    def test_changes_lists_what_the_newer_release_brings(self):
+        self.assertEqual(release.changes(self.at(self.a), self.at(self.c)), ["Add c", "Add b"])
+
+    def test_a_claude_code_install_is_counted_in_its_marketplace_clone(self):
+        home = Path(self.tmp.name) / "claude"
+        clone = home / "plugins" / "marketplaces" / "market"
+        clone.parent.mkdir(parents=True)
+        git(self.tmp.name, "clone", "-q", str(self.repo), str(clone))
+        install = home / "plugins" / "cache" / "market" / "imagineering" / "abc"
+        (install / ".agents").mkdir(parents=True)
+        (install / ".agents" / "dev-process.md").write_text(PROFILE, encoding="utf-8")
+        (install / "tools").mkdir()
+        (install / "tools" / "holon.py").write_text("", encoding="utf-8")
+        (home / "plugins" / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {
+            "imagineering@market": [{"scope": "user", "installPath": str(install), "gitCommitSha": self.b}]}}),
+            encoding="utf-8")
+        before = os.environ["CLAUDE_CONFIG_DIR"]
+        os.environ["CLAUDE_CONFIG_DIR"] = str(home)
+        try:
+            project = Path(self.tmp.name) / "project"
+            project.mkdir()
+            self.assertEqual(release.installed(project), install)
+            info = release.identify(install)
+        finally:
+            os.environ["CLAUDE_CONFIG_DIR"] = before
+        self.assertEqual((info["build"], info["sha"], info["version"]), (2, self.b, "1.0.2"))
+
+
+class ProjectReleaseTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        code, _, err = cli(self.root, "init", "--name", "Demo", "--short", "demo", "--kind", "project",
+                           "--plugin", str(PLUGIN), "--why", "testing")
+        self.assertEqual(code, 0, err)
+        self.release_file = self.root / ".imagineering" / "release.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def pretend(self, **value):
+        self.release_file.write_text(json.dumps(value), encoding="utf-8")
+
+    def test_sync_records_the_release(self):
+        here = release.identify(PLUGIN)
+        self.assertEqual(json.loads(self.release_file.read_text(encoding="utf-8")),
+                         {"version": here["version"], "build": here["build"], "sha": here["sha"],
+                          "date": here["date"]})
+        self.assertEqual(release.problems(self.root, PLUGIN), [])
+
+    def test_doctor_asks_about_an_update_and_changes_nothing(self):
+        older = git(PLUGIN, "rev-parse", "HEAD~1")
+        self.pretend(version=None, build=None, sha=older)
+        problems, _ = sync.doctor(self.root, fix=True, plugin=PLUGIN)
+        update = [p for p in problems if "update is available" in p]
+        self.assertEqual(len(update), 1, problems)
+        self.assertIn("Ask the person", update[0])
+        self.assertIn("upgrade", update[0])
+        self.assertIn(git(PLUGIN, "log", "-1", "--format=%s"), update[0])
+        self.assertEqual(json.loads(self.release_file.read_text(encoding="utf-8"))["sha"], older)
+
+    def test_a_project_from_before_release_json_is_still_compared(self):
+        self.release_file.unlink()
+        (self.root / ".imagineering" / "VERSION").write_text(git(PLUGIN, "rev-parse", "HEAD~1") + "\n",
+                                                            encoding="utf-8")
+        self.assertIn("update is available", release.problems(self.root, PLUGIN)[0])
+
+    def test_sync_and_upgrade_refuse_an_older_plugin(self):
+        self.pretend(version="1.0.1000000", build=1000000, sha="f" * 40)
+        self.assertIn("newer than the plugin installed here", release.problems(self.root, PLUGIN)[0])
+        for command in ("sync", "upgrade"):
+            code, _, err = cli(self.root, command, "--plugin", str(PLUGIN), "--why", "testing")
+            self.assertNotEqual(code, 0, command)
+            self.assertIn("older than this project", err)
+        self.assertEqual(json.loads(self.release_file.read_text(encoding="utf-8"))["build"], 1000000)
+        code, _, err = cli(self.root, "sync", "--plugin", str(PLUGIN), "--force", "--why", "go back on purpose")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(self.release_file.read_text(encoding="utf-8"))["sha"],
+                         release.identify(PLUGIN)["sha"])
+
+    def test_version_compares_with_the_installed_plugin(self):
+        code, out, err = cli(self.root, "version", "--plugin", str(PLUGIN))
+        self.assertEqual(code, 0, err)
+        self.assertIn("Up to date.", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

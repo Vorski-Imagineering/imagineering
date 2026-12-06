@@ -1,0 +1,41 @@
+# Imagineering
+
+Imagineering turns a Git repository into the working home of a project that a team from several organisations builds together: its research, conversations, people, decisions, commitments and plans.
+
+It is built around **processes** (ways of doing work, such as planning a chapter, running a questionnaire or holding a meeting). Each time a process happens it becomes a **run**, kept as its own record. Runs work on **artifacts** (a questionnaire, someone's answers, a decision), and a step can need a part from many **people**, each tracked. The assistant suggests what to do next; people decide.
+
+Everything is plain data in the repo. Pages open by double-click with nothing installed. Changing data needs Python 3 (standard library only) and Git.
+
+New projects keep their top level for people: `Dashboard.html`, `Documents/`, `Transcripts/` and `Research/`. The viewer, records, settings and scripts are contained in `.imagineering/`. Existing projects continue to work and move forward through the versioned upgrade command below.
+
+Releases are named as gogogo names them: version `1.0.<build>`, the build being the number of commits on `main`, shown as `<build> · <sha7>`; nothing is bumped by hand. `migrations.json` lists the data migrations in order and `CHANGELOG.md` explains the history. Each project records which release its tools came from (`.imagineering/release.json`) and which migrations it has applied. At the start of each session `doctor` compares the project with the installed plugin and flags an update, which is applied only when someone says so: the plugin's `tools/holon.py upgrade --why "stay current"`. Sync and upgrade refuse to go back to an older plugin. See [docs/migrations.md](docs/migrations.md).
+
+## Use it
+
+- **Claude Code:** install this repository as a plugin, then open your project and say "start a project here".
+- **Codex:** the `start-project` skill copies the skills into your project's `.agents/skills/`, so anyone who clones the project has them.
+
+## Inside
+
+| Folder | Holds |
+|---|---|
+| `tools/` | `holon.py` (reads, changes and checks project data), `guard.py` (keeps sensitive information out of commits), `settings.py` (personal settings) |
+| `processes/` | The process catalogue, each with its steps, skills and templates |
+| `types/` | The artifact types |
+| `skills/` | The core skills |
+| `pages/` | The standard viewer pages, copied into each project's `.imagineering/viewer/` |
+| `docs/` | A note on data migrations: how a project's data is brought up to date with the plugin |
+| `migrations.json` | The data schema and its ordered migrations |
+| `CHANGELOG.md` | Human-readable release and migration history |
+
+`REGISTRY.md` lists every process and type; it is generated.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
+## Licence
+
+MIT. Methods borrowed from other libraries are rewritten in our own words.

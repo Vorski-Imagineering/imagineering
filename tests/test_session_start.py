@@ -1,0 +1,97 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.support import PLUGIN, cli
+from holonlib import layout
+from tests.test_runs import RunCase, at
+
+HOOKS = PLUGIN / "hooks"
+
+
+def run_hook(name, project_dir, extra_env=None):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project_dir), CLAUDE_PLUGIN_ROOT=str(PLUGIN),
+               GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", **(extra_env or {}))
+    env.pop("HOLON_NOW", None)
+    env.update(extra_env or {})
+    return subprocess.run([sys.executable, str(HOOKS / name)], cwd=project_dir, env=env, capture_output=True,
+                          text=True, timeout=30)
+
+
+class OutsideAProjectTest(unittest.TestCase):
+    def test_silent_outside_a_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = run_hook("session-start", folder)
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+
+class SessionStartTest(RunCase, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        with at("2026-12-03T09:00:00+00:00"):
+            self.ok("start-run", "questionnaire", "--title", "Goals questionnaire", "--participants", "ana,ben",
+                    "--deadline", "2026-12-10", "--why", "plan goals")
+            self.ok("give", "demo:run/goals-questionnaire", "draft", "--why", "drafted")
+
+    def test_asks_who_when_unknown(self):
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("don't know who", result.stdout)
+        self.assertIn("Ana (ana)", result.stdout)
+
+    def test_says_which_words_people_see(self):
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertIn('"journey" for a process, "flow" for a run, "members" for participants', result.stdout)
+
+    def test_names_what_is_waiting(self):
+        cli(self.root, "whoami", "ana", who=None)
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("You are Ana (ana)", result.stdout)
+        self.assertIn("Goals questionnaire", result.stdout)
+        self.assertIn("Everyone answers", result.stdout)
+        self.assertIn("2026-12-10", result.stdout)
+
+    def test_offers_missed_check_in(self):
+        cli(self.root, "whoami", "ana", who=None)
+        run_hook("session-end", self.root, {"HOLON_NOW": "2026-12-04T18:00:00+00:00"})
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-05T09:00:00+00:00"})
+        self.assertIn("without a check-in", result.stdout)
+        with at("2026-12-05T10:00:00+00:00"):
+            cli(self.root, "checkin", "--did", "a", "--next", "b", "--need", "c", who="ana")
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-05T11:00:00+00:00"})
+        self.assertNotIn("without a check-in", result.stdout)
+
+    def test_no_offer_after_a_session_that_checked_in(self):
+        cli(self.root, "whoami", "ana", who=None)
+        run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        with at("2026-12-04T17:00:00+00:00"):
+            cli(self.root, "checkin", "--did", "a", "--next", "b", "--need", "c", who="ana")
+        run_hook("session-end", self.root, {"HOLON_NOW": "2026-12-04T17:05:00+00:00"})
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-05T09:00:00+00:00"})
+        self.assertNotIn("without a check-in", result.stdout)
+        run_hook("session-end", self.root, {"HOLON_NOW": "2026-12-05T18:00:00+00:00"})
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-06T09:00:00+00:00"})
+        self.assertIn("without a check-in", result.stdout)
+
+    def test_broken_data_never_blocks(self):
+        (self.root / layout.runs(self.root)).write_text("nonsense\n", encoding="utf-8")
+        result = run_hook("session-start", self.root)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("check", result.stdout)
+
+    def test_hooks_json_points_at_the_scripts(self):
+        config = json.loads((HOOKS / "hooks.json").read_text(encoding="utf-8"))
+        commands = [h["command"] for event in config["hooks"].values() for group in event for h in group["hooks"]]
+        self.assertTrue(any("session-start" in c for c in commands))
+        self.assertTrue(any("session-end" in c for c in commands))
+        self.assertIn("SessionStart", config["hooks"])
+
+
+if __name__ == "__main__":
+    unittest.main()

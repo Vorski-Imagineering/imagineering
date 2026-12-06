@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documents</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Documents</h1>
+  <p class="lede">The files we write and read: what each is for, who it is for, and the flows that worked on it. In their folders.</p>
+  <p>
+    <label class="picker">Find <input class="search" id="find" type="search" placeholder="words in the title or purpose"></label>
+    &nbsp;
+    <span class="muted" id="shown"></span>
+  </p>
+  <div id="documents"></div>
+  <p class="muted"><a href="records.html">Other records: to-dos, decisions, agendas and notes</a></p>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("documents.html");
+  /* Each document sits in the folder of its first file. */
+  var docs = HP.documents().map(function (d) {
+    var first = (d.files || [])[0] || "";
+    var file = typeof first === "string" ? first : (first && first.path) || "";
+    var cut = String(file).indexOf("://") < 0 ? String(file).lastIndexOf("/") : -1;
+    var copy = {};
+    Object.keys(d).forEach(function (k) { copy[k] = d[k]; });
+    copy.folder = cut > 0 ? String(file).slice(0, cut) : "";
+    return copy;
+  });
+  var find = document.getElementById("find");
+  function byTitle(a, b) { return (a.title || a.id).localeCompare(b.title || b.id); }
+
+  /* Which processes worked on it, and how: "started in Kick-off call · reviewed in Advisor calls". */
+  function processes(d) {
+    var parts = [];
+    (d.runs || []).forEach(function (l) {
+      if (!HP.get(l.run)) return;
+      if (parts.length) parts.push(" · ");
+      parts.push(HP.roleVerb(l.role) + " ", HP.link(l.run));
+    });
+    return parts;
+  }
+
+  function docRow(d) {
+    var href = HP.docHref(d);
+    var title = href ? E("a", { href: href }, d.title || d.id) : E("span", {}, d.title || d.id);
+    var who = [];
+    var readers = [].concat(d.readers || []);
+    if (readers.length) who.push("For " + readers.map(HP.person).join(", "));
+    who.push(d.owner ? "owned by " + HP.person(d.owner) : null);
+    var meta = [HP.band(d.band), d.state ? " " + d.state : ""];
+    var procs = processes(d);
+    return E("li", { "class": "doc", id: d.id }, [
+      E("div", { "class": "item-title" }, title),
+      E("div", {}, d.purpose ? d.purpose : HP.gap(null, "What is this for?")),
+      E("div", { "class": "doc-meta" }, meta.concat(who.filter(Boolean).length ? [" · " + who.filter(Boolean).join(", ")] : [])),
+      procs.length ? E("div", { "class": "doc-meta" }, procs) : null,
+      !d.owner ? E("div", {}, HP.gap(null, "Who owns this?")) : null
+    ]);
+  }
+
+  function drawTree(node, open) {
+    var list = E("ul", { "class": "tree" });
+    Object.keys(node.folders).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (name) {
+      var sub = node.folders[name];
+      list.appendChild(E("li", {}, E("details", { "class": "folder", open: "open" }, [
+        E("summary", { "class": "folder-name" }, [name, " ", E("span", { "class": "tag" }, String(sub.count))]),
+        drawTree(sub, open)
+      ])));
+    });
+    node.docs.slice().sort(byTitle).forEach(function (d) { list.appendChild(docRow(d)); });
+    return list;
+  }
+
+  function draw() {
+    var box = document.getElementById("documents");
+    box.textContent = "";
+    var words = find.value.trim().toLowerCase();
+    var shown = docs.filter(function (d) {
+      return !words || ((d.title || d.id) + " " + (d.purpose || "")).toLowerCase().indexOf(words) >= 0;
+    });
+    document.getElementById("shown").textContent = shown.length === docs.length ? docs.length + " documents" :
+      shown.length + " of " + docs.length + " documents";
+    if (!docs.length) {
+      box.appendChild(E("p", { "class": "empty" }, "No documents yet. Ask the assistant to add a file as a document, with what it is for."));
+      return;
+    }
+    if (!shown.length) { box.appendChild(E("p", { "class": "empty" }, "Nothing matches.")); return; }
+    box.appendChild(drawTree(HP.folderTree(shown), true));
+  }
+  find.addEventListener("input", draw);
+  draw();
+});
+</script>
+</body>
+</html>

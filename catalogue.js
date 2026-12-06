@@ -1,0 +1,746 @@
+HOLON.data("catalogue", [
+{
+  "kind": "process",
+  "id": "meeting",
+  "name": "Meeting",
+  "purpose": "Meet with an agenda shaped from where the project stands, and keep what was said, decided and promised",
+  "length": "short",
+  "maturity": "draft",
+  "skills": [
+    "log-meeting",
+    "plan-agenda"
+  ],
+  "steps": [
+    {
+      "id": "plan-agenda",
+      "name": "Plan the agenda",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the agenda",
+      "uses": [
+        "summary",
+        "decision",
+        "to-do"
+      ],
+      "makes": [
+        "agenda"
+      ],
+      "skill": "plan-agenda"
+    },
+    {
+      "id": "hold",
+      "name": "Hold the meeting",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "attendance",
+      "complete": {
+        "when": "any"
+      }
+    },
+    {
+      "id": "log",
+      "name": "Log the meeting",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "the notes",
+      "uses": [
+        "agenda"
+      ],
+      "makes": [
+        "meeting-notes",
+        "summary",
+        "decision",
+        "to-do"
+      ],
+      "skill": "log-meeting"
+    }
+  ],
+  "may_trigger": [
+    "questionnaire",
+    "meeting"
+  ]
+},
+{
+  "kind": "process",
+  "id": "plan-a-chapter",
+  "name": "Plan a chapter",
+  "purpose": "Plan the project's next chapter, mapped against what the last one intended and what actually happened",
+  "length": "long",
+  "maturity": "draft",
+  "skills": [
+    "look-back",
+    "plan-chapter"
+  ],
+  "steps": [
+    {
+      "id": "look-back",
+      "name": "Look back at the last chapter",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "the review",
+      "makes": [
+        "review"
+      ],
+      "skill": "look-back"
+    },
+    {
+      "id": "goals",
+      "name": "What are we doing",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "a view on goals and success",
+      "makes": [
+        "decision",
+        "summary"
+      ],
+      "may_trigger": [
+        "questionnaire",
+        "meeting"
+      ],
+      "skill": "plan-chapter"
+    },
+    {
+      "id": "people",
+      "name": "Who do we need",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "a view on the team",
+      "makes": [
+        "plan-document"
+      ],
+      "may_trigger": [
+        "meeting"
+      ],
+      "skill": "plan-chapter"
+    },
+    {
+      "id": "business-model",
+      "name": "Business model review",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "a review of the business model",
+      "makes": [
+        "plan-document",
+        "decision"
+      ],
+      "may_trigger": [
+        "meeting"
+      ],
+      "skill": "plan-chapter"
+    },
+    {
+      "id": "organisation",
+      "name": "The organisation we need",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "a part of the plan",
+      "makes": [
+        "plan-document"
+      ],
+      "may_trigger": [
+        "meeting"
+      ],
+      "skill": "plan-chapter"
+    },
+    {
+      "id": "agree-plan",
+      "name": "Agree the plan",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "agreement to the plan",
+      "makes": [
+        "plan-document",
+        "decision"
+      ],
+      "may_trigger": [
+        "meeting"
+      ],
+      "skill": "plan-chapter"
+    }
+  ],
+  "outline": [
+    {
+      "id": "goals",
+      "heading": "What are we doing?",
+      "points": [
+        "Goals",
+        "Definition of success"
+      ],
+      "step": "goals"
+    },
+    {
+      "id": "people",
+      "heading": "Who do we need?",
+      "points": [],
+      "step": "people"
+    },
+    {
+      "id": "business-model",
+      "heading": "Business model",
+      "points": [],
+      "step": "business-model"
+    },
+    {
+      "id": "organisation",
+      "heading": "The organisation we need",
+      "points": [],
+      "step": "organisation"
+    },
+    {
+      "id": "plan",
+      "heading": "The plan",
+      "points": [
+        "Decisions",
+        "What it sets going"
+      ],
+      "step": "agree-plan"
+    }
+  ],
+  "may_trigger": [
+    "questionnaire",
+    "meeting"
+  ]
+},
+{
+  "kind": "process",
+  "id": "questionnaire",
+  "name": "Questionnaire",
+  "purpose": "Ask a set of people the same questions and bring their answers together",
+  "length": "short",
+  "maturity": "draft",
+  "skills": [
+    "answer-questionnaire",
+    "draft-questionnaire",
+    "summarise-responses"
+  ],
+  "steps": [
+    {
+      "id": "draft",
+      "name": "Draft the questions",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the questions",
+      "makes": [
+        "questionnaire"
+      ],
+      "skill": "draft-questionnaire"
+    },
+    {
+      "id": "answer",
+      "name": "Everyone answers",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "answers",
+      "makes": [
+        "response"
+      ],
+      "complete": {
+        "when": "all",
+        "or_deadline": true
+      },
+      "if_missing": "go on without them and say so in the summary",
+      "skill": "answer-questionnaire"
+    },
+    {
+      "id": "bring-together",
+      "name": "Bring the answers together",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "the summary",
+      "uses": [
+        "response"
+      ],
+      "makes": [
+        "summary"
+      ],
+      "skill": "summarise-responses"
+    }
+  ],
+  "may_trigger": [
+    "meeting"
+  ]
+},
+{
+  "kind": "process",
+  "id": "research",
+  "name": "Research",
+  "purpose": "Plan a piece of research, get the plan approved, then do it a phase at a time and write it up in formats the team can compare",
+  "length": "long",
+  "maturity": "draft",
+  "skills": [
+    "do-research",
+    "plan-research"
+  ],
+  "steps": [
+    {
+      "id": "plan",
+      "name": "Plan the research",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "the research plan",
+      "makes": [
+        "plan-document"
+      ],
+      "skill": "plan-research"
+    },
+    {
+      "id": "approve",
+      "name": "Approve the plan",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "approval of the plan",
+      "uses": [
+        "plan-document"
+      ],
+      "makes": [
+        "decision"
+      ],
+      "skill": "plan-research"
+    },
+    {
+      "id": "research",
+      "name": "Do the research",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "a phase of research",
+      "uses": [
+        "plan-document"
+      ],
+      "makes": [
+        "document"
+      ],
+      "skill": "do-research"
+    },
+    {
+      "id": "bring-together",
+      "name": "Bring it together",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "what the research shows",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "summary",
+        "to-do"
+      ],
+      "skill": "do-research"
+    }
+  ],
+  "outline": [
+    {
+      "id": "phases",
+      "heading": "Phases",
+      "points": [],
+      "step": "research"
+    }
+  ],
+  "may_trigger": [
+    "meeting",
+    "questionnaire"
+  ]
+},
+{
+  "kind": "process",
+  "id": "workshop",
+  "name": "Workshop",
+  "purpose": "Work through questions together, facilitated live on a page that fills in as people answer",
+  "length": "short",
+  "maturity": "draft",
+  "skills": [
+    "plan-workshop",
+    "run-workshop",
+    "write-up-workshop"
+  ],
+  "steps": [
+    {
+      "id": "prepare",
+      "name": "Prepare the workshop",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the workshop page",
+      "uses": [
+        "agenda",
+        "summary",
+        "decision",
+        "to-do"
+      ],
+      "makes": [
+        "workshop"
+      ],
+      "skill": "plan-workshop"
+    },
+    {
+      "id": "hold",
+      "name": "Hold the workshop",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "their answers",
+      "uses": [
+        "workshop"
+      ],
+      "complete": {
+        "when": "any"
+      },
+      "skill": "run-workshop"
+    },
+    {
+      "id": "write-up",
+      "name": "Write it up",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "the summary",
+      "uses": [
+        "workshop"
+      ],
+      "makes": [
+        "summary",
+        "decision",
+        "to-do"
+      ],
+      "skill": "write-up-workshop"
+    }
+  ],
+  "may_trigger": [
+    "questionnaire",
+    "meeting",
+    "workshop"
+  ]
+},
+{
+  "kind": "type",
+  "id": "agenda",
+  "name": "Agenda",
+  "purpose": "What a meeting will cover and leave with",
+  "maturity": "draft",
+  "made_by": [
+    "meeting"
+  ]
+},
+{
+  "kind": "type",
+  "id": "decision",
+  "name": "Decision",
+  "purpose": "Something the team has settled",
+  "maturity": "draft",
+  "made_by": [
+    "meeting",
+    "plan-a-chapter",
+    "workshop"
+  ]
+},
+{
+  "kind": "type",
+  "id": "document",
+  "name": "Document",
+  "purpose": "A file people write and read, with what it is for",
+  "maturity": "draft",
+  "made_by": [],
+  "document": true
+},
+{
+  "kind": "type",
+  "id": "meeting-notes",
+  "name": "Meeting notes",
+  "purpose": "What was said at a meeting",
+  "maturity": "draft",
+  "made_by": [
+    "meeting"
+  ]
+},
+{
+  "kind": "type",
+  "id": "person",
+  "name": "Person",
+  "purpose": "A team member or key stakeholder",
+  "maturity": "draft",
+  "made_by": [
+    "start-project"
+  ]
+},
+{
+  "kind": "type",
+  "id": "plan-document",
+  "name": "Plan document",
+  "purpose": "A plan, or one part of one",
+  "maturity": "draft",
+  "made_by": [
+    "plan-a-chapter"
+  ],
+  "document": true
+},
+{
+  "kind": "type",
+  "id": "questionnaire",
+  "name": "Questionnaire",
+  "purpose": "A set of questions put to several people",
+  "maturity": "draft",
+  "made_by": [
+    "questionnaire"
+  ]
+},
+{
+  "kind": "type",
+  "id": "response",
+  "name": "Response",
+  "purpose": "One person's answers to a questionnaire",
+  "maturity": "draft",
+  "made_by": [
+    "questionnaire"
+  ]
+},
+{
+  "kind": "type",
+  "id": "review",
+  "name": "Review",
+  "purpose": "A look back at a period, organised under the headings of what comes next",
+  "maturity": "draft",
+  "made_by": [
+    "plan-a-chapter"
+  ]
+},
+{
+  "kind": "type",
+  "id": "summary",
+  "name": "Summary",
+  "purpose": "What several contributions say, brought together",
+  "maturity": "draft",
+  "made_by": [
+    "questionnaire",
+    "meeting",
+    "workshop"
+  ]
+},
+{
+  "kind": "type",
+  "id": "to-do",
+  "name": "To-do",
+  "purpose": "A piece of work someone has taken on",
+  "maturity": "draft",
+  "made_by": [
+    "meeting",
+    "workshop"
+  ]
+},
+{
+  "kind": "type",
+  "id": "workshop",
+  "name": "Workshop",
+  "purpose": "The page a workshop is run on, filled with what people answered",
+  "maturity": "draft",
+  "made_by": [
+    "workshop"
+  ]
+},
+{
+  "kind": "skill",
+  "id": "check-in",
+  "name": "check-in",
+  "purpose": "Record a short check-in (what I did, what's next, what I need) at the end of a working session."
+},
+{
+  "kind": "skill",
+  "id": "create-theme",
+  "name": "create-theme",
+  "purpose": "Give the project's pages their own look, written as one viewer theme, taken from a website or brand guide."
+},
+{
+  "kind": "skill",
+  "id": "draw-page",
+  "name": "draw-page",
+  "purpose": "Make a new page for the project from its data (a view of decisions, a team page, a timeline of a flow), opening by double-click like the standard pages."
+},
+{
+  "kind": "skill",
+  "id": "export-chatgpt-as-markdown",
+  "name": "export-chatgpt-as-markdown",
+  "purpose": "Save a whole ChatGPT conversation, open in Chrome, as a Markdown (.md) file in Downloads, read straight from the page."
+},
+{
+  "kind": "skill",
+  "id": "find",
+  "name": "find",
+  "purpose": "Find flows, documents and people in the project by type, state, person, words or recent change."
+},
+{
+  "kind": "skill",
+  "id": "my-part",
+  "name": "my-part",
+  "purpose": "Show what is waiting on the person at the keyboard and walk them through giving their part."
+},
+{
+  "kind": "skill",
+  "id": "new-repo",
+  "name": "new-repo",
+  "purpose": "Make a brand-new GitHub repository that is an Imagineering project from its first commit, cloned onto this computer and set up so anyone who clones it is offered the plugin."
+},
+{
+  "kind": "skill",
+  "id": "next-step",
+  "name": "next-step",
+  "purpose": "Look across the whole project and propose the two or three most useful things to do next."
+},
+{
+  "kind": "skill",
+  "id": "remind",
+  "name": "remind",
+  "purpose": "Draft (and, if the sender's settings allow, send) short reminders to the people who still owe their part in a flow."
+},
+{
+  "kind": "skill",
+  "id": "run-status",
+  "name": "run-status",
+  "purpose": "Say where a flow stands: its lead, its steps, who has and hasn't given their part, what's overdue, its documents and the flows it set off."
+},
+{
+  "kind": "skill",
+  "id": "settings",
+  "name": "settings",
+  "purpose": "Show, change or set up the person's own settings and the contact details kept on their computer."
+},
+{
+  "kind": "skill",
+  "id": "show-dashboard",
+  "name": "show-dashboard",
+  "purpose": "Open the project's dashboard in the person's own web browser, straight from disk with no server."
+},
+{
+  "kind": "skill",
+  "id": "start-project",
+  "name": "start-project",
+  "purpose": "Set up a Git repository as an Imagineering project, or bring an existing project up to date with the plugin."
+},
+{
+  "kind": "skill",
+  "id": "start-run",
+  "name": "start-run",
+  "purpose": "Start a flow on a journey (a questionnaire, a meeting, a workshop, planning a chapter) when a person asks for one."
+},
+{
+  "kind": "skill",
+  "id": "transcribe",
+  "name": "transcribe",
+  "purpose": "Turn a recording (a meeting, a call, an interview, a voice message) into a transcript split by speaker, with names the person confirms, written once beside the recording and reused while the recording is unchanged. Works in any repository or folder. Transcribes on this computer unless the person chooses a service, and uploads only after they say yes."
+},
+{
+  "kind": "skill",
+  "id": "wrap-up",
+  "name": "wrap-up",
+  "purpose": "Close a working session in an Imagineering project so nothing is lost: find what was said or made but not recorded, keep what was learned, commit and push, then check in, and say whether it is safe to close."
+},
+{
+  "kind": "skill",
+  "id": "log-meeting",
+  "name": "log-meeting",
+  "purpose": "Log a meeting from its transcript or notes: a short account, who came, the decisions and the to-dos (each confirmed with the person before it is recorded).",
+  "process": "meeting"
+},
+{
+  "kind": "skill",
+  "id": "plan-agenda",
+  "name": "plan-agenda",
+  "purpose": "Shape a meeting's agenda from where the whole project stands (flows waiting on people, recent answers and decisions, open to-dos and questions), then record it.",
+  "process": "meeting"
+},
+{
+  "kind": "skill",
+  "id": "look-back",
+  "name": "look-back",
+  "purpose": "Build the review of the last chapter for a \"plan a chapter\" flow, organised under the new chapter's outline: what was intended, what happened, what carries forward, each point cited to a source actually opened and labelled with how we know it.",
+  "process": "plan-a-chapter"
+},
+{
+  "kind": "skill",
+  "id": "plan-chapter",
+  "name": "plan-chapter",
+  "purpose": "Steer a \"plan a chapter\" flow over its weeks: where it stands, which step to open next, which shorter flows each step could set off (offered, never started), and keeping its outline and plan up to date.",
+  "process": "plan-a-chapter"
+},
+{
+  "kind": "skill",
+  "id": "answer-questionnaire",
+  "name": "answer-questionnaire",
+  "purpose": "Walk one person through answering a questionnaire, one question at a time, in their own words, and record their answers.",
+  "process": "questionnaire"
+},
+{
+  "kind": "skill",
+  "id": "draft-questionnaire",
+  "name": "draft-questionnaire",
+  "purpose": "Draft the questions for a questionnaire with the person who started it, and record them so the members find them waiting.",
+  "process": "questionnaire"
+},
+{
+  "kind": "skill",
+  "id": "summarise-responses",
+  "name": "summarise-responses",
+  "purpose": "Bring a questionnaire's answers together into a summary: what most people said, where they differ, what nobody mentioned, with credited quotes, naming anyone who didn't answer.",
+  "process": "questionnaire"
+},
+{
+  "kind": "skill",
+  "id": "do-research",
+  "name": "do-research",
+  "purpose": "Carry out an approved research plan one phase at a time, possibly over several days: search, write case studies, organisation profiles or briefings in their templates, mark every claim, update the index and links, push to main, and record what is next; then bring it together.",
+  "process": "research"
+},
+{
+  "kind": "skill",
+  "id": "plan-research",
+  "name": "plan-research",
+  "purpose": "Plan a piece of research before any searching and get the plan approved: the questions and who they are for, keywords in each language, sources, prompts for deeper searches, the output formats (case studies, organisation profiles, a briefing) and the phases.",
+  "process": "research"
+},
+{
+  "kind": "skill",
+  "id": "plan-workshop",
+  "name": "plan-workshop",
+  "purpose": "Build the page for a live workshop, one slide per step with a question for everyone, and have it approved before the day.",
+  "process": "workshop"
+},
+{
+  "kind": "skill",
+  "id": "run-workshop",
+  "name": "run-workshop",
+  "purpose": "Facilitate a workshop live: ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open.",
+  "process": "workshop"
+},
+{
+  "kind": "skill",
+  "id": "write-up-workshop",
+  "name": "write-up-workshop",
+  "purpose": "Write up a workshop from its filled page: a summary with the open questions, and the decisions and to-dos, each confirmed with its people before it is recorded.",
+  "process": "workshop"
+},
+]);

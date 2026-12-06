@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+  A page for this project. Copy this file to .imagineering/viewer/<name>.html, then change it.
+
+  - The menu at the top, the project's name and logo come by themselves from <body data-masthead>,
+    so they are the same on every page. Nothing to copy.
+  - The look comes from theme.css. Use the classes in .imagineering/viewer/CLASSES.md (page, lede, section,
+    section-title, card, list, item, table, tag, muted, ...), not styles of your own.
+  - In another folder, point both links at .imagineering/viewer/ from that file; the menu then links back.
+  - To show the project's data, add a script at the end: HP.load(function () { ... }), reading only
+    through HP (HP.runs(), HP.artifacts("decision"), HP.get(id), HP.person(id)). No fetch, no modules.
+  - Only classic <script src> tags, so the page opens by double-click with nothing installed.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page title</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body data-masthead>
+<main class="page" id="main">
+  <h1>Page title</h1>
+  <p class="lede">One or two sentences on what this page shows and for whom.</p>
+
+  <section class="section" aria-labelledby="first-title">
+    <h2 class="section-title" id="first-title">A section</h2>
+    <p>Plain text, lists and tables, using the standard viewer classes.</p>
+  </section>
+
+  <footer class="footer">Where this comes from, and when it was last brought up to date.</footer>
+</main>
+</body>
+</html>

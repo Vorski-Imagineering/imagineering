@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>History</h1>
+  <p class="lede">Every change to the project's records, with who made it and why, and everyone's check-ins. Newest first.</p>
+  <p><label class="picker">Show <select id="who"><option value="">everyone</option></select></label></p>
+  <p class="muted" id="commits"></p>
+  <div id="days"></div>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("activity.html");
+  var holon = HP.holon();
+  if (holon.github) {
+    var url = /^https?:/.test(holon.github) ? holon.github : "https://github.com/" + holon.github;
+    var commits = HP.safeHref(url.replace(/\/$/, "") + "/commits");
+    if (commits) document.getElementById("commits").appendChild(E("a", { href: commits },
+      "The full history of commits is on GitHub."));
+  }
+  var select = document.getElementById("who");
+  var whos = {};
+  HP.actions().forEach(function (a) { whos[a.who] = true; });
+  Object.keys(whos).sort().forEach(function (id) { select.appendChild(E("option", { value: id }, HP.person(id))); });
+
+  function draw() {
+    var box = document.getElementById("days");
+    box.textContent = "";
+    var shown = HP.actions().filter(function (a) { return !select.value || a.who === select.value; }).slice().reverse();
+    if (!shown.length) { box.appendChild(E("p", { "class": "empty" }, "No changes recorded yet.")); return; }
+    var day = null, list = null;
+    shown.forEach(function (a) {
+      var d = (a.when || "").slice(0, 10);
+      if (d !== day) {
+        day = d;
+        box.appendChild(E("h2", { "class": "section-title" }, HP.date(d)));
+        list = E("ul", { "class": "list" });
+        box.appendChild(list);
+      }
+      var on = (a.on || []).map(function (id) { return HP.get(id) ? HP.link(id) : null; }).filter(Boolean);
+      var line = [E("strong", {}, HP.person(a.who)), " " + a.did];
+      on.forEach(function (link, i) { line.push(i ? ", " : ": "); line.push(link); });
+      var item = E("li", { "class": "item" }, [E("div", {}, line),
+        E("div", { "class": "item-meta" }, (a.when || "").slice(11, 16) + (a.why ? ". " + a.why : ""))]);
+      if (a.checkin) {
+        item.appendChild(E("div", { "class": "card" }, [
+          E("p", {}, [E("strong", {}, "Did: "), a.checkin.did]),
+          E("p", {}, [E("strong", {}, "Next: "), a.checkin.next]),
+          E("p", {}, [E("strong", {}, "Needs: "), a.checkin.need])
+        ]));
+      }
+      if (a.change) {
+        item.appendChild(E("div", { "class": "item-meta" }, Object.keys(a.change).map(function (k) {
+          var pair = a.change[k];
+          var show = function (v) { return typeof v === "string" ? v : JSON.stringify(v); };
+          return k + ": " + (pair[0] === null || pair[0] === undefined ? "(empty)" : show(pair[0])).slice(0, 60) +
+            " → " + show(pair[1]).slice(0, 60);
+        }).join("; ")));
+      }
+      list.appendChild(item);
+    });
+  }
+  select.addEventListener("change", draw);
+  draw();
+});
+</script>
+</body>
+</html>

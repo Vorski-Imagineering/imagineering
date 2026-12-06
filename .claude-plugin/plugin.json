@@ -1,0 +1,23 @@
+{
+  "name": "imagineering",
+  "description": "Turns a Git repository into the working home of a project that a team from several organisations builds together: processes, runs, artifacts and people, as plain data with pages that open by double-click.",
+  "author": {
+    "name": "Vorski Imagineering"
+  },
+  "repository": "https://github.com/Vorski-Imagineering/imagineering",
+  "license": "MIT",
+  "keywords": [
+    "projects",
+    "processes",
+    "collaboration",
+    "questionnaire",
+    "meetings"
+  ],
+  "skills": [
+    "./processes/questionnaire/skills/",
+    "./processes/meeting/skills/",
+    "./processes/workshop/skills/",
+    "./processes/research/skills/",
+    "./processes/plan-a-chapter/skills/"
+  ]
+}

@@ -1,0 +1,72 @@
+# Classes the pages use
+
+A project's look is `.imagineering/viewer/theme.css`. The standard pages, and any page `draw-page` makes, use only the classes below, so a theme that styles them all styles every page. `default-theme.css` in the plugin is the reference; `create-theme` must cover the same list. `theme-preview.html` shows every one of them.
+
+| Class | What it marks |
+|---|---|
+| `.masthead` | The bar at the top of every page |
+| `.masthead-name` | The link home in it: the logo and the project's name |
+| `.masthead-logo` | The logo slot, empty and hidden unless the theme gives it a picture |
+| `.masthead-text` | The project's name as text |
+| `.nav` | The links to the other pages |
+| `.nav-current` | The link to the page you are on |
+| `.nav-more` | The More menu for secondary and project-specific pages |
+| `.nav-more-menu` | The links opened by the More menu |
+| `.nav-more-heading` | "Made for this project" in the More menu, above the project's own pages |
+| `.page` | The page's main column |
+| `.lede` | The opening sentence or two under a page title |
+| `.muted` | Secondary text: dates, ids, small print |
+| `.section` | A part of a page |
+| `.section-title` | Its heading |
+| `.prose` | Running text kept to a readable line length |
+| `.footer` | The bottom of a page |
+| `.banner` | A problem the page needs to tell you about (a data file it couldn't read) |
+| `.yours` | What is waiting on you: the one panel meant to stand out |
+| `.stats` | A row of totals (Home's "At a glance") |
+| `.stat` | One total: a link to where its items are |
+| `.stat-number` | The number in it |
+| `.stat-label` | What it counts |
+| `.list` | A plain list of items |
+| `.item` | One item in it |
+| `.item-title` | Its title |
+| `.item-meta` | The line under the title |
+| `.empty` | What a list says when it has nothing in it |
+| `.card` | A boxed block of content |
+| `.tag` | A small label (a type, a process) |
+| `.band` | Where something stands, with a shape and a colour |
+| `.band-not-started` | … not started |
+| `.band-active` | … under way |
+| `.band-waiting` | … waiting on someone |
+| `.band-finished` | … done |
+| `.gap` | A field nobody has filled in yet, shown as the question it leaves open |
+| `.owed` | A part someone still owes |
+| `.given` | A part someone has given |
+| `.overdue` | Past its date |
+| `.table` | A data table |
+| `.table-wrap` | Lets a wide table scroll on a small screen |
+| `.steps` | A run's steps, in order |
+| `.step` | One step |
+| `.step-current` | The step in focus |
+| `.step-head` | A step's heading line |
+| `.step-name` | The step's name |
+| `.people` | The people taking part in a step |
+| `.part` | One person's part |
+| `.answers` | A person's answers to a questionnaire |
+| `.question` | A question |
+| `.answer` | An answer |
+| `.quote` | A quotation |
+| `.compare` | The chapter comparison table |
+| `.compare-heading` | A heading of the chapter's outline |
+| `.compare-new` | The new chapter's column |
+| `.cell` | A cell's content |
+| `.source` | A link to where something is known from |
+| `.evidence` | How we know it (reported, observed, …) |
+| `.picker` | "You are …": choosing who is looking |
+| `.button` | A button or a link that acts like one |
+| `.search` | A box to type words to find |
+| `.tree` | A list of folders and documents, nested inside folders |
+| `.folder` | A folder that opens and closes |
+| `.folder-name` | A folder's name, with how many documents it holds |
+| `.doc` | One document on a single line |
+| `.doc-meta` | Where a document stands and which process made it |
+| `.doc-date` | When a document last changed |

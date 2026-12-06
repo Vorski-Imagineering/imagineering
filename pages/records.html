@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Records</h1>
+  <p class="lede">What the flows have made besides documents: to-dos, decisions, agendas, notes and answers. By kind. The documents themselves are on <a href="documents.html">Documents</a>.</p>
+  <p>
+    <label class="picker">Show <select id="kind"><option value="">every kind</option></select></label>
+    &nbsp;
+    <label class="picker">Find <input class="search" id="find" type="search" placeholder="words in the title"></label>
+    &nbsp;
+    <span class="muted" id="shown"></span>
+  </p>
+  <p id="kinds"></p>
+  <div id="documents"></div>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("documents.html");
+  var docs = HP.artifacts().filter(function (d) { return !HP.isDocument(d); });
+  var names = {};
+  HP.catalogue().forEach(function (e) { if (e.kind === "type") names[e.id] = e.name; });
+  function kindName(id) { return names[id] || (id ? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ") : "Other"); }
+  function byName(a, b) { return kindName(a).localeCompare(kindName(b)); }
+  function when(d) { return d.updated || d.created || ""; }
+  function byTitle(a, b) { return (a.title || a.id).localeCompare(b.title || b.id); }
+  function newest(a, b) { return when(b).localeCompare(when(a)) || byTitle(a, b); }
+
+  var counts = {};
+  docs.forEach(function (d) { counts[d.type] = (counts[d.type] || 0) + 1; });
+  var kinds = Object.keys(counts).sort(byName);
+  var select = document.getElementById("kind"), find = document.getElementById("find");
+  kinds.forEach(function (id) { select.appendChild(E("option", { value: id }, kindName(id))); });
+
+  /* One line per document: its title (to its process, or its own file), what stage it is at if a process made it, its date. */
+  function docRow(d) {
+    var href = HP.href(d.id);
+    var title = href ? E("a", { href: href }, d.title || d.id) : E("span", {}, d.title || d.id);
+    var from = (d.runs || []).map(function (r) { return r.run; }).filter(function (id) { return HP.get(id); });
+    var meta = [];
+    if (from.length) {
+      if (d.band) meta.push(HP.band(d.band), " ");
+      if (d.state) meta.push(d.state + ", ");
+      meta.push("from ");
+      from.forEach(function (id, i) { if (i) meta.push(", "); meta.push(HP.link(id)); });
+    }
+    return E("li", { "class": "doc", id: d.id }, [title,
+      meta.length ? E("span", { "class": "doc-meta" }, meta) : null,
+      when(d) ? E("span", { "class": "doc-date" }, HP.date(when(d).slice(0, 10))) : null]);
+  }
+
+  /* Folders first, as in a file browser, each with how many documents it holds; then the loose documents. */
+  function drawTree(node, open) {
+    var list = E("ul", { "class": "tree" });
+    Object.keys(node.folders).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (name) {
+      var sub = node.folders[name];
+      var folder = E("details", { "class": "folder", open: open ? "open" : null }, [
+        E("summary", { "class": "folder-name" }, [name, " ", E("span", { "class": "tag" }, String(sub.count))]),
+        drawTree(sub, open)
+      ]);
+      list.appendChild(E("li", {}, folder));
+    });
+    node.docs.slice().sort(byTitle).forEach(function (d) { list.appendChild(docRow(d)); });
+    return list;
+  }
+
+  function draw() {
+    var box = document.getElementById("documents"), chips = document.getElementById("kinds");
+    box.textContent = "";
+    chips.textContent = "";
+    var words = find.value.trim().toLowerCase();
+    var shown = docs.filter(function (d) {
+      return (!select.value || d.type === select.value) &&
+        (!words || (d.title || d.id).toLowerCase().indexOf(words) >= 0);
+    });
+    document.getElementById("shown").textContent = shown.length === docs.length ? docs.length + " records" :
+      shown.length + " of " + docs.length + " records";
+    if (!docs.length) {
+      box.appendChild(E("p", { "class": "empty" }, "No records yet. They appear here as flows make them."));
+      return;
+    }
+    if (!shown.length) { box.appendChild(E("p", { "class": "empty" }, "Nothing matches.")); return; }
+
+    var groups = {};
+    shown.forEach(function (d) { (groups[d.type] = groups[d.type] || []).push(d); });
+    var present = Object.keys(groups).sort(byName);
+    if (present.length > 1) {
+      present.forEach(function (type) {
+        chips.appendChild(E("a", { "class": "tag", href: "#kind-" + type }, kindName(type) + " " + groups[type].length));
+      });
+    }
+    present.forEach(function (type) {
+      var list = groups[type];
+      box.appendChild(E("h2", { "class": "section-title", id: "kind-" + type }, [kindName(type) + " ",
+        E("span", { "class": "muted" }, String(list.length))]));
+      var foldered = list.some(function (d) { return String(d.folder || "").replace(/\//g, "").trim(); });
+      if (foldered) box.appendChild(drawTree(HP.folderTree(list), !!words));
+      else box.appendChild(E("ul", { "class": "tree" }, list.slice().sort(newest).map(docRow)));
+    });
+  }
+  select.addEventListener("change", draw);
+  find.addEventListener("input", draw);
+  draw();
+});
+</script>
+</body>
+</html>

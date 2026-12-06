@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Keep sensitive information out of the repository.
+
+Looks for contact details (email addresses, phone numbers), bank and card numbers, credentials
+and keys, and files that hold them. Used three ways:
+
+    guard.py scan-staged         the pre-commit hook: only lines being added; refuses the commit
+    guard.py scan-all [PATH...]  report on files already in the repo (exit 0 unless --strict)
+    guard.py scan-text           read stdin; skills run this before writing what someone typed
+
+Something that only looks sensitive can be allowed with a pattern (one regular expression per
+line) in .imagineering/guard-allow.txt; a pattern matches the finding or the file's path.
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from collections import Counter, namedtuple
+from pathlib import Path, PurePosixPath
+
+Finding = namedtuple("Finding", "path line kind masked")
+
+ALLOW_FILE = Path(".imagineering") / "guard-allow.txt"
+
+EMAIL = re.compile(r"(?<![\w.+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b")
+SAFE_DOMAINS = ("example.com", "example.org", "example.net")
+SAFE_TLDS = (".test", ".invalid", ".example", ".localhost")
+PHONE = re.compile(r"(?:(?<![\w+])\+|\b(?:tel|phone|mobile|telefone|telemovel|telemóvel)\b\s*[:.]?\s*\+?)"
+                   r"(\(?\d[\d\s().-]{6,}\d)")
+IBAN = re.compile(r"\b([A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?)\b")
+CARD = re.compile(r"(?<![\d-])(\d{4}(?:[ -]?\d{2,6}){2,4})(?![\d-])")
+CARD_GROUPS = ([16], [15], [4, 4, 4, 4], [4, 6, 5], [4, 6, 4], [4, 4, 4, 4, 3])
+SIMPLE = [
+    ("private key", re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")),
+    ("aws key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("github token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,})\b")),
+    ("api key", re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}")),
+    ("slack token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
+    ("google key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+]
+ASSIGNMENT = re.compile(r"(?i)\b(password|passwd|secret|api[_-]?key|token)\b[\"']?\s*[:=]\s*[\"']?([^\s\"',;]*)")
+CODE_REFERENCE = re.compile(r"^(?:[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+|[A-Z][A-Z_]*)[)}\]]*$")
+PLACEHOLDER = re.compile(r"^(?:[<${%\[(*]|x{3,}$|\.\.\.|null$|none$|true$|false$|changeme$|example)", re.I)
+
+NAME_RULES = [
+    re.compile(r"(^|/)\.env(\.[^/]+)?$"),
+    re.compile(r"\.(pem|key|p12|pfx|keystore|jks)$", re.I),
+    re.compile(r"(^|/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$"),
+    re.compile(r"(^|/)credentials[^/]*\.json$", re.I),
+    re.compile(r"^(?:settings/|\.imagineering/settings/)(?!README\.md$)"),
+]
+NAME_EXCEPTIONS = [re.compile(r"(^|/)\.env\.(example|sample|template)$")]
+
+
+def mask(text):
+    text = str(text)
+    if len(text) <= 6:
+        return text[:1] + "…"
+    return text[:3] + "…" + text[-2:]
+
+
+def _luhn(digits):
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        n = int(ch)
+        if i % 2:
+            n = n * 2 - 9 if n > 4 else n * 2
+        total += n
+    return total % 10 == 0
+
+
+def _iban_ok(text):
+    compact = text.replace(" ", "")
+    if not 15 <= len(compact) <= 34:
+        return False
+    moved = compact[4:] + compact[:4]
+    number = "".join(str(int(c, 36)) for c in moved)
+    return int(number) % 97 == 1
+
+
+def _card(text):
+    groups = [len(g) for g in re.split(r"[ -]", text)]
+    digits = re.sub(r"\D", "", text)
+    if groups not in CARD_GROUPS:
+        return False
+    if len(digits) == 16 and digits[0] in "2456":
+        return _luhn(digits)
+    if len(digits) == 15 and digits[:2] in ("34", "37"):
+        return _luhn(digits)
+    return False
+
+
+def _email_ok(local, domain):
+    domain = domain.lower()
+    if domain in SAFE_DOMAINS or domain.endswith(tuple("." + d for d in SAFE_DOMAINS)):
+        return True
+    if domain.endswith(SAFE_TLDS):
+        return True
+    return local.lower() in ("git",) or local.lower().startswith(("noreply", "no-reply"))
+
+
+def _line_findings(line):
+    found = []
+    for match in EMAIL.finditer(line):
+        if not _email_ok(match.group(1), match.group(2)):
+            found.append(("email", match.group(0)))
+    for match in PHONE.finditer(line):
+        if 9 <= len(re.sub(r"\D", "", match.group(1))) <= 15:
+            found.append(("phone", match.group(0).strip()))
+    for match in IBAN.finditer(line):
+        if _iban_ok(match.group(1)):
+            found.append(("iban", match.group(1)))
+    for match in CARD.finditer(line):
+        if _card(match.group(1)):
+            found.append(("card", match.group(1)))
+    for kind, pattern in SIMPLE:
+        for match in pattern.finditer(line):
+            found.append((kind, match.group(0)))
+    for match in ASSIGNMENT.finditer(line):
+        value = match.group(2)
+        if len(value) >= 6 and not PLACEHOLDER.match(value) and not CODE_REFERENCE.match(value) and "(" not in value:
+            found.append(("secret", value))
+    return found
+
+
+def _allowed(text, path, allow):
+    return any(re.search(p, text) or re.search(p, path) for p in allow)
+
+
+def scan_text(text, path="-", allow=(), first_line=1, only_lines=None):
+    """Findings in text. only_lines limits the scan to those 1-based line numbers."""
+    findings = []
+    for number, line in enumerate(str(text).splitlines(), start=first_line):
+        if only_lines is not None and number not in only_lines:
+            continue
+        for kind, value in _line_findings(line):
+            if not _allowed(value, path, allow):
+                findings.append(Finding(path, number, kind, mask(value)))
+    return findings
+
+
+def sensitive_name(path):
+    path = str(PurePosixPath(path))
+    if any(rule.search(path) for rule in NAME_EXCEPTIONS):
+        return False
+    return any(rule.search(path) for rule in NAME_RULES)
+
+
+def load_allow(root):
+    try:
+        lines = (Path(root) / ALLOW_FILE).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
+
+
+def _git(root, *args):
+    # quotePath off: Git would otherwise quote names with accents, and the diff parser would miss them.
+    return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
+                          text=True, check=True).stdout
+
+
+def _diff_path(target):
+    """The file name in a '+++ b/<name>' header; Git still quotes names with quotes or backslashes."""
+    if target.startswith('"') and target.endswith('"'):
+        inner = target[1:-1]
+        try:
+            inner = inner.encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8")
+        except (UnicodeError, ValueError):
+            pass
+        target = inner
+    return target[2:] if target.startswith("b/") else target
+
+
+def scan_staged(root):
+    allow = load_allow(root)
+    findings = []
+    for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0"):
+        if name and sensitive_name(name) and not _allowed("", name, allow):
+            findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
+    diff = _git(root, "diff", "--cached", "-M", "--unified=0", "--no-color", "--diff-filter=ACMR")
+    path, line_no = None, 0
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            target = line[4:]
+            path = None if target == "/dev/null" else _diff_path(target)
+            continue
+        if line.startswith("@@"):
+            match = re.search(r"\+(\d+)", line)
+            line_no = int(match.group(1)) if match else 0
+            continue
+        if path and line.startswith("+"):
+            findings += scan_text(line[1:], path, allow, first_line=line_no)
+            line_no += 1
+    return findings
+
+
+def _is_text(path):
+    try:
+        with open(path, "rb") as handle:
+            return b"\0" not in handle.read(8192)
+    except OSError:
+        return False
+
+
+def scan_all(root, paths=None):
+    root = Path(root)
+    allow = load_allow(root)
+    if paths:
+        files = []
+        for p in paths:
+            p = Path(p)
+            files += [f for f in p.rglob("*") if f.is_file()] if p.is_dir() else [p]
+        names = [str(f.relative_to(root)) if f.is_absolute() else str(f) for f in files]
+    else:
+        names = [n for n in _git(root, "ls-files", "-z").split("\0") if n]
+    findings = []
+    for name in names:
+        if ".git/" in name or name.startswith(".git"):
+            continue
+        if sensitive_name(name) and not _allowed("", name, allow):
+            findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
+        full = root / name
+        if full.is_file() and _is_text(full):
+            findings += scan_text(full.read_text(encoding="utf-8", errors="replace"), name, allow)
+    return findings
+
+
+def describe(finding):
+    where = finding.path + (f":{finding.line}" if finding.line else "")
+    return f"  {where}  {finding.kind}: {finding.masked}"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("scan-staged")
+    every = sub.add_parser("scan-all")
+    every.add_argument("paths", nargs="*")
+    every.add_argument("--strict", action="store_true")
+    sub.add_parser("scan-text")
+    args = parser.parse_args(argv)
+
+    if args.command == "scan-text":
+        findings = scan_text(sys.stdin.read(), "-", load_allow("."))
+        for finding in findings:
+            print(f"{finding.kind}: {finding.masked}")
+        return 1 if findings else 0
+
+    try:
+        root = _git(".", "rev-parse", "--show-toplevel").strip()
+    except (subprocess.CalledProcessError, OSError):
+        root = "."
+    if args.command == "scan-staged":
+        findings = scan_staged(root)
+        if findings:
+            print(f"Commit refused: {len(findings)} possible sensitive item(s).", file=sys.stderr)
+            for finding in findings:
+                print(describe(finding), file=sys.stderr)
+            print("Remove it, or if it isn't sensitive add a pattern to .imagineering/guard-allow.txt.",
+                  file=sys.stderr)
+            return 1
+        return 0
+
+    findings = scan_all(root, args.paths)
+    for finding in findings:
+        print(describe(finding))
+    counts = Counter(f.kind for f in findings)
+    summary = ", ".join(f"{n} {k}" for k, n in sorted(counts.items())) or "nothing found"
+    print(f"{len(findings)} possible sensitive item(s): {summary}.")
+    return 1 if findings and args.strict else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

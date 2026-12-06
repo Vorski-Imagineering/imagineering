@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Claude Code session start, in an Imagineering project: make sure this clone is set up safely, and
+tell the assistant who is at the keyboard and what is waiting on them. Says nothing elsewhere.
+Never fails: a broken hook must not block a session."""
+
+import os
+import sys
+from pathlib import Path
+
+
+def main():
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    if not ((project / ".imagineering" / "data" / "holon.js").is_file() or (project / "holon.js").is_file()):
+        return
+    plugin = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
+    sys.path.insert(0, str(plugin / "tools"))
+    import settings
+    from holonlib import datafile, layout, log, queries, sync
+    from holonlib.project import Project
+
+    from holonlib import model
+
+    lines = []
+    try:
+        settings.set_value("Session started", model.now(), project)  # session-end looks for a check-in since
+    except Exception:  # noqa: BLE001 - a settings folder we can't write must not block
+        pass
+    try:
+        data = Project(project)
+    except datafile.DataFileError as error:
+        print(f"Imagineering project, but a data file can't be read: {error}. "
+              "Run python3 .imagineering/holon.py check and help fix it before changing anything.")
+        return
+    lines.append(f"Imagineering project: {data.holon.get('name')}.")
+    lines.append('With people, use METIS\'s words, as the pages do: "journey" for a process, "flow" for a run, "members" for participants, "Lead (responsible)" for whoever leads a flow, and "document" for an artifact; '
+                 "the data and tools keep process, run and artifact.")
+    if not (project / ".imagineering" / "holon.py").exists():
+        lines.append("Its tools aren't in .imagineering/ yet: run the start-project skill to sync them.")
+    else:
+        try:
+            problems, fixed = sync.doctor(project, fix=True, plugin=plugin)
+            lines += ["Set up: " + f for f in fixed]
+            lines += [p for p in problems if "who you are" not in p]
+        except Exception as error:  # noqa: BLE001 - report, never block
+            lines.append(f"(Couldn't check the Git setup: {error})")
+
+    try:
+        me = log.who_am_i(project) if settings.get("Me", project) else None
+    except log.WhoError:
+        me = None
+    person = data.get(me) if me else None
+    if not person:
+        people = ", ".join(f"{p['name']} ({p['id']})" for p in data.people) or "nobody yet"
+        lines.append("I don't know who is at the keyboard yet. Ask them, then run "
+                     f"python3 .imagineering/holon.py whoami <id>. People in this project: {people}.")
+        print("\n".join(lines))
+        return
+
+    lines.append(f"You are {person['name']} ({me}).")
+    owed = queries.waiting(data, person=me)
+    if owed:
+        lines.append("Waiting on you:")
+        for item in owed:
+            due = f", due {item['due']}" if item["due"] else ""
+            late = ", overdue" if item["overdue"] else ""
+            lines.append(f"- {item['run_title']}: {item['step_name']} ({item['asked']}{due}{late}) [{item['run']}]")
+    else:
+        lines.append("Nothing is waiting on you.")
+
+    _, actions = datafile.read(project / layout.actions(project))
+    checkins = [a["when"] for a in actions if a.get("who") == me and a.get("did") == "checked in"]
+    last_checkin = max(checkins) if checkins else ""
+    since = last_checkin or ""
+    others = [a for a in actions if a.get("when", "") > since and a.get("who") != me]
+    if since and others:
+        lines.append(f"Since your last check-in ({since[:10]}): {len(others)} changes by others; "
+                     f"latest: {others[-1]['who']} {others[-1]['did']}.")
+    ended = settings.get("Last session end", project)
+    missed = (settings.get("Last session checked in", project) or "").lower() == "no"
+    if ended and missed and ended > last_checkin:
+        lines.append(f"Your last session ended ({ended[:10]}) without a check-in: offer a wrap-up (it ends with one), once.")
+    lines.append("Tell them in a line what is waiting on them, if anything (the my-part skill walks them through it).")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:  # noqa: BLE001
+        print(f"(Imagineering session note failed: {error})")
+    sys.exit(0)

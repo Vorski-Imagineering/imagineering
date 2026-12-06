@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Claude Code session end, in an Imagineering project: remember when this session ended and whether
+it had a check-in, so the next session can offer one if it didn't. Never fails."""
+
+import os
+import sys
+from pathlib import Path
+
+try:
+    project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    if (project / ".imagineering" / "data" / "holon.js").is_file() or (project / "holon.js").is_file():
+        plugin = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
+        sys.path.insert(0, str(plugin / "tools"))
+        import settings
+        from holonlib import datafile, layout, model
+
+        me = settings.get("Me", project)
+        started = settings.get("Session started", project) or ""
+        _, actions = datafile.read(project / layout.actions(project))
+        checked = any(a.get("who") == me and a.get("did") == "checked in" and a.get("when", "") >= started
+                      for a in actions)
+        settings.set_value("Last session end", model.now(), project)
+        settings.set_value("Last session checked in", "yes" if checked else "no", project)
+except Exception:  # noqa: BLE001
+    pass
+sys.exit(0)

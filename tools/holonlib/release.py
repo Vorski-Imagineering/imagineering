@@ -1,0 +1,272 @@
+"""Which Imagineering release is which, named the gogogo way (gogogo references/versioning.md).
+
+A release is named by its build: the number of commits up to it on main (git rev-list --count).
+Its version is <major>.0.<build>, where major is `[release] major` in .agents/dev-process.md and is
+raised by a person, never automatically. People see <build> · <sha7>. Nothing else is bumped by
+hand, and .claude-plugin/plugin.json carries no version, so Claude Code tracks the plugin by commit.
+
+A project remembers what its tools were copied from in .imagineering/release.json (older projects:
+the commit alone, in .imagineering/VERSION). Claude Code's own copy of the marketplace is a shallow
+clone, which can't count builds; there the commit's date orders two releases instead. From that, doctor says when the installed plugin is
+newer (an update to ask about) or older (sync and upgrade refuse to go backwards). Nothing here
+changes a project by itself. Standard library only, and Python 3.8 or newer: no tomllib.
+"""
+
+import json
+import os
+import re
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+NAME = "imagineering"
+RELEASE_FILE = "release.json"
+
+
+class Backwards(Exception):
+    """The plugin is older than the project, or on another line of history."""
+
+
+def _git(repo, *args):
+    """stdout of a git command, or None when it fails (so "" means success with no output)."""
+    try:
+        result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def claude_home():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def major(plugin):
+    """`[release] major` from the plugin's process profile; 1 when it is missing or not a whole number."""
+    try:
+        text = (Path(plugin) / ".agents" / "dev-process.md").read_text(encoding="utf-8")
+    except OSError:
+        return 1
+    match = re.search(r"^\[release\][^\[]*?^major\s*=\s*(\d+)\s*$", text, re.M | re.S)
+    return max(int(match.group(1)), 1) if match else 1
+
+
+def _installs():
+    """Claude Code's installs of this plugin, from installed_plugins.json."""
+    try:
+        data = json.loads((claude_home() / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    plugins = data.get("plugins", data) if isinstance(data, dict) else {}
+    found = []
+    for key, entries in (plugins.items() if isinstance(plugins, dict) else []):
+        name, _, market = key.partition("@")
+        if name != NAME or not isinstance(entries, list):
+            continue
+        found += [dict(e, marketplace=market) for e in entries if isinstance(e, dict) and e.get("installPath")]
+    return found
+
+
+def _checkout(plugin):
+    top = _git(plugin, "rev-parse", "--show-toplevel")
+    return Path(plugin) if top and Path(top).resolve() == Path(plugin).resolve() else None
+
+
+def _has(repo, sha):
+    return bool(repo and sha) and _git(repo, "cat-file", "-e", sha + "^{commit}") is not None
+
+
+def _count(repo, sha):
+    if not _has(repo, sha) or _git(repo, "rev-parse", "--is-shallow-repository") == "true":
+        return None  # a shallow clone counts only what it has, and would give a wrong build
+    count = _git(repo, "rev-list", "--count", sha)
+    return int(count) if count and count.isdigit() else None
+
+
+def identify(plugin):
+    """{version, build, sha, date, repo} of a plugin folder; parts that can't be known are None.
+
+    A Git checkout answers for itself. A Claude Code install (a plain copy) is found in
+    installed_plugins.json for its commit, and its marketplace clone counts the build (or, when that
+    clone is shallow, gives only the commit's date).
+    """
+    plugin = Path(plugin).resolve()
+    repo, sha = _checkout(plugin), None
+    if repo:
+        sha = _git(repo, "rev-parse", "HEAD")
+    else:
+        for entry in _installs():
+            if Path(entry["installPath"]).resolve() == plugin:
+                sha = entry.get("gitCommitSha")
+                clone = claude_home() / "plugins" / "marketplaces" / entry["marketplace"]
+                repo = clone if entry["marketplace"] and _has(clone, sha) else None
+                break
+    build = _count(repo, sha)
+    date = _git(repo, "show", "-s", "--format=%cI", sha) if _has(repo, sha) else None
+    return {"version": f"{major(plugin)}.0.{build}" if build is not None else None,
+            "build": build, "sha": sha or None, "date": date or None, "repo": repo}
+
+
+def label(info):
+    """How people see a release: 1.0.52 (52 · 1726a19)."""
+    if not info or not info.get("sha"):
+        return info.get("version") if info and info.get("version") else "an unrecorded release"
+    sha7 = info["sha"][:7]
+    if info.get("build") is None:
+        return f"commit {sha7}" + (f" of {info['date'][:10]}" if info.get("date") else "")
+    return f"{info['version'] or info['build']} ({info['build']} · {sha7})"
+
+
+def record(plugin):
+    """What sync writes into .imagineering/release.json."""
+    info = identify(plugin)
+    return {"version": info["version"], "build": info["build"], "sha": info["sha"], "date": info["date"]}
+
+
+def project_release(root):
+    """What a project's tools were last copied from."""
+    folder = Path(root) / ".imagineering"
+    try:
+        value = json.loads((folder / RELEASE_FILE).read_text(encoding="utf-8"))
+        if isinstance(value, dict):
+            return {key: value.get(key) for key in ("version", "build", "sha", "date")}
+    except (OSError, ValueError):
+        pass
+    try:
+        sha = (folder / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        sha = ""
+    return {"version": None, "build": None, "date": None,
+            "sha": sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else None}
+
+
+def relation(project, plugin):
+    """How the plugin stands to the project: same, newer, older, diverged or unknown."""
+    mine, theirs = project.get("sha"), plugin.get("sha")
+    if mine and theirs and (mine.startswith(theirs) or theirs.startswith(mine)):
+        return "same"
+    repo = plugin.get("repo")
+    if _has(repo, mine) and _has(repo, theirs):
+        if _git(repo, "merge-base", "--is-ancestor", mine, theirs) is not None:
+            return "newer"
+        if _git(repo, "merge-base", "--is-ancestor", theirs, mine) is not None:
+            return "older"
+        return "diverged"
+    a, b = project.get("build"), plugin.get("build")
+    if isinstance(a, int) and isinstance(b, int):
+        if a == b:
+            return "diverged" if mine and theirs else "same"
+        return "newer" if b > a else "older"
+    a, b = _when(project.get("date")), _when(plugin.get("date"))
+    if a and b and a != b:  # main is one line of squashed commits, so later means newer
+        return "newer" if b > a else "older"
+    return "unknown"
+
+
+def _when(text):
+    try:
+        return datetime.fromisoformat(text) if text else None
+    except ValueError:
+        return None
+
+
+def filled(project, plugin):
+    """The project's release with its build worked out from the plugin's history when it was never recorded."""
+    if project.get("build") is None and plugin.get("repo"):
+        build = _count(plugin["repo"], project.get("sha"))
+        if build is not None:
+            return dict(project, build=build, date=project.get("date") or _git(plugin["repo"], "show", "-s",
+                                                                               "--format=%cI", project["sha"]),
+                        version=f"{plugin['version'].rsplit('.', 1)[0]}.{build}" if plugin.get("version") else None)
+    return project
+
+
+def changes(project, plugin, limit=8):
+    """What the newer release brings: commit subjects since the project's release (newest first)."""
+    repo = plugin.get("repo")
+    if not (_has(repo, project.get("sha")) and plugin.get("sha")):
+        return []
+    out = _git(repo, "log", "--format=%s", f"{project['sha']}..{plugin['sha']}")
+    lines = out.splitlines() if out else []
+    return lines[:limit] + ([f"and {len(lines) - limit} more"] if len(lines) > limit else [])
+
+
+def installed(root):
+    """The plugin this computer would update the project from: the Plugin path setting, else Claude Code's install."""
+    root = Path(root).resolve()
+    try:
+        import settings
+
+        path = settings.get("Plugin path", root)
+    except Exception:  # noqa: BLE001 - settings are optional here
+        path = None
+    if path and (Path(path) / "tools" / "holon.py").is_file():
+        return Path(path)
+    best = None
+    for entry in _installs():
+        folder = Path(entry["installPath"])
+        if not (folder / "tools" / "holon.py").is_file():
+            continue
+        if entry.get("scope") == "project":
+            if entry.get("projectPath") and Path(entry["projectPath"]).resolve() == root:
+                return folder
+            continue
+        best = best or folder
+    return best
+
+
+def _pending(root, plugin):
+    try:
+        from . import migrations
+
+        available = migrations.manifest(plugin)
+        done = set(migrations.status(root, available)["migrations"])
+        return [m for m in available["migrations"] if m["id"] not in done]
+    except Exception:  # noqa: BLE001 - an older plugin may have no migration list
+        return []
+
+
+def problems(root, plugin=None):
+    """Plain sentences for doctor: an update to ask about, or a plugin older than the project."""
+    plugin = Path(plugin) if plugin else installed(root)
+    if not plugin:
+        return []
+    theirs = identify(plugin)
+    mine = filled(project_release(root), theirs)
+    how = relation(mine, theirs)
+    if how == "newer":
+        text = (f"An Imagineering update is available: the installed plugin is {label(theirs)}, this project has "
+                f"{label(mine)}. Ask the person whether to update now; if they agree, run "
+                f"python3 \"{plugin}/tools/holon.py\" upgrade --root . --plugin \"{plugin}\" "
+                f"--why \"bring the project up to date\", then commit and push.")
+        steps = _pending(root, plugin)
+        if steps:
+            text += " It also changes how the project's data is kept: " + "; ".join(
+                m.get("description", m["id"]).rstrip(".") for m in steps) + "."
+        notes = changes(mine, theirs)
+        if notes:
+            text += " What's new: " + "; ".join(notes) + "."
+        return [text]
+    if how == "older":
+        return [f"This project's tools came from Imagineering {label(mine)}, newer than the plugin installed here, "
+                f"{label(theirs)}. Update the installed plugin first (in Claude Code: /plugin, then update the "
+                "vorski-imagineering marketplace and the plugin). Until then sync and upgrade refuse to run from it."]
+    if how == "diverged":
+        return [f"This project's tools came from Imagineering {label(mine)}, which is not in the history of the "
+                f"installed plugin, {label(theirs)}: one of them is from another branch. Sync and upgrade refuse "
+                "to run from it without --force."]
+    return []
+
+
+def refuse_backwards(root, plugin, force=False):
+    """Raise Backwards when copying from this plugin would replace newer tools with older ones."""
+    if force:
+        return
+    theirs = identify(plugin)
+    mine = filled(project_release(root), theirs)
+    how = relation(mine, theirs)
+    if how == "older":
+        raise Backwards(f"the plugin at {plugin} is {label(theirs)}, older than this project's {label(mine)}; "
+                        "update the plugin first (or pass --force to go back on purpose)")
+    if how == "diverged":
+        raise Backwards(f"the plugin at {plugin} is {label(theirs)} and this project has {label(mine)}, from "
+                        "another line of history; pass --force if that is what you mean")

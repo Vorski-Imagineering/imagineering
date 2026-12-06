@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main"></main>
+<script>
+HP.load(function () {
+  var E = HP.el, main = document.getElementById("main");
+  var today = HP.today();
+  HP.masthead("run.html");
+
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
+  function html(markdown) { return E("div", { "class": "prose", html: HP.md(markdown) }); }
+
+  function who(def) {
+    var w = (def && def.who) || {};
+    if (w.kind === "person") return w.ref === "starter" ? "the person who started it" : "the " + (w.ref || "person");
+    if (w.kind === "role") return "the " + (w.ref || "role");
+    if (w.kind === "everyone") return "everyone taking part";
+    if (w.kind === "any") return "anyone taking part";
+    return null;
+  }
+
+  /* ---- no id: every run ---- */
+
+  function drawList() {
+    document.title = "Flows: " + (HP.holon().name || "Project");
+    main.appendChild(E("h1", {}, "Flows"));
+    main.appendChild(E("p", { "class": "lede" }, "Each flow is one time the team goes through a journey together, such as planning a chapter or asking everyone the same questions. The journeys are on the About page."));
+    var runs = HP.runs();
+    if (!runs.length) {
+      main.appendChild(E("p", { "class": "empty" }, "No flows yet. Ask the assistant in your session to start one, for example: let's plan the next chapter."));
+      return;
+    }
+    [["Under way", function (r) { return r.band !== "finished"; }], ["Finished", function (r) { return r.band === "finished"; }]]
+      .forEach(function (group) {
+        var shown = runs.filter(group[1]);
+        if (!shown.length) return;
+        main.appendChild(E("h2", { "class": "section-title" }, group[0]));
+        main.appendChild(E("ul", { "class": "list" }, shown.slice().reverse().map(function (run) {
+          var proc = HP.process(run.process);
+          return E("li", { "class": "item" }, [
+            E("div", { "class": "item-title" }, HP.link(run.id)),
+            E("div", { "class": "item-meta" }, [HP.band(run.band), " ", run.state + ". ",
+              E("span", { "class": "tag" }, proc ? proc.name : run.process),
+              run.started ? " Started " + HP.date(run.started) + "." : ""])
+          ]);
+        })));
+      });
+  }
+
+  /* ---- an artifact, drawn by its type ---- */
+
+  function approval(a) {
+    var ap = a.approved;
+    if (!ap) return null;
+    if (typeof ap === "string") return "Approved: " + ap + ".";
+    var parts = ["Approved"];
+    if (ap.by) parts.push("by " + (Array.isArray(ap.by) ? HP.names(ap.by) : HP.person(ap.by)));
+    if (ap.when) parts.push("on " + HP.date(ap.when));
+    return parts.join(" ") + "." + (ap.note ? " " + ap.note : "");
+  }
+
+  function headingOf(run, outlineId) {
+    var o = (run.outline || []).filter(function (x) { return x.id === outlineId; })[0];
+    return o ? o.heading : outlineId;
+  }
+
+  function drawArtifact(a, run) {
+    var meta = [E("span", { "class": "tag" }, a.type), " ", HP.band(a.band), a.state ? " " + cap(a.state) + "." : ""];
+    if (a.evidence) meta.push(" ", E("span", { "class": "evidence" }, a.evidence));
+    var note = approval(a);
+    if (note) meta.push(" " + note);
+    var card = E("div", { "class": "card", id: a.id }, [
+      E("h4", {}, a.title || a.id),
+      E("div", { "class": "item-meta" }, meta)
+    ]);
+
+    if (a.type === "response") {
+      var form = HP.get(a["for"]);
+      card.appendChild(E("p", {}, [a.by ? "From " + HP.person(a.by) + ", " : "", "answering ",
+        form ? HP.link(form.id) : HP.gap(null, "Which questionnaire?"), "."]));
+      var answers = {};
+      (a.answers || []).forEach(function (x) { answers[x.question] = x.text; });
+      var questions = (form && form.questions) || (a.answers || []).map(function (x) { return { id: x.question, text: x.question }; });
+      card.appendChild(E("div", { "class": "answers" }, questions.reduce(function (list, q) {
+        list.push(E("p", { "class": "question" }, q.text));
+        list.push(answers[q.id] ? E("div", { "class": "answer", html: HP.md(answers[q.id]) })
+          : E("p", { "class": "answer" }, HP.gap(null, "Not answered")));
+        return list;
+      }, [])));
+    } else if (a.type === "questionnaire") {
+      if (a.body) card.appendChild(html(a.body));
+      card.appendChild(E("ol", {}, (a.questions || []).map(function (q) {
+        return E("li", {}, [q.text, q.help ? E("div", { "class": "muted" }, q.help) : null]);
+      })));
+    } else if (a.type === "summary") {
+      card.appendChild(a.body ? html(a.body) : E("p", {}, HP.gap(null, "What do the contributions say?")));
+      card.appendChild(E("p", { "class": "muted" }, a.missing && a.missing.length ?
+        "Missing: " + HP.names(a.missing) + "." : "Everyone asked took part."));
+      if ((a.from || []).length) {
+        var from = ["Drawn from "];
+        a.from.forEach(function (id, i) { if (i) from.push(", "); from.push(HP.link(id)); });
+        card.appendChild(E("p", { "class": "muted" }, from.concat(".")));
+      }
+    } else if (a.type === "review") {
+      if (a.body) card.appendChild(html(a.body));
+      card.appendChild(E("div", { "class": "table-wrap" }, E("table", { "class": "table" }, [
+        E("thead", {}, E("tr", {}, ["Heading", "Intended", "What happened", "Carries forward"].map(function (h) { return E("th", {}, h); }))),
+        E("tbody", {}, (a.sections || []).map(function (s) {
+          var happened = [HP.gap(s.happened, "What happened?")];
+          if (s.evidence) happened.push(" ", E("span", { "class": "evidence" }, s.evidence));
+          (s.sources || []).forEach(function (src) {
+            var href = HP.sourceHref(src), label = src.title || src.url || src.path;
+            happened.push(href ? E("a", { "class": "source", href: href }, label) : E("span", { "class": "source" }, label));
+          });
+          return E("tr", {}, [E("th", {}, headingOf(run, s.outline)), E("td", {}, HP.gap(s.intended, "What did we intend?")),
+            E("td", {}, happened), E("td", {}, HP.gap(s.carries_forward, "What carries forward?"))]);
+        }))
+      ])));
+    } else {
+      if (a.body) card.appendChild(html(a.body));
+      var facts = [];
+      if (a.by) facts.push("By " + (Array.isArray(a.by) ? HP.names(a.by) : HP.person(a.by)) + ".");
+      if (a.type === "to-do") {
+        facts.push(E("span", {}, ["Owner: ", a.owner ? HP.person(a.owner) : HP.gap(null, "Who owns this?"), ". "]));
+        facts.push(E("span", {}, ["Due: ", a.due ? HP.date(a.due) : HP.gap(null, "By when?"), "."]));
+      }
+      if (a.outline) facts.push(" Serves: " + headingOf(run, a.outline) + ".");
+      if (facts.length) card.appendChild(E("p", { "class": "muted" }, facts));
+    }
+    if ((a.files || []).length) {
+      card.appendChild(E("ul", {}, a.files.map(function (f) {
+        var path = typeof f === "string" ? f : f.path;
+        var href = HP.fileHref(path), label = (f && f.title) || path;
+        return E("li", {}, href ? E("a", { href: href }, label) : label);
+      })));
+    }
+    return card;
+  }
+
+  /* ---- one run ---- */
+
+  function drawRun(run) {
+    document.title = run.title + ": " + (HP.holon().name || "Project");
+    var proc = HP.process(run.process);
+    var defs = {};
+    ((proc && proc.steps) || []).forEach(function (s) { defs[s.id] = s; });
+
+    main.appendChild(E("p", { "class": "muted" }, E("a", { href: "run.html" }, "All flows")));
+    main.appendChild(E("h1", {}, run.title));
+    main.appendChild(E("p", { "class": "lede" }, [
+      E("a", { href: "about.html#" + run.process }, proc ? proc.name : run.process),
+      proc && proc.purpose ? ": " + proc.purpose.charAt(0).toLowerCase() + proc.purpose.slice(1) + "." : "."]));
+
+    var facts = E("div", { "class": "card" }, [
+      E("p", {}, [HP.band(run.band), " ", E("strong", {}, run.state)]),
+      E("p", {}, ["Started ", HP.date(run.started), run.started_by ? " by " + HP.person(run.started_by) : "",
+        ". Deadline: ", run.deadline ? HP.date(run.deadline) : HP.gap(null, "When should this be done?"), "."]),
+      E("p", {}, ["Lead (responsible): ", run.responsible ? HP.person(run.responsible) : HP.gap(null, "Who leads this flow?"), "."]),
+      E("p", {}, ["Members: ", (run.participants || []).length ? HP.names(run.participants) : HP.gap(null, "Who are its members?"), "."])
+    ]);
+    if (run.parent) facts.appendChild(E("p", {}, ["Part of ", HP.link(run.parent), "."]));
+    if ((run.children || []).length) {
+      var kids = ["Led to "];
+      run.children.forEach(function (id, i) { if (i) kids.push(", "); kids.push(HP.link(id)); });
+      facts.appendChild(E("p", {}, kids.concat(".")));
+    }
+    main.appendChild(facts);
+
+    if ((run.outline || []).length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Outline"));
+      main.appendChild(E("ul", { "class": "list" }, run.outline.map(function (o) {
+        var step = (run.steps || []).filter(function (s) { return s.id === o.step; })[0];
+        return E("li", { "class": "item" }, [
+          E("div", { "class": "item-title" }, o.heading),
+          (o.points || []).length ? E("div", {}, o.points.join(", ")) : E("div", {}, HP.gap(null, "What belongs under this heading?")),
+          step ? E("div", { "class": "item-meta" }, "Worked on in: " + step.name) : null
+        ]);
+      })));
+    }
+
+    var linked = (run.artifacts || []).map(HP.get).filter(Boolean);
+    var documents = linked.filter(HP.isDocument);
+    var artifacts = linked.filter(function (a) { return !HP.isDocument(a); });
+    var placed = {};
+    function madeIn(stepId) {
+      return artifacts.filter(function (a) {
+        return (a.runs || []).some(function (l) { return l.run === run.id && l.step === stepId; });
+      });
+    }
+
+    main.appendChild(E("h2", { "class": "section-title" }, "Steps"));
+    var steps = E("ol", { "class": "steps" });
+    (run.steps || []).forEach(function (step) {
+      var def = defs[step.id] || {};
+      var open = step.band === "active" || step.band === "waiting";
+      var li = E("li", { "class": "step" + (run.step === step.id && run.band !== "finished" ? " step-current" : ""), id: "step-" + step.id }, [
+        E("div", { "class": "step-head" }, [E("h3", { "class": "step-name" }, step.name), HP.band(step.band)]),
+        E("div", { "class": "item-meta" }, [["done", "not started", step.band].indexOf(step.state) < 0 ? cap(step.state) + ". " : "",
+          who(def) ? cap("for " + who(def)) + "." : ""])
+      ]);
+      var people = step.people || [];
+      if (people.length) {
+        li.appendChild(E("ul", { "class": "people" }, people.map(function (part) {
+          var name = HP.person(part.person);
+          if (part.done) {
+            return E("li", { "class": "part" }, [
+              E("span", { "class": "given" }, name + " gave " + part.asked),
+              part.given ? E("span", { "class": "muted" }, HP.date(part.given)) : null,
+              part.artifact && HP.href(part.artifact) ? HP.link(part.artifact) : null,
+              part.note ? E("span", { "class": "muted" }, part.note) : null
+            ]);
+          }
+          var late = open && part.due && part.due < today;
+          return E("li", { "class": "part" }, [
+            E("span", { "class": "owed" }, name + (open ? " owes " : " will give ") + part.asked),
+            part.due ? E("span", { "class": "muted" }, "due " + HP.date(part.due)) : null,
+            late ? E("span", { "class": "overdue" }, "overdue") : null,
+            part.note ? E("span", { "class": "muted" }, part.note) : null
+          ]);
+        })));
+      } else if (step.band !== "finished") {
+        li.appendChild(E("p", { "class": "muted" }, def.gives ? "Gives " + def.gives + "." : "Nobody has been asked yet."));
+      }
+      madeIn(step.id).forEach(function (a) { placed[a.id] = true; li.appendChild(drawArtifact(a, run)); });
+      steps.appendChild(li);
+    });
+    main.appendChild(steps);
+
+    if (documents.length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Documents"));
+      main.appendChild(E("ul", { "class": "list" }, documents.map(function (d) {
+        var verbs = (d.runs || []).filter(function (l) { return l.run === run.id; }).map(function (l) {
+          var step = (run.steps || []).filter(function (s) { return s.id === l.step; })[0];
+          return HP.roleVerb(l.role).replace(/ in$| to$/, "") + (step ? " in " + (step.name || step.id).toLowerCase() : " here");
+        });
+        return E("li", { "class": "item" }, [
+          E("div", { "class": "item-title" }, HP.link(d.id)),
+          E("div", { "class": "item-meta" }, verbs.join(", ")),
+          d.purpose ? E("div", { "class": "muted" }, d.purpose) : null
+        ]);
+      })));
+    }
+
+    var rest = artifacts.filter(function (a) { return !placed[a.id]; });
+    if (rest.length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Other records"));
+      rest.forEach(function (a) { main.appendChild(drawArtifact(a, run)); });
+    }
+    var missing = (run.artifacts || []).filter(function (id) { return !HP.get(id); });
+    if (missing.length) {
+      main.appendChild(E("p", { "class": "gap" }, "This flow lists " + missing.join(", ") + ", which can't be found. Ask the assistant to check the project to see why."));
+    }
+
+    main.appendChild(E("footer", { "class": "footer" },
+      "To give your part or move this flow on, open this repository in your Claude Code or Codex session and ask: where does " + run.title + " stand?"));
+
+    if (window.location.hash) {
+      var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      if (target) target.scrollIntoView();
+    }
+  }
+
+  var id = HP.param("id");
+  if (!id) return drawList();
+  var run = HP.get(id);
+  if (!run || HP.runs().indexOf(run) < 0) {
+    main.appendChild(E("h1", {}, "Flow not found"));
+    main.appendChild(E("p", {}, ["There is no flow called ", E("code", {}, id), ". ", E("a", { href: "run.html" }, "See all flows"), "."]));
+    return;
+  }
+  drawRun(run);
+});
+</script>
+</body>
+</html>

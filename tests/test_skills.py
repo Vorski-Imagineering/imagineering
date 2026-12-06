@@ -1,0 +1,166 @@
+"""Static checks on every skill: they are prose, so these catch drift between skills and tools."""
+
+import re
+import unittest
+
+from tests.support import PLUGIN
+from holonlib import catalogue
+import holon
+
+CORE = {"start-project", "start-run", "my-part", "run-status", "next-step", "remind", "check-in", "wrap-up", "find",
+        "draw-page", "settings", "create-theme", "new-repo", "transcribe", "show-dashboard"}
+PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire", "summarise-responses"},
+                  "meeting": {"plan-agenda", "log-meeting"},
+                  "plan-a-chapter": {"plan-chapter", "look-back"},
+                  "workshop": {"plan-workshop", "run-workshop", "write-up-workshop"},
+                  "research": {"plan-research", "do-research"}}
+DATA_FILES = re.compile(r"\b(runs\.js|people\.js|actions\.js|records\.js|holon\.js)\b")
+
+
+def skill_files():
+    return sorted(PLUGIN.glob("skills/*/SKILL.md")) + sorted(PLUGIN.glob("processes/*/skills/*/SKILL.md"))
+
+
+def commands():
+    parser = holon.build_parser()
+    sub = next(a for a in parser._actions if a.__class__.__name__ == "_SubParsersAction")
+    return set(sub.choices)
+
+
+class SkillsTest(unittest.TestCase):
+    def test_core_skills_exist(self):
+        names = {p.parent.name for p in skill_files()}
+        self.assertLessEqual(CORE, names, sorted(CORE - names))
+
+    def test_process_skills_exist(self):
+        for process, skills in PROCESS_SKILLS.items():
+            folder = {p.name for p in (PLUGIN / "processes" / process / "skills").glob("*") if p.is_dir()}
+            self.assertEqual(folder, skills, process)
+
+    def test_steps_name_real_skills(self):
+        names = {p.parent.name for p in skill_files()}
+        for path in PLUGIN.glob("processes/*/process.js"):
+            from holonlib import datafile
+            for step in datafile.read(path)[1][0]["steps"]:
+                if step.get("skill"):
+                    self.assertIn(step["skill"], names, f"{path.parent.name}.{step['id']}")
+
+    def test_manifest_lists_process_skill_folders(self):
+        import json
+
+        manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        listed = set(manifest.get("skills", []))
+        for process in PROCESS_SKILLS:
+            self.assertIn(f"./processes/{process}/skills/", listed)
+
+    def test_create_theme_covers_the_brief(self):
+        text = (PLUGIN / "skills" / "create-theme" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("CLASSES.md", "theme-preview.html", "theme/SOURCES.md", "4.5:1", "licence"):
+            self.assertIn(needed, text)
+
+    def test_what_people_read_says_process_and_document(self):
+        for path in skill_files():
+            description = re.search(r"^description: (.*)$", path.read_text(encoding="utf-8"), re.M).group(1)
+            purpose = catalogue.skill_purpose(description)
+            self.assertNotRegex(purpose, r"(?i)\b(runs?|artifacts?)\b", path.parent.name)
+
+    def test_skills_name_the_pages_people_see(self):
+        for path in skill_files():
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("registry.html", text, path.parent.name)
+            self.assertNotRegex(text, r"\b(Run|Registry|Activity) pages?\b|\(Home, Run\b", path.parent.name)
+
+    def test_project_instructions_name_the_words(self):
+        text = (PLUGIN / "project" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn('a process definition is a **journey**, each time one is started (a run) is a **flow**', text)
+
+    def test_sync_runs_the_plugins_own_tools(self):
+        # The project's copy may be too old to know the new migrations: use the plugin's current tool.
+        text = (PLUGIN / "skills" / "start-project" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("python3 <plugin>/tools/holon.py upgrade", text)
+        self.assertNotIn("python3 .imagineering/holon.py upgrade", text)
+
+    def test_workshop_page_follows_the_page_format(self):
+        page = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
+        for needed in ('<body data-masthead>', 'href="../../../../viewer/theme.css"',
+                       'src="../../../../viewer/holon-pages.js"'):
+            self.assertIn(needed, page)
+        shared = set(re.findall(r"`\.([a-z-]+)`", (PLUGIN / "pages" / "CLASSES.md").read_text(encoding="utf-8")))
+        own = set(re.findall(r"\.(workshop-[a-z-]+)", page.split("</style>")[0]))
+        used = {c for group in re.findall(r'class="([^"]+)"', page) for c in group.split()}
+        self.assertLessEqual(used, shared | own, sorted(used - shared - own))
+
+    def test_chatgpt_export_lets_chrome_save_the_pictures(self):
+        text = (PLUGIN / "skills" / "export-chatgpt-as-markdown" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("Chrome saves the files, not Claude", "a.download", "fetch(p.src",
+                       "Never pass picture data", "answers that prompt themselves"):
+            self.assertIn(needed, text)
+        self.assertNotIn("readAsDataURL", text)
+
+    def test_new_repo_asks_before_github_and_offers_the_plugin(self):
+        text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("gh repo create", "wait for a yes", "symbolic-ref HEAD refs/heads/main",
+                       "python3 <plugin>/tools/holon.py init", ".claude/settings.json",
+                       "imagineering@vorski-imagineering", "Never delete"):
+            self.assertIn(needed, text)
+        self.assertLess(text.index("wait for a yes"), text.index("gh repo create"))
+
+    def test_wrap_up_records_only_what_is_confirmed_and_ends_with_check_in(self):
+        text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ('"Session started"', "holon.py changes --since", "git status --porcelain",
+                       "guard.py scan-text", "Record nothing they haven't confirmed", "Safe to close",
+                       "Not yet, because", "on their yes"):
+            self.assertIn(needed, text)
+        self.assertLess(text.index("Show one list"), text.index("holon.py add artifact"))
+        self.assertLess(text.index("holon.py add artifact"), text.index("Run the `check-in` skill"))
+        check_in = catalogue.front_matter(PLUGIN / "skills" / "check-in" / "SKILL.md")["description"]
+        self.assertIn('("wrap up", "I\'m done for today"), use `wrap-up`', check_in)
+
+    def test_workshop_frames_invites_and_learns(self):
+        plan = (PLUGIN / "processes" / "workshop" / "skills" / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        write_up = (PLUGIN / "processes" / "workshop" / "skills" / "write-up-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        page = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
+        for needed in ("Frame it", "decide or inform", "If we don't get there", "remind", "What we'd do differently"):
+            self.assertIn(needed, plan)
+        self.assertIn("What we'd do differently", write_up)
+        self.assertIn('id="brief"', page)
+        self.assertIn("90n", (PLUGIN / "processes" / "workshop" / "PROCESS.md").read_text(encoding="utf-8"))
+
+    def test_draw_page_starts_from_the_template(self):
+        text = (PLUGIN / "skills" / "draw-page" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(".imagineering/page-template.html", text)
+        self.assertIn("data-masthead", text)
+
+    def test_front_matter(self):
+        for path in skill_files():
+            meta = catalogue.front_matter(path)
+            self.assertEqual(meta.get("name"), path.parent.name, path)
+            description = meta.get("description", "")
+            self.assertTrue(20 < len(description) < 1024, path)
+            self.assertIn("Use", description, f"{path}: say when to use it")
+
+    def test_holon_commands_exist(self):
+        known = commands()
+        for path in skill_files() + [PLUGIN / "project" / "AGENTS.md"]:
+            used = set(re.findall(r"holon\.py\s+([a-z][a-z-]+)", path.read_text(encoding="utf-8")))
+            self.assertLessEqual(used, known, f"{path}: {sorted(used - known)}")
+
+    def test_settings_used_are_known(self):
+        table = (PLUGIN / "skills" / "settings" / "SKILL.md").read_text(encoding="utf-8")
+        for path in skill_files():
+            text = path.read_text(encoding="utf-8")
+            for name in re.findall(r"settings\.py (?:--file \w+ )?(?:get|set) \"([^\"]+)\"", text):
+                if name.startswith("<"):
+                    continue
+                self.assertIn(f"| {name} |", table, f"{path} uses setting {name!r}")
+
+    def test_data_files_only_through_holon(self):
+        for path in skill_files():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if DATA_FILES.search(line) and re.search(r"(?i)\b(edit|write|change|update|add|append)", line):
+                    self.assertRegex(line, r"holon\.py|[Nn]ever|Python is missing|pages", f"{path}: {line}")
+
+
+
+if __name__ == "__main__":
+    unittest.main()

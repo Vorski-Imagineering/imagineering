@@ -1,0 +1,41 @@
+---
+name: settings
+description: Show, change or set up the person's own settings and the contact details kept on their computer. Use when someone says "my settings", "my preferences", "who am I here?", "change my …", "stop sending things for me", "send reminders yourself from now on", "forget …", "add Christine's email", or when another skill needs a setting that isn't set yet.
+---
+
+# Settings
+
+Each person's settings live in `.imagineering/settings/`, which Git ignores: nothing private in it is ever committed or shared. Talk about "your settings", not files.
+
+| File | Holds |
+|---|---|
+| `.imagineering/settings/my_preferences.md` | one `- Setting: value` line per preference |
+| `.imagineering/settings/contacts.md` | one `- <person id>: <email>` line per person; contact details live only here |
+
+Read and write them with `python3 .imagineering/settings.py get|set|list` (add `--file contacts` for contacts). `get` exits 1 when a setting isn't set.
+
+## Known settings
+
+| Setting | What it is | Ask, the first time it's needed | Used by |
+|---|---|---|---|
+| Me | Your person id in this project | "Who are you in this project?" (then check they are in the people list) | every skill; pages |
+| Auto-send updates | `yes` to let reminders and updates go out in your name without showing you first; `no` (the default) for drafts | "Shall I send reminders myself in future, or always show you drafts first?" | `remind` |
+| Plugin path | Where the Imagineering plugin is on this computer | "Where did you put the Imagineering plugin?" | `start-project` |
+| Transcribe engine | Where recordings are transcribed: `local` (the default, on this computer, nothing uploaded), or `assemblyai`, `aws`, `elevenlabs`, `deepgram`, `gemini` | "Transcribe on this computer (free, nothing uploaded), or with a service?" | `transcribe` |
+| Transcribe model | The engine's model; for `local`, `small` (the default), `medium` (better words, slower) or `base` (faster) | "Better words but slower (`medium`), or the default?" | `transcribe` |
+| Transcribe language | The recording's language, such as `en` or `cs`; empty lets the engine detect it | "Which language are your recordings usually in?" | `transcribe` |
+| Transcribe AWS bucket | An S3 bucket you own, for the `aws` engine | "Which S3 bucket shall AWS Transcribe use?" | `transcribe` |
+| Transcribe AWS region | The bucket's AWS region, if not your default | "Which region is that bucket in?" | `transcribe` |
+| Last session end | When your last session ended (kept by the session hook) | never asked | session start |
+| Session started | When the current session began (kept by the session hook) | never asked | session end |
+| Last session checked in | Whether your last session had a check-in, yes or no (kept by the session hook) | never asked | session start |
+
+Add a row here when a skill needs a new setting, with the exact question to ask.
+
+## What people can ask
+
+- **"What are my settings?"** `python3 .imagineering/settings.py list`, shown as a short list in plain words; mention known settings that aren't set and offer to set them.
+- **"Change my … to …"** Match their words to a known setting, `python3 .imagineering/settings.py set "<Setting>" "<value>"`, read it back with `get`, and say the new value. Setting `Me` also tells the pages who is looking.
+- **"Add Christine's email"** `python3 .imagineering/settings.py --file contacts set "<person id>" "<email>"`.
+- **"Forget my …"** Remove the line from the file and say it will be asked again next time.
+- **A secret** (a password, a key): it never goes in settings or anywhere in the repository. Say so, and suggest where it belongs (their password manager, or the tool's own credential store).

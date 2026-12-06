@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme preview</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Theme preview</h1>
+  <p class="lede">Every element the project's pages use, drawn with this project's theme. Check it in light and dark mode and at phone width.</p>
+
+  <section class="yours">
+    <h2 class="section-title">Waiting on you</h2>
+    <ul class="list">
+      <li class="item"><div class="item-title"><a href="#">Goals questionnaire: your answers</a></div>
+        <div class="item-meta">Due <span class="overdue">20 Nov 2026, overdue</span></div></li>
+      <li class="item"><div class="item-title"><a href="#">Chapter 2: who do we need?</a></div>
+        <div class="item-meta">Due 15 Dec 2026</div></li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Bands</h2>
+    <p><span class="band band-not-started">not started</span> &nbsp; <span class="band band-active">active</span> &nbsp;
+       <span class="band band-waiting">waiting</span> &nbsp; <span class="band band-finished">finished</span></p>
+    <p>Owner: <span class="gap">Who owns this?</span> &nbsp; <span class="owed">Ben owes answers</span> &nbsp;
+       <span class="given">Ana gave answers</span> &nbsp; <span class="tag">decision</span> <span class="tag">questionnaire</span></p>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Steps</h2>
+    <ol class="steps">
+      <li class="step"><div class="step-head"><h3 class="step-name">Draft the questions</h3><span class="band band-finished">finished</span></div>
+        <ul class="people"><li class="part"><span class="given">Ana gave the questions</span><span class="muted">5 Nov 2026</span></li></ul></li>
+      <li class="step step-current"><div class="step-head"><h3 class="step-name">Everyone answers</h3><span class="band band-waiting">waiting</span></div>
+        <ul class="people"><li class="part"><span class="given">Ana gave answers</span></li><li class="part"><span class="owed">Ben owes answers</span><span class="overdue">overdue</span></li></ul>
+        <div class="answers"><p class="question">What should spring achieve?</p><p class="answer">Weekday lunches running, with twenty regulars.</p></div></li>
+      <li class="step"><div class="step-head"><h3 class="step-name">Bring the answers together</h3><span class="band band-not-started">not started</span></div></li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Table</h2>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Journey</th><th>What it is for</th><th>Maturity</th></tr></thead>
+      <tbody><tr><td>Questionnaire</td><td>Ask several people the same questions</td><td>draft</td></tr>
+      <tr><td>Meeting</td><td>Meet with an agenda shaped from where things stand</td><td>draft</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Chapter comparison</h2>
+    <table class="compare"><thead><tr><th>Heading</th><th>Intended</th><th>What happened</th><th>Carries forward</th><th class="compare-new">New chapter</th></tr></thead>
+      <tbody><tr><th class="compare-heading">What are we doing?</th>
+        <td><div class="cell">Open a test kitchen by October.</div></td>
+        <td><div class="cell">Open four weekends in November. <span class="evidence">observed</span><a class="source" href="#">Kitchen bookings</a></div></td>
+        <td><div class="cell">Weekday demand is the open question.</div></td>
+        <td class="compare-new"><div class="cell">Weekday lunches come first.</div></td></tr></tbody></table>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Totals</h2>
+    <div class="stats">
+      <a class="stat" href="#"><span class="stat-number">2</span> <span class="stat-label">flows under way</span></a>
+      <a class="stat" href="#"><span class="stat-number">5</span> <span class="stat-label">open to-dos</span></a>
+      <a class="stat" href="#"><span class="stat-number">14</span> <span class="stat-label">documents</span></a>
+    </div>
+  </section>
+
+  <section class="section prose">
+    <h2 class="section-title">Text</h2>
+    <div class="card"><p>A card holds a block of content, like a summary.</p>
+      <blockquote class="quote">"Members paying monthly, not just registered." (Ana)</blockquote></div>
+    <p class="muted">Muted text for dates and small print.</p>
+    <p class="empty">Nothing here yet.</p>
+    <p><a class="button" href="#">Open the flow</a> &nbsp; <span class="picker">You are <select><option>Ana</option></select></span></p>
+  </section>
+
+  <footer class="footer">The footer.</footer>
+</main>
+<script>
+HP.load(function () {
+  HP.masthead("theme-preview.html");
+  document.body.insertBefore(HP.el("div", { "class": "banner", role: "note" },
+    "This is how a problem banner looks."), document.querySelector(".page"));
+});
+</script>
+</body>
+</html>

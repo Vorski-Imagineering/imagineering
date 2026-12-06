@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>About</h1>
+  <p class="lede" id="lede">How this project works, and what you can ask the assistant to do.</p>
+
+  <section class="section prose" aria-labelledby="help-title">
+    <h2 class="section-title" id="help-title">How to use it</h2>
+    <p>These pages show where the project stands. They open by double-click and change nothing.</p>
+    <p>To do something, open this folder in your Claude Code or Codex session and ask in your own words, for example: <em>what's waiting on me?</em>, <em>let's plan the next chapter</em>, <em>send everyone a questionnaire about our goals</em>, <em>where are we with the questionnaire?</em>, <em>find the decision about pricing</em>, or <em>I'm done for today</em>.</p>
+    <p>A <strong>journey</strong> is a way the team goes through something together, in steps, such as a questionnaire or a meeting. Each time the team sets out on one is a <strong>flow</strong>: it has a lead (responsible) and members, and each step asks some of them for their part. What a flow makes (answers, a summary, decisions, to-dos) is kept as <strong>documents</strong>. These are the names METIS uses.</p>
+    <ul class="list">
+      <li class="item"><a href="index.html">Home</a>: what is waiting on you, the flows under way, and what changed since your last visit.</li>
+      <li class="item"><a href="run.html">Flows</a>: every flow in this project, under way and finished, with its steps and who has given their part.</li>
+      <li class="item"><a href="documents.html">Documents</a>: the files we write and read, what each is for and the flows that worked on it. The other records (to-dos, decisions, agendas, notes) are on <a href="records.html">Records</a>.</li>
+      <li class="item"><a href="activity.html">History</a>: every change, with who made it and why, and everyone's check-ins.</li>
+      <li class="item">About: this page, with what you can ask for and the journeys you can start.</li>
+    </ul>
+    <div id="own" hidden>
+      <h3>Pages made for this project</h3>
+      <ul class="list" id="own-pages"></ul>
+      <p class="muted">To make another, ask the assistant for a page; it starts from the project's page template, so the menu and the look come by themselves.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="skills-title">
+    <h2 class="section-title" id="skills-title">What you can ask for</h2>
+    <div id="skills"></div>
+  </section>
+
+  <section class="section" aria-labelledby="processes-title">
+    <h2 class="section-title" id="processes-title">Journeys you can start</h2>
+    <p class="muted">Ones made for this project alone are marked as its own.</p>
+    <div id="processes"></div>
+  </section>
+
+  <section class="section" aria-labelledby="types-title">
+    <h2 class="section-title" id="types-title">Kinds of document</h2>
+    <div id="types"></div>
+  </section>
+  <footer class="footer">To start a flow, ask the assistant in your session, for example: let's send everyone a questionnaire on our goals.</footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("about.html");
+  var holon = HP.holon();
+  if (holon.description) document.getElementById("lede").textContent = holon.description + " How this project works, and what you can ask the assistant to do.";
+  var ownPages = HP.ownPages();
+  if (ownPages.length) {
+    document.getElementById("own").hidden = false;
+    ownPages.forEach(function (p) {
+      document.getElementById("own-pages").appendChild(E("li", { "class": "item" }, [
+        E("a", { href: HP.fileHref(p.path) }, p.title || p.path), " ", E("span", { "class": "muted" }, p.path)]));
+    });
+  }
+  var all = HP.catalogue();
+  var processes = all.filter(function (e) { return e.kind === "process"; });
+  var types = all.filter(function (e) { return e.kind === "type"; });
+  var skills = all.filter(function (e) { return e.kind === "skill"; });
+  function nameOf(kind, id) {
+    var e = all.filter(function (x) { return x.kind === kind && x.id === id; })[0];
+    return e ? e.name : id;
+  }
+  function own(e) { return e.local ? E("span", { "class": "tag" }, "this project's own") : null; }
+  function who(w) {
+    w = w || {};
+    if (w.kind === "person") return w.ref === "starter" ? "whoever started it" : "the " + (w.ref || "person");
+    if (w.kind === "role") return "the " + (w.ref || "role");
+    if (w.kind === "everyone") return "everyone taking part";
+    if (w.kind === "any") return "anyone taking part";
+    return HP.gap(null, "Who does this?");
+  }
+  function links(kind, ids) {
+    var out = [];
+    (ids || []).forEach(function (id, i) {
+      if (i) out.push(", ");
+      out.push(E("a", { href: "#" + (kind === "type" ? "type-" : "") + id }, nameOf(kind, id)));
+    });
+    return out;
+  }
+
+  /* ---- what you can ask for: the skills, any time first, then by process ---- */
+  var sbox = document.getElementById("skills");
+  if (!skills.length) sbox.appendChild(E("p", { "class": "empty" }, "Nothing listed yet. Ask the assistant to bring the project up to date with the plugin."));
+  function skillList(list) {
+    return E("ul", { "class": "list" }, list.map(function (s) {
+      return E("li", { "class": "item", id: "skill-" + s.id }, [
+        E("div", {}, HP.gap(s.purpose, "What is this for?")),
+        E("div", { "class": "item-meta" }, [E("code", {}, s.id), " ", own(s)])
+      ]);
+    }));
+  }
+  var anyTime = skills.filter(function (s) { return !s.process; });
+  if (anyTime.length) {
+    sbox.appendChild(E("h3", {}, "Any time"));
+    sbox.appendChild(skillList(anyTime));
+  }
+  processes.forEach(function (p) {
+    var mine = skills.filter(function (s) { return s.process === p.id; });
+    if (!mine.length) return;
+    sbox.appendChild(E("h3", {}, ["In a ", E("a", { href: "#" + p.id }, p.name.toLowerCase())]));
+    sbox.appendChild(skillList(mine));
+  });
+
+  /* ---- journeys you can start ---- */
+  var box = document.getElementById("processes");
+  if (!processes.length) box.appendChild(E("p", { "class": "empty" }, "No journeys found. Ask the assistant to bring the project up to date with the plugin."));
+  processes.forEach(function (p) {
+    var card = E("div", { "class": "card", id: p.id }, [
+      E("h3", {}, [p.name + " ", own(p)]),
+      E("p", {}, HP.gap(p.purpose, "What is this journey for?")),
+      E("p", { "class": "muted" }, [p.length ? "Length: " + p.length + ". " : "", "Maturity: " + (p.maturity || "draft") + "."])
+    ]);
+    card.appendChild(E("div", { "class": "table-wrap" }, E("table", { "class": "table" }, [
+      E("thead", {}, E("tr", {}, ["Step", "Who", "Gives", "Makes", "Skill"].map(function (h) { return E("th", {}, h); }))),
+      E("tbody", {}, (p.steps || []).map(function (s) {
+        return E("tr", {}, [E("td", {}, s.name), E("td", {}, who(s.who)), E("td", {}, s.gives || ""),
+          E("td", {}, links("type", s.makes)), E("td", {}, s.skill ? E("code", {}, s.skill) : "")]);
+      }))
+    ])));
+    if ((p.may_trigger || []).length) card.appendChild(E("p", {}, ["May lead to: "].concat(links("process", p.may_trigger))));
+    box.appendChild(card);
+  });
+
+  /* ---- kinds of document ---- */
+  var tbox = document.getElementById("types");
+  if (!types.length) tbox.appendChild(E("p", { "class": "empty" }, "No kinds of document found."));
+  else tbox.appendChild(E("div", { "class": "table-wrap" }, E("table", { "class": "table" }, [
+    E("thead", {}, E("tr", {}, ["Kind", "What it is for", "Made by", "Maturity"].map(function (h) { return E("th", {}, h); }))),
+    E("tbody", {}, types.map(function (t) {
+      return E("tr", { id: "type-" + t.id }, [E("td", {}, [t.name + " ", own(t)]), E("td", {}, HP.gap(t.purpose, "What is it for?")),
+        E("td", {}, (t.made_by || []).length ? links("process", t.made_by) : "any journey"), E("td", {}, t.maturity || "draft")]);
+    }))
+  ])));
+
+  if (window.location.hash) {
+    var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (target) target.scrollIntoView();
+  }
+});
+</script>
+</body>
+</html>

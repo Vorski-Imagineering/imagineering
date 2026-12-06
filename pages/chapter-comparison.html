@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapters</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main"></main>
+<script>
+HP.load(function () {
+  var E = HP.el, main = document.getElementById("main");
+  HP.masthead("chapter-comparison.html");
+
+  var chapters = HP.runs().filter(function (r) { return r.process === "plan-a-chapter"; });
+  if (!chapters.length) {
+    main.appendChild(E("h1", {}, "Chapters"));
+    main.appendChild(E("p", { "class": "empty" }, "No chapter is being planned yet. Ask the assistant in your session: let's plan the next chapter."));
+    return;
+  }
+  var wanted = HP.param("run");
+  var run = chapters.filter(function (r) { return r.id === wanted; })[0] || chapters[chapters.length - 1];
+
+  /* Every run this chapter set going, at any depth. */
+  var family = [run.id];
+  for (var i = 0; i < family.length; i++) {
+    var r = HP.get(family[i]);
+    ((r && r.children) || []).forEach(function (c) { if (family.indexOf(c) < 0) family.push(c); });
+  }
+  var mine = HP.artifacts().filter(function (a) {
+    return (run.artifacts || []).indexOf(a.id) >= 0 ||
+      (a.runs || []).some(function (l) { return family.indexOf(l.run) >= 0; });
+  });
+  function newest(type) {
+    return mine.filter(function (a) { return a.type === type; })
+      .sort(function (a, b) { return String(a.updated || "").localeCompare(String(b.updated || "")); }).pop() || null;
+  }
+  var review = newest("review"), plan = newest("plan-document");
+  function sectionOf(art, outlineId) {
+    return art ? ((art.sections || []).filter(function (s) { return s.outline === outlineId; })[0] || null) : null;
+  }
+  function short(text) {
+    var t = String(text || "").replace(/\s+/g, " ").trim();
+    return t.length > 220 ? t.slice(0, 217).replace(/\s+\S*$/, "") + "…" : t;
+  }
+  function cell(nodes) { return E("div", { "class": "cell" }, nodes); }
+  function md(text) { return E("div", { html: HP.md(text) }); }
+
+  document.title = run.title + ": " + (HP.holon().name || "Project");
+  main.appendChild(E("h1", {}, run.title));
+  main.appendChild(E("p", { "class": "lede" }, [
+    "The last chapter set against the new one, heading by heading. What happened comes from the look-back; the new chapter fills in as ",
+    HP.link(run.id, "the planning"), " goes on."]));
+
+  if (chapters.length > 1) {
+    var select = E("select", { id: "chapter" }, chapters.map(function (c) {
+      return E("option", { value: c.id }, c.title);
+    }));
+    select.value = run.id;
+    select.addEventListener("change", function () {
+      window.location.search = "?run=" + encodeURIComponent(select.value);
+    });
+    main.appendChild(E("p", {}, E("label", { "class": "picker" }, ["Chapter ", select])));
+  }
+
+  var sources = [];
+  if (review) sources.push(E("span", {}, ["Look-back: ", HP.link(review.id), " (", review.state || "no state", "). "]));
+  else sources.push(E("span", { "class": "gap" }, "No look-back yet. Who will write up the last chapter? "));
+  if (plan) sources.push(E("span", {}, ["Plan: ", HP.link(plan.id), " (", plan.state || "no state", ")."]));
+  main.appendChild(E("p", { "class": "muted" }, sources));
+
+  var outline = run.outline || [];
+  if (!outline.length) {
+    main.appendChild(E("p", { "class": "gap" }, "This chapter has no outline yet. What headings should the plan answer?"));
+    return;
+  }
+
+  var rows = outline.map(function (o) {
+    var back = sectionOf(review, o.id);
+    var happened = [];
+    if (back && back.happened) {
+      happened.push(md(back.happened));
+      if (back.evidence) happened.push(E("span", { "class": "evidence" }, back.evidence));
+      (back.sources || []).forEach(function (src) {
+        var href = HP.sourceHref(src);
+        happened.push(href ? E("a", { "class": "source", href: href }, src.title || src.url || src.path)
+          : E("span", { "class": "source" }, src.title));
+      });
+    } else {
+      happened.push(HP.gap(null, "What happened?"));
+    }
+
+    var fresh = [];
+    var planned = sectionOf(plan, o.id);
+    if (planned && planned.body) fresh.push(md(planned.body));
+    mine.filter(function (a) { return a.outline === o.id && a.type !== "plan-document"; }).forEach(function (a) {
+      fresh.push(E("p", {}, [E("span", { "class": "tag" }, a.type), " ", HP.link(a.id),
+        a.state ? " (" + a.state + ")" : "", a.body ? ". " + short(a.body) : ""]));
+    });
+    if (!fresh.length) fresh.push(HP.gap(null, "What will we do?"));
+
+    var head = [E("div", {}, o.heading)];
+    if ((o.points || []).length) head.push(E("div", { "class": "muted" }, o.points.join(", ")));
+    return E("tr", { id: o.id }, [
+      E("th", { "class": "compare-heading", scope: "row" }, head),
+      E("td", { "data-label": "Last chapter: intended" }, cell(back && back.intended ? md(back.intended) : HP.gap(null, "What did we intend?"))),
+      E("td", { "data-label": "What happened" }, cell(happened)),
+      E("td", { "data-label": "Carries forward" }, cell(back && back.carries_forward ? md(back.carries_forward) : HP.gap(null, "What carries forward?"))),
+      E("td", { "class": "compare-new", "data-label": "New chapter" }, cell(fresh))
+    ]);
+  });
+
+  main.appendChild(E("div", { "class": "table-wrap" }, E("table", { "class": "compare" }, [
+    E("thead", {}, E("tr", {}, [
+      E("th", { scope: "col" }, "Heading"), E("th", { scope: "col" }, "Last chapter: intended"),
+      E("th", { scope: "col" }, "What happened"), E("th", { scope: "col" }, "Carries forward"),
+      E("th", { scope: "col", "class": "compare-new" }, "New chapter")])),
+    E("tbody", {}, rows)
+  ])));
+
+  main.appendChild(E("footer", { "class": "footer" },
+    "To fill a gap, open this repository in your Claude Code or Codex session and ask, for example: what happened last chapter on " +
+    (outline[1] || outline[0]).heading.replace(/\?$/, "").toLowerCase() + "?"));
+});
+</script>
+</body>
+</html>
