@@ -164,6 +164,15 @@ class ProjectReleaseTest(unittest.TestCase):
         self.assertEqual(json.loads(self.release_file.read_text(encoding="utf-8"))["sha"],
                          release.identify(PLUGIN)["sha"])
 
+    def test_the_tools_refuse_to_change_a_project_that_needs_a_newer_plugin(self):
+        self.pretend(version="1.0.1000000", build=1000000, sha="f" * 40)
+        code, _, err = cli(self.root, "add", "person", "--name", "Ana", "--organisation", "Acme", "--role", "r",
+                           "--why", "testing")
+        self.assertNotEqual(code, 0)
+        self.assertIn("Update the plugin first", err)
+        code, out, err = cli(self.root, "version")
+        self.assertEqual(code, 0, err)
+
     def test_version_compares_with_the_installed_plugin(self):
         code, out, err = cli(self.root, "version", "--plugin", str(PLUGIN))
         self.assertEqual(code, 0, err)

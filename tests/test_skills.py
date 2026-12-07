@@ -100,19 +100,18 @@ class SkillsTest(unittest.TestCase):
     def test_new_repo_asks_before_github_and_offers_the_plugin(self):
         text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ("gh repo create", "wait for a yes", "symbolic-ref HEAD refs/heads/main",
-                       "python3 <plugin>/tools/holon.py init", ".claude/settings.json",
-                       "imagineering@vorski-imagineering", "Never delete"):
+                       "python3 <plugin>/tools/holon.py init", ".claude/settings.json", "Never delete"):
             self.assertIn(needed, text)
         self.assertLess(text.index("wait for a yes"), text.index("gh repo create"))
 
     def test_wrap_up_records_only_what_is_confirmed_and_ends_with_check_in(self):
         text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
-        for needed in ('"Session started"', "holon.py changes --since", "git status --porcelain",
-                       "guard.py scan-text", "Record nothing they haven't confirmed", "Safe to close",
+        for needed in ('"Session started"', "holon changes --since", "git status --porcelain",
+                       "holon guard scan-text", "Record nothing they haven't confirmed", "Safe to close",
                        "Not yet, because", "on their yes"):
             self.assertIn(needed, text)
-        self.assertLess(text.index("Show one list"), text.index("holon.py add artifact"))
-        self.assertLess(text.index("holon.py add artifact"), text.index("Run the `check-in` skill"))
+        self.assertLess(text.index("Show one list"), text.index("holon add artifact"))
+        self.assertLess(text.index("holon add artifact"), text.index("Run the `check-in` skill"))
         check_in = catalogue.front_matter(PLUGIN / "skills" / "check-in" / "SKILL.md")["description"]
         self.assertIn('("wrap up", "I\'m done for today"), use `wrap-up`', check_in)
 
@@ -128,7 +127,7 @@ class SkillsTest(unittest.TestCase):
 
     def test_draw_page_starts_from_the_template(self):
         text = (PLUGIN / "skills" / "draw-page" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn(".imagineering/page-template.html", text)
+        self.assertIn("holon template page", text)
         self.assertIn("data-masthead", text)
 
     def test_front_matter(self):
@@ -140,16 +139,17 @@ class SkillsTest(unittest.TestCase):
             self.assertIn("Use", description, f"{path}: say when to use it")
 
     def test_holon_commands_exist(self):
-        known = commands()
+        known = commands() | {"settings", "guard", "where"}  # the last three: .imagineering/holon's own
         for path in skill_files() + [PLUGIN / "project" / "AGENTS.md"]:
-            used = set(re.findall(r"holon\.py\s+([a-z][a-z-]+)", path.read_text(encoding="utf-8")))
+            used = set(re.findall(r"(?:holon\.py|\.imagineering/holon)\s+([a-z][a-z-]+)",
+                                  path.read_text(encoding="utf-8")))
             self.assertLessEqual(used, known, f"{path}: {sorted(used - known)}")
 
     def test_settings_used_are_known(self):
         table = (PLUGIN / "skills" / "settings" / "SKILL.md").read_text(encoding="utf-8")
         for path in skill_files():
             text = path.read_text(encoding="utf-8")
-            for name in re.findall(r"settings\.py (?:--file \w+ )?(?:get|set) \"([^\"]+)\"", text):
+            for name in re.findall(r"(?:settings\.py|holon settings) (?:--file \w+ )?(?:get|set) \"([^\"]+)\"", text):
                 if name.startswith("<"):
                     continue
                 self.assertIn(f"| {name} |", table, f"{path} uses setting {name!r}")
@@ -158,7 +158,8 @@ class SkillsTest(unittest.TestCase):
         for path in skill_files():
             for line in path.read_text(encoding="utf-8").splitlines():
                 if DATA_FILES.search(line) and re.search(r"(?i)\b(edit|write|change|update|add|append)", line):
-                    self.assertRegex(line, r"holon\.py|[Nn]ever|Python is missing|pages", f"{path}: {line}")
+                    self.assertRegex(line, r"holon\.py|\.imagineering/holon|[Nn]ever|Python is missing|pages",
+                                     f"{path}: {line}")
 
 
 

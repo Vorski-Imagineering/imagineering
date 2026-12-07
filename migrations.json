@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "migrations": [
     {
       "id": "2026-12-06-compact-layout",
@@ -7,6 +7,13 @@
       "to_schema": 2,
       "introduced": "1.0.49",
       "description": "Move generated data, tools, settings and viewer files under .imagineering."
+    },
+    {
+      "id": "2026-12-07-plugin-only-install",
+      "from_schema": 2,
+      "to_schema": 3,
+      "introduced": "1.0.4",
+      "description": "Run the project from the installed plugin: remove the copies of the plugin's tools, pages, templates and skills, and build the pages on each computer instead."
     }
   ]
 }

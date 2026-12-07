@@ -2,15 +2,18 @@
 """Read, change and check an Imagineering project's data.
 
 This is the only thing that writes the data files. Every change is logged in .imagineering/data/actions.js
-with who made it, when and why (--why). Python standard library only.
+with who made it, when and why (--why). Python standard library only. In a project it is run through the
+project's .imagineering/holon, which finds the installed plugin:
 
-    python3 .imagineering/holon.py add person --name "Ana" --organisation Acme --role "..." --why "..."
-    python3 .imagineering/holon.py set demo:decision/go state=agreed band=finished --why "..."
-    python3 .imagineering/holon.py waiting --person ana
+    python3 .imagineering/holon add person --name "Ana" --organisation Acme --role "..." --why "..."
+    python3 .imagineering/holon set demo:decision/go state=agreed band=finished --why "..."
+    python3 .imagineering/holon waiting --person ana
 """
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -69,7 +72,8 @@ def cmd_init(args):
         changed = sync.sync(args.root, args.plugin)
         migrations.upgrade(args.root, args.plugin, who, args.why)
         _, fixed = sync.doctor(args.root, fix=True)
-        print(f"Brought in the plugin ({len(changed)} files)." + ("".join("\n" + f for f in fixed)))
+        print(f"Set the project up to run from the plugin ({len(changed)} files)." +
+              ("".join("\n" + f for f in fixed)))
 
 
 def cmd_add(args):
@@ -326,6 +330,9 @@ def plugin_path(args, root):
 
 def cmd_sync(args):
     root = find_root(args.root)
+    if sync.has_copy(root):
+        raise Refused("This project still carries a copy of the plugin's tools. Run upgrade instead (with the "
+                      "person's say-so): it removes the copy and sets the project up to run from the plugin.")
     try:
         changed = sync.sync(root, plugin_path(args, root), force=args.force)
     except release.Backwards as error:
@@ -338,7 +345,7 @@ def cmd_version(args):
     root = find_root(args.root)
     plugin = Path(args.plugin) if args.plugin else release.installed(root)
     copied = root / ".imagineering" / migrations.MANIFEST
-    source = copied.parent if copied.exists() else plugin if plugin and (plugin / migrations.MANIFEST).exists() else None
+    source = plugin if plugin and (plugin / migrations.MANIFEST).exists() else copied.parent if copied.exists() else None
     current = migrations.status(root, migrations.manifest(source) if source else None)
     tools = release.project_release(root)
     print(f"This project: Imagineering {release.label(tools)}, data schema {current['schema_version']}")
@@ -367,9 +374,12 @@ def cmd_upgrade(args):
     _, fixed = sync.doctor(root, fix=True)
     if result["ran"]:
         print("Applied migrations: " + ", ".join(result["ran"]))
+    removed = [path for path, what in result["moved"] if what == "removed"]
+    if removed:
+        print(f"Removed {len(removed)} copied plugin files; the project now runs from the installed plugin.")
     print(f"Imagineering {release.label(release.project_release(root))}, schema {result['after']['schema_version']}.")
     if changed:
-        print(f"Synced {len(changed)} plugin files.")
+        print(f"Set up {len(changed)} files.")
     for line in fixed:
         print("Fixed: " + line)
 
@@ -387,6 +397,63 @@ def cmd_migrate_layout(args):
         return
     log.append_action(root, who, "migrated the project to the compact layout", [], why)
     print("Moved into the compact layout:\n" + "\n".join(f"  {old} -> {new}" for old, new in moved))
+
+
+def cmd_build_pages(args):
+    root = find_root(args.root)
+    plugin = sync.running_plugin()
+    if not plugin:
+        raise Refused("run this from the installed plugin (python3 .imagineering/holon build-pages)")
+    built = sync.build_pages(root, plugin)
+    print(f"Built {len(built)} standard pages from Imagineering {release.label(release.identify(plugin))}.")
+
+
+def _template(root, name):
+    """A template's file: the project's own (under .imagineering/project/processes) first, then the plugin's."""
+    plugin = sync.running_plugin()
+    if name in ("page", "page-template.html"):
+        return plugin / "project" / "page-template.html" if plugin else None
+    process, _, rest = name.partition("/")
+    if not process or not rest or ".." in Path(name).parts:
+        raise Usage("name a template as <process>/<file>, for example workshop/workshop.html, or page")
+    places = [root / layout.project_definitions(root) / "processes" / process / "templates" / rest]
+    if plugin:
+        places.append(plugin / "processes" / process / "templates" / rest)
+    return next((p for p in places if p.is_file()), None)
+
+
+def cmd_template(args):
+    root = find_root(args.root)
+    source = _template(root, args.name)
+    if not source:
+        raise Refused(f"there is no template {args.name!r}")
+    if not args.to:
+        sys.stdout.write(source.read_text(encoding="utf-8"))
+        return
+    target = Path(args.to) if Path(args.to).is_absolute() else Path.cwd() / args.to
+    if target.is_dir():
+        target = target / source.name
+    if target.exists():
+        raise Refused(f"{args.to} already exists; nothing was copied")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(source.read_bytes())
+    print(f"Copied the {args.name} template to {target}")
+
+
+def cmd_pre_commit(args):
+    """(called by the project's Git hook) the sensitive-information check, then the project's own check."""
+    import guard
+
+    code = guard.main(["scan-staged"])
+    if code:
+        raise SystemExit(code)
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    local = Path(top or ".") / sync.LOCAL_HOOK
+    if local.exists():
+        if not os.access(local, os.X_OK):
+            print(f"Commit refused: {sync.LOCAL_HOOK} is not executable (chmod +x it).", file=sys.stderr)
+            raise SystemExit(1)
+        raise SystemExit(subprocess.call([str(local), *args.rest]))
 
 
 def cmd_doctor(args):
@@ -552,6 +619,18 @@ def build_parser():
     p = sub.add_parser("migrate-layout", parents=[common], help="move a legacy project into the compact layout")
     p.set_defaults(func=cmd_migrate_layout)
 
+    p = sub.add_parser("build-pages", parents=[common], help="build the standard pages from the installed plugin")
+    p.set_defaults(func=cmd_build_pages)
+
+    p = sub.add_parser("template", parents=[common], help="print a template, or copy it to a new file")
+    p.add_argument("name", help="<process>/<file> (for example workshop/workshop.html), or page")
+    p.add_argument("to", nargs="?", help="where to copy it (a new file, or a folder)")
+    p.set_defaults(func=cmd_template)
+
+    p = sub.add_parser("pre-commit", help="(called by the Git hook) refuse commits with sensitive information")
+    p.add_argument("rest", nargs=argparse.REMAINDER)
+    p.set_defaults(func=cmd_pre_commit)
+
     p = sub.add_parser("doctor", parents=[common], help="check this clone is set up safely")
     p.add_argument("--fix", action="store_true")
     p.add_argument("--quiet", action="store_true")
@@ -565,10 +644,34 @@ def build_parser():
 EXTRA_COMMANDS = []
 
 
+# Commands that still run when the installed plugin is older than the release the project needs.
+RUN_WHEN_OLDER = {"version", "doctor", "merge-driver", "pre-commit", "upgrade", "sync", "init", "registry"}
+
+
+def refuse_older_plugin(args):
+    """Refuse to work on a project that needs a newer plugin than this one (its .imagineering/release.json)."""
+    plugin = sync.running_plugin()
+    if args.command in RUN_WHEN_OLDER or not plugin:
+        return
+    try:
+        root = find_root(args.root)
+    except (FileNotFoundError, NotAProject):
+        return
+    if not (root / ".imagineering" / release.RELEASE_FILE).is_file():
+        return
+    theirs = release.identify(plugin)
+    mine = release.filled(release.project_release(root), theirs)
+    if release.relation(mine, theirs) == "older":
+        raise Refused(f"This project needs Imagineering {release.label(mine)}, newer than the plugin installed here, "
+                      f"{release.label(theirs)}. Update the plugin first (in Claude Code: /plugin, then update the "
+                      "vorski-imagineering marketplace and the plugin).")
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     log.set_via(getattr(args, "via", None))
     try:
+        refuse_older_plugin(args)
         args.func(args)
     except Usage as problem:
         print(f"holon.py: {problem}", file=sys.stderr)

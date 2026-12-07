@@ -1,9 +1,9 @@
 """The registry: every process and type, built from the folders that define them.
 
 In the plugin, `holon.py registry --plugin` writes catalogue.js (for pages and tools) and
-REGISTRY.md (for people). In a project, `holon.py registry` merges the plugin's catalogue (copied
-to .imagineering/plugin-catalogue.js by sync) with the project's own processes/ and types/ into
-.imagineering/catalogue.js; a local definition wins over the plugin's and is marked local.
+REGISTRY.md (for people). In a project, `holon.py registry` (and build-pages) merges the installed plugin's catalogue
+with the project's own processes/ and types/ into .imagineering/catalogue.js, which is built on each
+computer and not committed; a local definition wins over the plugin's and is marked local.
 """
 
 import re
@@ -127,9 +127,11 @@ def write_plugin_registry(plugin_root):
     return entries
 
 
-def write_project_catalogue(project_root):
+def write_project_catalogue(project_root, plugin=None):
+    """The plugin's catalogue (from the plugin, or the copy older projects keep) merged with the project's own."""
     project_root = Path(project_root)
-    _, plugin_entries = datafile.read(project_root / ".imagineering" / "plugin-catalogue.js")
+    source = Path(plugin) / "catalogue.js" if plugin else project_root / ".imagineering" / "plugin-catalogue.js"
+    _, plugin_entries = datafile.read(source)
     local_entries = build_catalogue(project_root / layout.project_definitions(project_root), local=True)
     merged = {(e["kind"], e["id"]): e for e in plugin_entries}
     for entry in local_entries:

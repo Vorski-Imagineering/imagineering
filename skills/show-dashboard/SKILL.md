@@ -5,17 +5,18 @@ description: Open the project's dashboard in the person's own web browser, strai
 
 # Show the dashboard
 
-The dashboard is `Dashboard.html` at the project root. It sends the browser on to `.imagineering/viewer/`, whose pages load the project's data with plain `<script src>` tags. That is why it opens by double-click with nothing installed. **Never start a server for it** (no `python3 -m http.server`, no `serve.py`, no dev-server launch config): the pages do not need one.
+The dashboard is `Dashboard.html` at the project root. It sends the browser on to the standard pages in `.imagineering/viewer/`, built there from the installed plugin, whose pages load the project's data with plain `<script src>` tags. That is why it opens by double-click with nothing installed. **Never start a server for it** (no `python3 -m http.server`, no `serve.py`, no dev-server launch config): the pages do not need one.
 
-1. Check that `Dashboard.html` is at the project root. If it is missing, the project has not been synced: offer `start-project` to bring it up to date, and stop.
-2. Open it, from the project root, in the person's default browser:
+1. Check that `Dashboard.html` is at the project root. If it is missing, the project has not been set up: offer `start-project` to bring it up to date, and stop.
+2. Build the pages on this computer from the installed plugin: `python3 .imagineering/holon build-pages`. The standard pages aren't kept in the repository (Git ignores them), so a fresh clone has none until they are built; `doctor --fix` builds them too.
+3. Open it, from the project root, in the person's default browser:
 
    ```sh
    python3 -c "import pathlib, webbrowser; webbrowser.open(pathlib.Path('Dashboard.html').resolve().as_uri())"
    ```
 
    This works on macOS, Windows and Linux. It opens a `file://` address, so nothing is served and nothing leaves the computer.
-3. Tell the person in one line that the dashboard is open in their browser.
+4. Tell the person in one line that the dashboard is open in their browser.
 
 ## Where not to show it
 
@@ -28,4 +29,4 @@ So do not show it in either. Open it in the person's own browser as above. If th
 
 ## If it opens but looks empty
 
-The pages need the data under `.imagineering/data/`. If a section is empty that should not be, run `python3 .imagineering/holon.py check` and report what it finds. Do not start a server to work around it.
+The pages need the data under `.imagineering/data/`. If a section is empty that should not be, run `python3 .imagineering/holon check` and report what it finds. Do not start a server to work around it.

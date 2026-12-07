@@ -1,12 +1,12 @@
 ## Imagineering
 
-This repository is the working home of a project, kept with the Imagineering plugin. Its records are plain data; its skills are in `.agents/skills/`.
+This repository is the working home of a project, kept with the Imagineering plugin. Its records are plain data. The plugin itself is installed on each person's computer, not kept here: `.imagineering/holon` finds it and runs its tools, and its skills come with it. If `.imagineering/holon` says the plugin isn't installed, help the person install it (in Claude Code: `/plugin`, marketplace `Vorski-Imagineering/imagineering`, plugin `imagineering`).
 
-**At the start of a session:** run `python3 .imagineering/holon.py doctor --fix --quiet`, then `python3 .imagineering/holon.py waiting --person <me>` (who "me" is: `python3 .imagineering/holon.py whoami`). Tell the person in a line what is waiting on them, if anything.
+**At the start of a session:** run `python3 .imagineering/holon doctor --fix --quiet`, then `python3 .imagineering/holon waiting --person <me>` (who "me" is: `python3 .imagineering/holon whoami`). Tell the person in a line what is waiting on them, if anything.
 
-**Changing data:** only through `python3 .imagineering/holon.py`, always with `--why`. Never edit the `.js` data files by hand unless Python is missing; then run `holon.py check` as soon as it is back.
+**Changing data:** only through `python3 .imagineering/holon`, always with `--why`. Never edit the `.js` data files by hand unless Python is missing; then run `holon.py check` as soon as it is back.
 
-**Upgrades:** when `doctor` says an Imagineering update is available, tell the person in a line what it brings and ask before upgrading; never upgrade without their say-so. `python3 .imagineering/holon.py version` shows this project's release and the installed plugin's. `.imagineering/migrations.json` and `.imagineering/CHANGELOG.md` explain what the synced plugin knows. Upgrade with the installed plugin's own `tools/holon.py upgrade`; never edit version or migration fields by hand.
+**Upgrades:** when `doctor` says an Imagineering update is available, tell the person in a line what it brings and ask before upgrading; never upgrade without their say-so. `python3 .imagineering/holon version` shows the release this project needs and the installed plugin's. Upgrade with `python3 .imagineering/holon upgrade --why "..."`; never edit version or migration fields by hand, nor `.imagineering/release.json`.
 
 **Sensitive information** never goes into the repository: no contact details, bank or card numbers, credentials or keys. Contact details go in `.imagineering/settings/contacts.md`, which Git ignores. A pre-commit check refuses commits that contain them.
 

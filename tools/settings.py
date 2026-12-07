@@ -7,10 +7,10 @@ Two plain Markdown files, one "- Name: value" line each, so a person can read an
 Names match without regard to case, spacing or punctuation. Setting "Me" also writes
 .imagineering/settings/me.js, so pages opened by double-click know who is looking.
 
-    python3 .imagineering/settings.py get "Me"            # prints the value; exit 1 if not set
-    python3 .imagineering/settings.py set "Me" victor
-    python3 .imagineering/settings.py --file contacts set christine name@example.org
-    python3 .imagineering/settings.py list
+    python3 .imagineering/holon settings get "Me"            # prints the value; exit 1 if not set
+    python3 .imagineering/holon settings set "Me" victor
+    python3 .imagineering/holon settings --file contacts set christine name@example.org
+    python3 .imagineering/holon settings list
 """
 
 import argparse

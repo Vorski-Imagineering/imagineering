@@ -63,9 +63,13 @@ def status(root, available=None):
     }
 
 
-def _apply(root, migration_id):
+def _apply(root, migration_id, plugin, force=False):
     if migration_id == "2026-12-06-compact-layout":
         return layout.migrate(root)
+    if migration_id == "2026-12-07-plugin-only-install":
+        from . import sync
+
+        return sync.remove_copies(root, plugin, force=force)
     raise MigrationError(f"the code for migration {migration_id} is missing")
 
 
@@ -95,7 +99,7 @@ def upgrade(root, plugin, who, why, force=False):
         if migration["from_schema"] != schema:
             raise MigrationError(f"can't reach schema {migration['to_schema']} from schema {schema}")
         try:
-            changed = _apply(root, migration["id"])
+            changed = _apply(root, migration["id"], plugin, force)
         except (FileExistsError, FileNotFoundError) as error:
             raise MigrationError(str(error)) from error
         moved += changed

@@ -1,7 +1,10 @@
 # Proposal: stop copying the plugin into projects
 
-*Status: proposed, 6 December 2026. Not agreed. Written by Claude for Victor Vorski to decide on.*
-*It touches a Hard Stop ("What sync puts into projects"), so nothing here changes until it is agreed.*
+*Status: agreed 7 December 2026 (option B) and built: see the CHANGELOG entry of that date. Victor asked
+for the established practice on the open questions, so they were settled that way: a small committed
+shim (`.imagineering/holon`) that hands every call to the installed plugin, as git-lfs and husky hooks
+do; the commit is refused when the plugin is missing; `release.json` is the release a project needs.
+Codex packaging (question 3) and the version numbering (question 5) are still open.*
 
 ## In one paragraph
 

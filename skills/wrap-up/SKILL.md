@@ -9,12 +9,12 @@ The end of a session, done in one pass. Gather first, show one list, record only
 
 ## 1. Gather what this session left
 
-Who is at the keyboard: `python3 .imagineering/holon.py whoami`. When the session began: `python3 .imagineering/settings.py get "Session started"`.
+Who is at the keyboard: `python3 .imagineering/holon whoami`. When the session began: `python3 .imagineering/holon settings get "Session started"`.
 
 Look in three places, all of them:
 
 - **The conversation.** Decisions said but not recorded as a decision; to-dos someone took on but not recorded; a transcript or notes pasted but not logged (`log-meeting`); a step of a flow the person did but didn't give; a reminder drafted but not sent; a document talked about as finished but still marked as a draft.
-- **What was recorded:** `python3 .imagineering/holon.py changes --since <YYYY-MM-DD of Session started> --json`, and what is still waiting on them: `python3 .imagineering/holon.py waiting --person <me>`. A step they worked on today that is still waiting is worth a question.
+- **What was recorded:** `python3 .imagineering/holon changes --since <YYYY-MM-DD of Session started> --json`, and what is still waiting on them: `python3 .imagineering/holon waiting --person <me>`. A step they worked on today that is still waiting is worth a question.
 - **The folder:** `git status --porcelain` and `git log --oneline @{u}..` (commits not pushed; if there is no upstream, say so). For each new or changed file outside `.imagineering/`, check that a document covers it: `grep -rlF "<path>" .imagineering/data/` (only to read). A file no document covers is a candidate to record.
 
 ## 2. Ask what was learned
@@ -33,15 +33,15 @@ Nothing learned is a fine answer. Don't invent lessons.
 
 Show everything found, grouped: **to record**, **to give**, **to send**, **to keep**, **to commit and push**. Each item in a line, with what you would do about it. They tick, change or drop each one. Record nothing they haven't confirmed, and give nobody a task they didn't take on.
 
-Before writing any text they gave, pass it through the guard: `echo "<text>" | python3 .imagineering/guard.py scan-text`, and ask them to leave out whatever it flags.
+Before writing any text they gave, pass it through the guard: `echo "<text>" | python3 .imagineering/holon guard scan-text`, and ask them to leave out whatever it flags.
 
 Then, for each confirmed item:
 
-- a decision: `python3 .imagineering/holon.py add artifact --type decision --title "<short>" --set by='["<ids>"]' --set decided_on=<date> --set body="<the decision and why>" --state agreed --band finished --why "decided in this session"` (add `--run <run id> --step <step>` when it belongs to a flow);
-- a to-do: `python3 .imagineering/holon.py add artifact --type to-do --title "<task>" --set owner=<id> --why "agreed in this session"`, with `--set due=<date>` if one was said;
-- a file to keep: `python3 .imagineering/holon.py add artifact --type document --title "<title>" --set purpose="<one sentence>" --set owner=<id> --set files='["<path>"]' --why "<why it matters>"`;
-- a lesson about the project: `python3 .imagineering/holon.py add artifact --type document --title "Learned: <short>" --set purpose="what we learned about <what>" --set body="<the lesson>" --why "learned in this session"`;
-- a step given: `python3 .imagineering/holon.py give <run id> <step> --why "<what they did>"`;
+- a decision: `python3 .imagineering/holon add artifact --type decision --title "<short>" --set by='["<ids>"]' --set decided_on=<date> --set body="<the decision and why>" --state agreed --band finished --why "decided in this session"` (add `--run <run id> --step <step>` when it belongs to a flow);
+- a to-do: `python3 .imagineering/holon add artifact --type to-do --title "<task>" --set owner=<id> --why "agreed in this session"`, with `--set due=<date>` if one was said;
+- a file to keep: `python3 .imagineering/holon add artifact --type document --title "<title>" --set purpose="<one sentence>" --set owner=<id> --set files='["<path>"]' --why "<why it matters>"`;
+- a lesson about the project: `python3 .imagineering/holon add artifact --type document --title "Learned: <short>" --set purpose="what we learned about <what>" --set body="<the lesson>" --why "learned in this session"`;
+- a step given: `python3 .imagineering/holon give <run id> <step> --why "<what they did>"`;
 - a transcript to log: hand over to `log-meeting`, then come back here;
 - a reminder to send: hand over to `remind`, then come back here.
 

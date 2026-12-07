@@ -1,25 +1,25 @@
 ---
 name: start-project
-description: Set up a Git repository as an Imagineering project, or bring an existing project up to date with the plugin. Use when someone says "start a project here", "set this repo up", "make this an Imagineering project", "update the project from the plugin", or "sync", or when the session starts in a repository whose .imagineering tools are missing or older than the plugin's.
+description: Set up a Git repository as an Imagineering project, or bring an existing project up to date with the plugin. Use when someone says "start a project here", "set this repo up", "make this an Imagineering project", "update the project from the plugin", or "sync", or when the session starts in a repository that isn't set up to run from the plugin yet, still carries a copy of the plugin, or needs an upgrade.
 ---
 
 # Start a project
 
-A project is a Git repository that holds everything about a piece of work as plain data, with pages that open by double-click. This skill sets one up, or refreshes one from the plugin.
+A project is a Git repository that holds everything about a piece of work as plain data, with pages that open by double-click. This skill sets one up, or brings one up to date with the plugin. A project keeps no copy of the plugin: its `.imagineering/holon` finds the plugin installed on each person's computer and runs it.
 
 Talk about the project, not about files. Say in one line what you set up.
 
 ## Where the plugin is
 
-In Claude Code, the plugin folder is two levels above this skill's own folder (the `Base directory` you were given, then `../..`). In Codex, use the person's `Plugin path` setting (`python3 .imagineering/settings.py get "Plugin path"`), or ask them where they cloned the plugin.
+In Claude Code, the plugin folder is two levels above this skill's own folder (the `Base directory` you were given, then `../..`). In Codex, use the person's `Plugin path` setting (`python3 .imagineering/holon where` prints the plugin it finds), or ask them where they cloned the plugin.
 
 ## A repository that is already a project (it has `.imagineering/data/holon.js` or legacy `holon.js`)
 
 1. Run `python3 <plugin>/tools/holon.py version --root . --plugin <plugin>` to show the project's release (`1.0.<build>`, as `<build> · <sha7>`), its schema and migrations, and whether the plugin is newer. If the plugin is older than the project, stop: say the installed plugin needs updating first. Don't use `--force` unless the person asks to go back on purpose.
-2. Explain any migrations listed in `<plugin>/migrations.json` that the project has not applied, then run `python3 <plugin>/tools/holon.py upgrade --root . --plugin <plugin> --why "bring the project up to date"`. Run the plugin's own copy, not the project's: the project copy may be too old to know the new migrations. `upgrade` applies only missing migrations, records them, and then syncs tools, pages and skills. It never overwrites the project's theme or its own processes.
+2. Explain any migrations listed in `<plugin>/migrations.json` that the project has not applied, then run `python3 <plugin>/tools/holon.py upgrade --root . --plugin <plugin> --why "bring the project up to date"`. Run the plugin's own tools: a project from before plugin-only-install carries an old copy that doesn't know the new migrations. `upgrade` applies only missing migrations, records them, sets the project up to run from the plugin and builds the pages. It never overwrites the project's theme or its own processes. If it stops because copies of plugin files have changes Git hasn't recorded, show the person `git diff` of them: a half-finished earlier update can be discarded (`git checkout -- <files>`); a fix someone made belongs in the plugin, so note it before discarding.
 3. Keep `migrate-layout` only as a compatibility fallback for a checkout older than the versioned upgrade system.
-4. `python3 .imagineering/holon.py doctor --fix` turns on the guard and the data-file merging for this clone.
-5. Say what changed in a line, and commit it (`git add -A && git commit -m "Update from the Imagineering plugin"`).
+4. `python3 .imagineering/holon doctor --fix` turns on the guard and the data-file merging for this clone.
+5. Say what changed in a line, and commit it (`git add -A && git commit -m "Update from the Imagineering plugin"`). Everyone who works in the project needs the plugin at least at this release; say so when the commit is pushed.
 
 ## A new project
 
@@ -30,8 +30,8 @@ Ask, in one go and conversationally:
 - one sentence on what it is for.
 
 Then:
-1. `python3 <plugin>/tools/holon.py init --name "<name>" --short <short> --kind <kind> --description "<sentence>" [--parent <short>] --plugin <plugin> --why "<their words on why>"`. This makes the records, copies the tools, pages and skills, and sets up Git.
-2. Add the person at the keyboard: `python3 .imagineering/holon.py add person --name "<name>" --organisation "<organisation>" --role "<a sentence on their role>" --why "starting the project"`, then `python3 .imagineering/holon.py whoami <their id>`. Ask about the other people when they come up, not now.
+1. `python3 <plugin>/tools/holon.py init --name "<name>" --short <short> --kind <kind> --description "<sentence>" [--parent <short>] --plugin <plugin> --why "<their words on why>"`. This makes the records, writes `.imagineering/holon` and the Git settings, builds the pages, and offers the plugin to whoever opens the project in Claude Code (`.claude/settings.json`).
+2. Add the person at the keyboard: `python3 .imagineering/holon add person --name "<name>" --organisation "<organisation>" --role "<a sentence on their role>" --why "starting the project"`, then `python3 .imagineering/holon whoami <their id>`. Ask about the other people when they come up, not now.
 3. Offer to give the project its own look with `create-theme` (from a website or a brand guide). The default theme is fine to start.
 4. Commit: `git add -A && git commit -m "Start <name> as an Imagineering project"`.
 5. Show `Dashboard.html` (it opens by double-click) and suggest a first flow (for example "plan the next chapter").

@@ -10,9 +10,9 @@ Three questions, asked together, answered in a line or two each:
 - **What's next?**
 - **What do you need, and from whom?**
 
-Then `python3 .imagineering/holon.py checkin --did "<...>" --next "<...>" --need "<...>"`.
+Then `python3 .imagineering/holon checkin --did "<...>" --next "<...>" --need "<...>"`.
 
-Before writing, run what they typed through the guard: `echo "<text>" | python3 .imagineering/guard.py scan-text`. If it flags something (an email address, a phone number), ask them to leave it out.
+Before writing, run what they typed through the guard: `echo "<text>" | python3 .imagineering/holon guard scan-text`. If it flags something (an email address, a phone number), ask them to leave it out.
 
 Then:
 1. If what they need is someone's part in a run, offer `remind`.

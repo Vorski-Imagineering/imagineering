@@ -5,8 +5,8 @@ Its version is <major>.0.<build>, where major is `[release] major` in .agents/de
 raised by a person, never automatically. People see <build> · <sha7>. Nothing else is bumped by
 hand, and .claude-plugin/plugin.json carries no version, so Claude Code tracks the plugin by commit.
 
-A project remembers what its tools were copied from in .imagineering/release.json (older projects:
-the commit alone, in .imagineering/VERSION). Claude Code's own copy of the marketplace is a shallow
+A project remembers the release it was last upgraded to, so the release it needs, in
+.imagineering/release.json (older projects: the commit alone, in .imagineering/VERSION). Claude Code's own copy of the marketplace is a shallow
 clone, which can't count builds; there the commit's date orders two releases instead. From that, doctor says when the installed plugin is
 newer (an update to ask about) or older (sync and upgrade refuse to go backwards). Nothing here
 changes a project by itself. Standard library only, and Python 3.8 or newer: no tomllib.
@@ -190,9 +190,20 @@ def changes(project, plugin, limit=8):
     return lines[:limit] + ([f"and {len(lines) - limit} more"] if len(lines) > limit else [])
 
 
+def _codex_installs():
+    cache = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "plugins" / "cache"
+    found = [p for p in cache.glob("*/" + NAME + "/*") if (p / "tools" / "holon.py").is_file()]
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
 def installed(root):
-    """The plugin this computer would update the project from: the Plugin path setting, else Claude Code's install."""
+    """The plugin this computer runs for the project, looked for as the project's .imagineering/holon does:
+    IMAGINEERING_PLUGIN, the Plugin path setting, Claude Code's install (this project's, then the person's),
+    Codex's install."""
     root = Path(root).resolve()
+    env = os.environ.get("IMAGINEERING_PLUGIN")
+    if env and (Path(env) / "tools" / "holon.py").is_file():
+        return Path(env)
     try:
         import settings
 
@@ -211,7 +222,8 @@ def installed(root):
                 return folder
             continue
         best = best or folder
-    return best
+    codex = _codex_installs()
+    return best or (codex[0] if codex else None)
 
 
 def _pending(root, plugin):
@@ -247,11 +259,11 @@ def problems(root, plugin=None):
             text += " What's new: " + "; ".join(notes) + "."
         return [text]
     if how == "older":
-        return [f"This project's tools came from Imagineering {label(mine)}, newer than the plugin installed here, "
+        return [f"This project needs Imagineering {label(mine)}, newer than the plugin installed here, "
                 f"{label(theirs)}. Update the installed plugin first (in Claude Code: /plugin, then update the "
-                "vorski-imagineering marketplace and the plugin). Until then sync and upgrade refuse to run from it."]
+                "vorski-imagineering marketplace and the plugin). Until then the tools won't change the project."]
     if how == "diverged":
-        return [f"This project's tools came from Imagineering {label(mine)}, which is not in the history of the "
+        return [f"This project was last upgraded to Imagineering {label(mine)}, which is not in the history of the "
                 f"installed plugin, {label(theirs)}: one of them is from another branch. Sync and upgrade refuse "
                 "to run from it without --force."]
     return []

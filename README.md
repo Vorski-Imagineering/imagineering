@@ -20,7 +20,9 @@ Releases are named as gogogo names them: version `1.0.<build>`, the build being 
   ```
 
   On Claude Code 2.1.275 or later, one line does both: `/plugin install imagineering --marketplace Vorski-Imagineering/imagineering`. Then open your project and say "start a project here".
-- **Codex:** the `start-project` skill copies the skills into your project's `.agents/skills/`, so anyone who clones the project has them.
+- **Codex:** clone this repository and add `- Plugin path: <that folder>` to the project's `.imagineering/settings/my_preferences.md`. The tools and `AGENTS.md` then work as in Claude Code. Packaging the skills as a Codex plugin is not done yet.
+
+A project keeps no copy of the plugin. It holds its own data, its own journeys and pages, the release it needs (`.imagineering/release.json`) and a small `.imagineering/holon` that finds the installed plugin and runs it, for assistants, Git hooks and the data merge driver alike. The standard pages are built on each computer and ignored by Git. Everyone who works in a project installs the plugin; `.claude/settings.json` in the project offers it.
 
 ## Inside
 

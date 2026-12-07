@@ -43,7 +43,7 @@ Open `.imagineering/viewer/theme-preview.html` in a browser. It shows every elem
 Run the guard first, because brand folders sometimes carry contact details:
 
 ```
-python3 .imagineering/guard.py scan-all .imagineering/viewer/theme.css .imagineering/viewer/theme
+python3 .imagineering/holon guard scan-all .imagineering/viewer/theme.css .imagineering/viewer/theme
 git add .imagineering/viewer/theme.css .imagineering/viewer/theme
 git commit -m "Theme the pages from <source>"
 ```

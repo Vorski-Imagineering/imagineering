@@ -3,12 +3,37 @@
 Releases are named the way gogogo names them: version `1.0.<build>`, where the build is the number
 of commits on `main` up to that release, and people see it as `<build> · <sha7>`. Nothing is bumped
 by hand except the major number (`[release] major` in `.agents/dev-process.md`). A project's
-`.imagineering/release.json` says which build its tools came from; `holon.py version` shows it next
-to the installed plugin's.
+`.imagineering/release.json` says which release it needs; `holon.py version` shows it next to the
+installed plugin's.
 
 This page records what changed for projects, newest first. Entries are dated rather than numbered:
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
+
+## 7 December 2026: projects run from the installed plugin, with no copy of it
+
+- Migration `2026-12-07-plugin-only-install` (schema 2 to 3), run by `upgrade` with the person's
+  say-so. It removes what earlier releases copied into each project: the tools, the templates, the
+  skills for Codex (`.agents/skills/`, only those the plugin wrote), `migrations.json`,
+  `CHANGELOG.md` and `VERSION`. It stops if any of them has changes Git hasn't recorded.
+- A project now commits `.imagineering/holon`, a small file that finds the installed plugin (the
+  `Plugin path` setting, Claude Code's install, Codex's) and runs it. Skills, `AGENTS.md`, the
+  pre-commit hook and the data merge driver all go through it: `python3 .imagineering/holon <command>`,
+  `... holon settings ...`, `... holon guard ...`. Without the plugin it says how to install it, and
+  commits are refused rather than left unchecked. `doctor` names any change to it.
+- `.imagineering/release.json` is the release the project needs. The tools refuse to change a
+  project when the installed plugin is older than that.
+- The standard pages, the catalogue and the list of the project's own pages are built on each
+  computer from the installed plugin (`holon.py build-pages`, and `doctor --fix` at each session
+  start) and ignored by Git. The theme and the project's own pages stay committed. `Dashboard.html`
+  says how to build the pages when they aren't there yet.
+- New commands: `template` (copy a journey's template or the page template; a project's own
+  template wins) and `pre-commit` (the Git hook's check). `sync` refuses a project that still has a
+  copy, and tells you to run `upgrade`.
+- `sync` writes `.claude/settings.json` so Claude Code offers the plugin to whoever opens the
+  project. Other settings there, and any update policy the project chose, are left as they are.
+- Codex: the skills are no longer copied into projects. Until the plugin is packaged for Codex, a
+  Codex user points the `Plugin path` setting at a clone of the plugin.
 
 ## 6 December 2026: wrap up a session; workshops start from a brief and learn from the last one
 

@@ -10,6 +10,7 @@ from holonlib.project import Project
 
 
 CURRENT = release.identify(PLUGIN)["version"]  # 1.0.<build of this checkout>
+ALL = ["2026-12-06-compact-layout", "2026-12-07-plugin-only-install"]
 
 
 class MigrationTest(unittest.TestCase):
@@ -39,18 +40,19 @@ class MigrationTest(unittest.TestCase):
     def test_manifest_has_a_contiguous_migration_history(self):
         value = migrations.manifest(PLUGIN)
         self.assertNotIn("version", value)  # the release is the build, never written down by hand
-        self.assertEqual(value["schema_version"], 2)
-        self.assertEqual(value["migrations"][0]["id"], "2026-12-06-compact-layout")
+        self.assertEqual(value["schema_version"], 3)
+        self.assertEqual([m["id"] for m in value["migrations"]],
+                         ["2026-12-06-compact-layout", "2026-12-07-plugin-only-install"])
 
     def test_new_project_records_release_schema_and_migration(self):
         project = Project(self.root)
         self.assertRegex(CURRENT, r"^1\.0\.\d+$")
         self.assertEqual(project.holon["plugin_version"], CURRENT)
-        self.assertEqual(project.holon["schema_version"], 2)
-        self.assertEqual(project.holon["migrations"], ["2026-12-06-compact-layout"])
-        self.assertTrue((self.root / ".imagineering" / "migrations.json").is_file())
+        self.assertEqual(project.holon["schema_version"], 3)
+        self.assertEqual(project.holon["migrations"], ALL)
         self.assertTrue((self.root / ".imagineering" / "release.json").is_file())
-        self.assertTrue((self.root / ".imagineering" / "CHANGELOG.md").is_file())
+        self.assertFalse((self.root / ".imagineering" / "migrations.json").exists())
+        self.assertFalse((self.root / ".imagineering" / "CHANGELOG.md").exists())
 
     def test_upgrade_moves_an_old_project_and_records_what_ran(self):
         self.make_unversioned_legacy()
@@ -60,8 +62,8 @@ class MigrationTest(unittest.TestCase):
         self.assertTrue(layout.compact(self.root))
         project = Project(self.root)
         self.assertEqual(project.holon["plugin_version"], CURRENT)
-        self.assertEqual(project.holon["schema_version"], 2)
-        self.assertEqual(project.holon["migrations"], ["2026-12-06-compact-layout"])
+        self.assertEqual(project.holon["schema_version"], 3)
+        self.assertEqual(project.holon["migrations"], ALL)
         actions = datafile.read(self.root / layout.ACTIONS)[1]
         self.assertEqual(actions[-1]["did"], f"upgraded Imagineering from unversioned to {CURRENT}")
 
@@ -70,19 +72,19 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertNotIn("Applied migrations:", out)
         self.assertIn(f"Imagineering {CURRENT} (", out)
-        self.assertIn("schema 2.", out)
+        self.assertIn("schema 3.", out)
 
     def test_version_is_readable_without_the_plugin_checkout(self):
         code, out, err = cli(self.root, "version")
         self.assertEqual(code, 0, err)
         self.assertIn(f"This project: Imagineering {CURRENT} (", out)
-        self.assertIn("data schema 2", out)
+        self.assertIn("data schema 3", out)
         self.assertIn("Installed plugin: not found", out)
         self.assertIn("2026-12-06-compact-layout", out)
 
     def test_refuses_a_downgrade(self):
         project = Project(self.root)
-        project.holon["schema_version"] = 3
+        project.holon["schema_version"] = 4
         project.save()
         with self.assertRaises(migrations.MigrationError):
             migrations.upgrade(self.root, PLUGIN, "victor", "test downgrade")

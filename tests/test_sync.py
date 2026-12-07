@@ -1,5 +1,7 @@
+import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,7 +9,8 @@ from pathlib import Path
 from tests.support import PLUGIN, cli
 from holonlib import sync
 
-ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+# The Git hooks run the project's .imagineering/holon, which needs to find a plugin: this checkout.
+ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", IMAGINEERING_PLUGIN=str(PLUGIN))
 
 
 def git(cwd, *args, check=True):
@@ -35,26 +38,209 @@ class SyncTest(unittest.TestCase):
                            "--plugin", str(PLUGIN), "--why", "start")
         self.assertEqual(code, 0, err)
 
-    def test_sync_copies_tools_and_project_files(self):
+    def test_sync_sets_the_project_up_to_run_from_the_plugin(self):
         self.init()
-        for path in (".imagineering/holon.py", ".imagineering/holonlib/runs.py", ".imagineering/guard.py",
-                     ".imagineering/settings.py", ".imagineering/hooks/pre-commit", ".imagineering/catalogue.js",
-                     ".imagineering/plugin-catalogue.js", ".imagineering/VERSION", ".imagineering/guard-allow.txt",
-                     ".imagineering/migrations.json", ".imagineering/release.json", ".imagineering/CHANGELOG.md",
-                     ".imagineering/viewer/theme.css",
-                     ".imagineering/settings/README.md", "Dashboard.html", "AGENTS.md", ".gitignore", ".gitattributes"):
+        for path in (".imagineering/holon", ".imagineering/hooks/pre-commit", ".imagineering/release.json",
+                     ".imagineering/guard-allow.txt", ".imagineering/viewer/theme.css",
+                     ".imagineering/settings/README.md", "Dashboard.html", "AGENTS.md", ".gitignore", ".gitattributes",
+                     ".claude/settings.json"):
             self.assertTrue((self.root / path).is_file(), path)
-        self.assertTrue(os.access(self.root / ".imagineering" / "hooks" / "pre-commit", os.X_OK))
+        for path in (".imagineering/holon", ".imagineering/hooks/pre-commit"):
+            self.assertTrue(os.access(self.root / path, os.X_OK), path)
+        self.assertEqual((self.root / ".imagineering" / "holon").read_bytes(), (PLUGIN / "project" / "holon").read_bytes())
+        for path in (".imagineering/holon.py", ".imagineering/holonlib", ".imagineering/guard.py", ".imagineering/settings.py",
+                     ".imagineering/VERSION", ".imagineering/migrations.json", ".imagineering/CHANGELOG.md",
+                     ".imagineering/plugin-catalogue.js", ".imagineering/page-template.html", ".imagineering/templates",
+                     ".agents"):
+            self.assertFalse((self.root / path).exists(), path)
         self.assertIn(".imagineering/settings/*", (self.root / ".gitignore").read_text(encoding="utf-8"))
         self.assertIn("merge=holon", (self.root / ".gitattributes").read_text(encoding="utf-8"))
+        declared = json.loads((self.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        self.assertTrue(declared["enabledPlugins"]["imagineering@vorski-imagineering"])
+        self.assertEqual(declared["extraKnownMarketplaces"]["vorski-imagineering"]["source"]["repo"],
+                         "Vorski-Imagineering/imagineering")
 
-    def test_sync_removes_the_retired_local_server(self):
+    def test_the_standard_pages_are_built_here_and_kept_out_of_git(self):
         self.init()
-        old = self.root / ".imagineering" / "serve.py"
-        old.write_text("# the local server older releases shipped\n", encoding="utf-8")
-        code, _, err = cli(self.root, "sync", "--plugin", str(PLUGIN), "--why", "update")
+        viewer = self.root / ".imagineering" / "viewer"
+        for name in ("index.html", "holon-pages.js", "CLASSES.md", "built.js", ".gitignore"):
+            self.assertTrue((viewer / name).is_file(), name)
+        for name in ("catalogue.js", "pages.js"):
+            self.assertTrue((self.root / ".imagineering" / name).is_file(), name)
+        (viewer / "team.html").write_text("<html><body data-masthead></body></html>", encoding="utf-8")
+        status = git(self.root, "status", "--porcelain", "--untracked-files=all").stdout
+        for built in ("index.html", "holon-pages.js", "built.js", "viewer/.gitignore", "catalogue.js", "pages.js"):
+            self.assertNotIn(built, status)
+        for kept in ("viewer/theme.css", "viewer/team.html", ".imagineering/holon", "Dashboard.html"):
+            self.assertIn(kept, status)
+
+    def test_a_page_the_plugin_stops_shipping_is_removed_on_the_next_build(self):
+        self.init()
+        viewer = self.root / ".imagineering" / "viewer"
+        (viewer / "retired.html").write_text("old", encoding="utf-8")
+        with open(viewer / ".gitignore", "a", encoding="utf-8") as ignore:
+            ignore.write("/retired.html\n")
+        sync.build_pages(self.root, PLUGIN)
+        self.assertFalse((viewer / "retired.html").exists())
+        self.assertTrue((viewer / "index.html").exists())
+
+    def test_claude_settings_keep_what_the_project_chose(self):
+        settings = self.root / ".claude" / "settings.json"
+        settings.parent.mkdir()
+        settings.write_text(json.dumps({"permissions": {"allow": ["Bash(ls)"]}, "extraKnownMarketplaces": {
+            "vorski-imagineering": {"source": {"source": "github", "repo": "Vorski-Imagineering/imagineering"},
+                                    "autoUpdate": True}}}), encoding="utf-8")
+        self.init()
+        value = json.loads(settings.read_text(encoding="utf-8"))
+        self.assertEqual(value["permissions"], {"allow": ["Bash(ls)"]})
+        self.assertTrue(value["extraKnownMarketplaces"]["vorski-imagineering"]["autoUpdate"])
+        self.assertTrue(value["enabledPlugins"]["imagineering@vorski-imagineering"])
+
+    def shim(self, *args, env=None):
+        return subprocess.run([sys.executable, str(self.root / ".imagineering" / "holon"), *args], cwd=self.root,
+                              capture_output=True, text=True, env=env or ENV)
+
+    def test_the_shim_runs_the_installed_plugin(self):
+        self.init()
+        result = self.shim("where")
+        self.assertEqual(Path(result.stdout.strip()), PLUGIN)
+        result = self.shim("find", "--type", "person")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.shim("settings", "path")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("my_preferences.md", result.stdout)
+
+    def test_the_shim_finds_the_plugin_from_the_setting_and_from_claude_code(self):
+        self.init()
+        bare = dict(ENV)
+        bare.pop("IMAGINEERING_PLUGIN")
+        with tempfile.TemporaryDirectory() as home:
+            bare.update(CLAUDE_CONFIG_DIR=home, CODEX_HOME=home)
+            missing = self.shim("where", env=bare)
+            self.assertEqual(missing.returncode, 3)
+            self.assertIn("isn't installed", missing.stderr)
+            (Path(home) / "plugins").mkdir()
+            (Path(home) / "plugins" / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {
+                "imagineering@vorski-imagineering": [{"scope": "user", "installPath": str(PLUGIN)}]}}),
+                encoding="utf-8")
+            self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), PLUGIN)
+            (Path(home) / "plugins" / "installed_plugins.json").unlink()
+            prefs = self.root / ".imagineering" / "settings" / "my_preferences.md"
+            prefs.write_text(f"- Plugin path: {PLUGIN}\n", encoding="utf-8")
+            self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), PLUGIN)
+
+    def test_a_commit_without_the_plugin_is_refused(self):
+        self.init()
+        bare = dict(ENV, CLAUDE_CONFIG_DIR=self.tmp.name, CODEX_HOME=self.tmp.name)
+        bare.pop("IMAGINEERING_PLUGIN")
+        (self.root / "notes.md").write_text("plain words\n", encoding="utf-8")
+        git(self.root, "add", "-A")
+        result = subprocess.run(["git", "-C", str(self.root), "commit", "-qm", "notes"], capture_output=True,
+                                text=True, env=bare)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("isn't installed", result.stderr)
+
+    def test_doctor_names_a_shim_that_was_changed(self):
+        self.init()
+        problems, _ = sync.doctor(self.root)
+        self.assertFalse([p for p in problems if ".imagineering/holon" in p], problems)
+        shim = self.root / ".imagineering" / "holon"
+        shim.write_text(shim.read_text(encoding="utf-8") + "\nprint('hello')\n", encoding="utf-8")
+        problems, _ = sync.doctor(self.root, fix=True)
+        self.assertTrue([p for p in problems if ".imagineering/holon" in p and "git log -p" in p], problems)
+
+    def make_old_copy(self):
+        """Turn the project into one from before plugin-only-install: copies of the plugin, committed."""
+        target = self.root / ".imagineering"
+        for name in ("holon.py", "guard.py", "settings.py"):
+            (target / name).write_bytes((PLUGIN / "tools" / name).read_bytes())
+        (target / "holonlib").mkdir()
+        (target / "holonlib" / "sync.py").write_bytes((PLUGIN / "tools" / "holonlib" / "sync.py").read_bytes())
+        (target / "holonlib" / "__pycache__").mkdir()
+        (target / "holonlib" / "__pycache__" / "sync.pyc").write_bytes(b"compiled")
+        (target / "VERSION").write_text("0" * 40 + "\n", encoding="utf-8")
+        (target / "templates" / "workshop").mkdir(parents=True)
+        (target / "templates" / "workshop" / "workshop.html").write_text("old", encoding="utf-8")
+        skill = self.root / ".agents" / "skills" / "find"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: find\n---\n\n" + sync.GENERATED + "\nold\n", encoding="utf-8")
+        own = self.root / ".agents" / "skills" / "ours"
+        own.mkdir()
+        (own / "SKILL.md").write_text("---\nname: ours\n---\nthe project's own skill\n", encoding="utf-8")
+        (self.root / ".imagineering" / "viewer" / ".gitignore").unlink()
+        (self.root / ".imagineering" / "viewer" / "built.js").unlink()
+        (self.root / ".gitignore").write_text("", encoding="utf-8")
+        from holonlib.project import Project
+        project = Project(self.root)
+        project.holon["schema_version"] = 2
+        project.holon["migrations"] = ["2026-12-06-compact-layout"]
+        project.save()
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "an old project", "--no-verify")
+
+    def test_upgrade_removes_the_copies_and_keeps_the_projects_own(self):
+        self.init()
+        self.make_old_copy()
+        code, _, err = cli(self.root, "sync", "--plugin", str(PLUGIN))
+        self.assertNotEqual(code, 0)
+        self.assertIn("upgrade", err)
+        problems, _ = sync.doctor(self.root)
+        self.assertTrue([p for p in problems if "still carries a copy" in p], problems)
+        code, out, err = cli(self.root, "upgrade", "--plugin", str(PLUGIN), "--why", "run from the plugin")
         self.assertEqual(code, 0, err)
-        self.assertFalse(old.exists())
+        self.assertIn("2026-12-07-plugin-only-install", out)
+        self.assertIn("Removed", out)
+        for path in (".imagineering/holon.py", ".imagineering/guard.py", ".imagineering/holonlib",
+                     ".imagineering/VERSION", ".imagineering/templates", ".agents/skills/find"):
+            self.assertFalse((self.root / path).exists(), path)
+        self.assertTrue((self.root / ".agents" / "skills" / "ours" / "SKILL.md").exists())
+        self.assertTrue((self.root / ".imagineering" / "viewer" / "index.html").exists())
+        self.assertEqual(git(self.root, "config", "merge.holon.driver").stdout.strip(), sync.DRIVER)
+        git(self.root, "add", "-A")
+        tracked = git(self.root, "ls-files").stdout.splitlines()
+        for gone in (".imagineering/holon.py", ".imagineering/viewer/index.html", ".imagineering/catalogue.js",
+                     ".imagineering/pages.js", ".agents/skills/find/SKILL.md"):
+            self.assertNotIn(gone, tracked)
+        for kept in (".imagineering/holon", ".imagineering/viewer/theme.css", ".agents/skills/ours/SKILL.md"):
+            self.assertIn(kept, tracked)
+        result = git(self.root, "commit", "-qm", "run from the plugin", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        code, out, err = cli(self.root, "upgrade", "--plugin", str(PLUGIN), "--why", "again")
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("Applied migrations", out)
+
+    def test_upgrade_stops_before_losing_changes_to_a_copy(self):
+        self.init()
+        self.make_old_copy()
+        (self.root / ".imagineering" / "holon.py").write_text("# someone's fix\n", encoding="utf-8")
+        (self.root / ".imagineering" / "viewer" / "index.html").write_text("edited\n", encoding="utf-8")
+        code, _, err = cli(self.root, "upgrade", "--plugin", str(PLUGIN), "--why", "run from the plugin")
+        self.assertNotEqual(code, 0)
+        self.assertIn(".imagineering/holon.py", err)
+        self.assertIn(".imagineering/viewer/index.html", err)
+        self.assertEqual((self.root / ".imagineering" / "holon.py").read_text(encoding="utf-8"), "# someone's fix\n")
+        from holonlib.project import Project
+        self.assertEqual(Project(self.root).holon["schema_version"], 2)
+
+    def test_template_prints_or_copies_the_plugins_or_the_projects_own(self):
+        self.init()
+        code, out, err = cli(self.root, "template", "page", who=None)
+        self.assertEqual(code, 0, err)
+        self.assertIn("data-masthead", out)
+        code, _, err = cli(self.root, "template", "workshop/workshop.html", str(self.root / "w"), who=None)
+        self.assertEqual(code, 0, err)
+        source = PLUGIN / "processes" / "workshop" / "templates" / "workshop.html"
+        self.assertEqual((self.root / "w").read_bytes(), source.read_bytes())
+        code, _, err = cli(self.root, "template", "workshop/workshop.html", str(self.root / "w"), who=None)
+        self.assertNotEqual(code, 0)
+        self.assertIn("already exists", err)
+        own = self.root / ".imagineering" / "project" / "processes" / "workshop" / "templates"
+        own.mkdir(parents=True)
+        (own / "workshop.html").write_text("ours", encoding="utf-8")
+        code, out, _ = cli(self.root, "template", "workshop/workshop.html", who=None)
+        self.assertEqual(out, "ours")
+        code, _, err = cli(self.root, "template", "../secret", who=None)
+        self.assertNotEqual(code, 0)
 
     def gitignore(self):
         return (self.root / ".gitignore").read_text(encoding="utf-8")
@@ -101,11 +287,6 @@ class SyncTest(unittest.TestCase):
     def own_pages(self):
         from holonlib import datafile
         return datafile.read(self.root / ".imagineering" / "pages.js")[1]
-
-    def test_sync_brings_the_page_template(self):
-        self.init()
-        text = (self.root / ".imagineering" / "page-template.html").read_text(encoding="utf-8")
-        self.assertIn("data-masthead", text)
 
     def test_sync_lists_the_projects_own_pages(self):
         self.init()
@@ -172,20 +353,6 @@ class SyncTest(unittest.TestCase):
         text = agents.read_text(encoding="utf-8")
         self.assertIn("Keep this.", text)
         self.assertEqual(text.count(sync.AGENTS_START), 1)
-
-    def test_skill_copies_keep_front_matter_first_and_are_marked(self):
-        self.init()
-        skills = list((self.root / ".agents" / "skills").glob("*/SKILL.md"))
-        for path in skills:
-            text = path.read_text(encoding="utf-8")
-            self.assertTrue(text.startswith("---\n"), path)
-            self.assertIn(sync.GENERATED, text)
-
-    def test_process_templates_reach_the_project(self):
-        self.init()
-        copied = self.root / ".imagineering" / "templates" / "workshop" / "workshop.html"
-        source = PLUGIN / "processes" / "workshop" / "templates" / "workshop.html"
-        self.assertEqual(copied.read_bytes(), source.read_bytes())
 
     def test_doctor_fix_sets_git_config(self):
         self.init()

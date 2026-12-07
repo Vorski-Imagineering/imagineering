@@ -7,13 +7,13 @@ description: Draft (and, if the sender's settings allow, send) short reminders t
 
 Messages in someone's name are drafts unless that person has said otherwise.
 
-1. Find who owes what: `python3 .imagineering/holon.py status <run id> --json` (`owed_by`, and each part's `asked` and `due`).
+1. Find who owes what: `python3 .imagineering/holon status <run id> --json` (`owed_by`, and each part's `asked` and `due`).
 2. For each person, write a short message in the sender's voice: what is asked, by when, how to do it ("open the project in your Claude Code or Codex session and ask 'what's waiting on me?'"), and a thank-you. Three to five lines. No pressure, no guilt.
-3. **The address.** Look it up: `python3 .imagineering/settings.py --file contacts get "<person id>"`. If missing, ask the sender for it once and store it there (`python3 .imagineering/settings.py --file contacts set "<person id>" "<email>"`). It stays on this computer; never write an address anywhere in the repository.
-4. **Send or draft.** Check `python3 .imagineering/settings.py get "Auto-send updates"`. If unset, ask once ("Shall I send reminders myself in future, or always show you drafts first?") and store `yes` or `no`.
+3. **The address.** Look it up: `python3 .imagineering/holon settings --file contacts get "<person id>"`. If missing, ask the sender for it once and store it there (`python3 .imagineering/holon settings --file contacts set "<person id>" "<email>"`). It stays on this computer; never write an address anywhere in the repository.
+4. **Send or draft.** Check `python3 .imagineering/holon settings get "Auto-send updates"`. If unset, ask once ("Shall I send reminders myself in future, or always show you drafts first?") and store `yes` or `no`.
    - `yes` and a mail tool is available: send, then say who was reminded.
    - Otherwise: create a draft in their mail if a mail tool can (Gmail drafts, for example), or show the text to copy. Say which.
-5. Log it: `python3 .imagineering/holon.py set <run id> reminded="<YYYY-MM-DD>: <ids>" --why "reminded <names> about <what>"`.
+5. Log it: `python3 .imagineering/holon set <run id> reminded="<YYYY-MM-DD>: <ids>" --why "reminded <names> about <what>"`.
 
 ## Rules
 

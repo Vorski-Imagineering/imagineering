@@ -3,10 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="0; url=.imagineering/viewer/index.html">
+<noscript><meta http-equiv="refresh" content="0; url=.imagineering/viewer/index.html"></noscript>
 <title>Dashboard</title>
 </head>
 <body>
-<p><a href=".imagineering/viewer/index.html">Open the project dashboard</a></p>
+<p id="open"><a href=".imagineering/viewer/index.html">Open the project dashboard</a></p>
+<p id="build" hidden>The pages haven't been built on this computer yet. Ask your assistant to show the
+dashboard, or run <code>python3 .imagineering/holon build-pages</code> in this folder, then open this page again.</p>
+<script>
+  // The standard pages are built on each computer from the installed plugin; built.js says they are there.
+  var mark = document.createElement("script");
+  mark.src = ".imagineering/viewer/built.js";
+  mark.onload = function () { location.replace(".imagineering/viewer/index.html"); };
+  mark.onerror = function () { document.getElementById("build").hidden = false; };
+  document.head.appendChild(mark);
+</script>
 </body>
 </html>

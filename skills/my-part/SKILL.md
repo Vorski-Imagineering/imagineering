@@ -7,21 +7,21 @@ description: Show what is waiting on the person at the keyboard and walk them th
 
 ## Who is "me"
 
-`python3 .imagineering/holon.py whoami`. If it doesn't know, ask the person who they are, check they are in the project (`python3 .imagineering/holon.py find --type person`), add them if not (`python3 .imagineering/holon.py add person --name ... --organisation ... --role ... --why "joining the project"`), then `python3 .imagineering/holon.py whoami <id>`.
+`python3 .imagineering/holon whoami`. If it doesn't know, ask the person who they are, check they are in the project (`python3 .imagineering/holon find --type person`), add them if not (`python3 .imagineering/holon add person --name ... --organisation ... --role ... --why "joining the project"`), then `python3 .imagineering/holon whoami <id>`.
 
 ## What is waiting
 
-`python3 .imagineering/holon.py waiting --person <me> --json`. Tell them plainly, overdue things first:
+`python3 .imagineering/holon waiting --person <me> --json`. Tell them plainly, overdue things first:
 
 > Two things are waiting on you: your answers to the Chapter 3 goals questionnaire (due Friday), and your view on the team in Chapter 3.
 
-If nothing is waiting, say so, and mention anything that changed since they were last here (`python3 .imagineering/holon.py changes --since <date>`), in two or three lines.
+If nothing is waiting, say so, and mention anything that changed since they were last here (`python3 .imagineering/holon changes --since <date>`), in two or three lines.
 
 ## Giving a part
 
 When they pick one:
 1. Look up the step's skill: the run's process in `.imagineering/catalogue.js`, its step's `skill`. Hand over to that skill (for a questionnaire, `answer-questionnaire`). It does the work and records the part.
-2. If the step has no skill, do it with them in conversation, keep what they give as an artifact if it is more than a yes (`python3 .imagineering/holon.py add artifact --type <type> --title ... --run <run> --step <step> --set body="..." --why ...`), then record the part: `python3 .imagineering/holon.py give <run> <step> --artifact <id> --why "<what they gave>"`.
+2. If the step has no skill, do it with them in conversation, keep what they give as an artifact if it is more than a yes (`python3 .imagineering/holon add artifact --type <type> --title ... --run <run> --step <step> --set body="..." --why ...`), then record the part: `python3 .imagineering/holon give <run> <step> --artifact <id> --why "<what they gave>"`.
 3. Say in one line what happens next on that run (who it is still waiting on, or what step comes next).
 4. Commit: `git add -A && git commit -m "<Name>'s <part> for <run title>"`. Offer to push, after saying what will go.
 

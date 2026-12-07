@@ -38,6 +38,16 @@ class SessionStartTest(RunCase, unittest.TestCase):
                     "--deadline", "2026-12-10", "--why", "plan goals")
             self.ok("give", "demo:run/goals-questionnaire", "draft", "--why", "drafted")
 
+    def test_offers_to_set_up_a_project_not_yet_run_from_the_plugin(self):
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertIn("start-project", result.stdout)
+
+    def test_offers_the_upgrade_to_a_project_that_still_has_a_copy(self):
+        (self.root / ".imagineering" / "holon.py").write_text("# an old copy\n", encoding="utf-8")
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("still carries a copy", result.stdout)
+
     def test_asks_who_when_unknown(self):
         result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
         self.assertEqual(result.returncode, 0, result.stderr)

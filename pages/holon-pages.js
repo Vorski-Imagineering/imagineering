@@ -70,7 +70,7 @@
     var banner = HP.el("div", { "class": "banner", id: "hp-banner", role: "alert" }, [
       HP.el("strong", {}, "Couldn't read " + HP.problems.join(", ") + ". "),
       "Some of this page may be missing. Check the project with ",
-      HP.el("code", {}, "python3 .imagineering/holon.py check"),
+      HP.el("code", {}, "python3 .imagineering/holon check"),
       " to see what to fix."
     ]);
     document.body.insertBefore(banner, document.body.firstChild);
