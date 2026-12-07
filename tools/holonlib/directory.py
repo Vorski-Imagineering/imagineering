@@ -148,6 +148,16 @@ def _folders(root):
     return list(DEFAULT_FOLDERS if layout.compact(root) else ("docs", "research", "plan"))
 
 
+TRANSCRIPT_SUFFIXES = (".vtt", ".srt")
+
+
+def looks_like_transcript(rel):
+    """A file under a Transcripts folder, named as a transcript, or a subtitle file (.vtt, .srt)."""
+    parts = [p.lower() for p in Path(rel).parts]
+    return (any(p in ("transcripts", "transcript") for p in parts[:-1]) or "transcript" in parts[-1]
+            or Path(rel).suffix.lower() in TRANSCRIPT_SUFFIXES)
+
+
 def file_problems(root):
     """Plain sentences for files in the document folders with no record, and records whose file is gone."""
     root = Path(root)
@@ -173,6 +183,11 @@ def file_problems(root):
     problems = []
     for rel in sorted(on_disk - set(recorded)):
         if rel.startswith(folders):
+            continue
+        if looks_like_transcript(rel):
+            problems.append(f"{rel} looks like the transcript of a call or meeting and has no record. Ask the "
+                            "assistant to log it as a meeting (the log-meeting skill), so it shows on Conversations "
+                            "with its decisions and to-dos; not as a document.")
             continue
         problems.append(f"{rel} has no record. Ask the assistant to add it as a document "
                         "(a whole folder can be one document: list it in files with a closing /).")

@@ -167,6 +167,42 @@ def cmd_set(args):
     print(f"Changed {args.id}: " + ", ".join(change))
 
 
+def _mentions(value, record_id):
+    if isinstance(value, str):
+        return value == record_id
+    if isinstance(value, dict):
+        return any(_mentions(v, record_id) for v in value.values())
+    if isinstance(value, list):
+        return any(_mentions(v, record_id) for v in value)
+    return False
+
+
+def cmd_remove(args):
+    """Take a record out of the project: one recorded by mistake, or a decision that turned out to be a detail.
+    Refused while anything else refers to it. The log keeps the whole record, so it can be put back."""
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    record = project.require(args.id)
+    kind = project.kind_of(args.id)
+    if kind == "run":
+        raise Refused("A flow isn't removed: finish it or stop it instead (holon.py set <run id> band=finished).")
+    users = [r["id"] for _, r in project.records() if r is not record and _mentions(r, args.id)]
+    if _mentions(project.holon, args.id):
+        users.append(project.holon.get("id") or "the project record")
+    if users:
+        raise Refused(f"{args.id} is referred to by {', '.join(users)}. Change those first, or keep it "
+                      "(a decision that no longer holds is superseded, not removed).")
+    if kind == "person":
+        project.people.remove(record)
+    else:
+        project.artifacts[record["type"]].remove(record)
+    project.save()
+    project.log(who, "removed " + (record.get("type") or kind), [args.id], why, change={"record": [record, None]})
+    files = [f for f in record.get("files") or [] if "://" not in str(f)]
+    print(f"Removed {args.id}." + (" Its files are still there: " + ", ".join(files) if files else ""))
+
+
 def cmd_link(args):
     project = Project.find(args.root)
     who = log.who_am_i(project.root, args.who)
@@ -256,7 +292,7 @@ def cmd_whoami(args):
     print(log.who_am_i(root))
 
 
-PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
 def repository_url(root):
@@ -280,26 +316,39 @@ def repository_url(root):
 
 
 def cmd_prompt(args):
-    """Print one of the shared prompts: the project's own (.imagineering/project/prompts/<name>.md) if it has
-    one, else the plugin's. {repository}, {project} and {name} are filled in where known."""
+    """Print one of the shared prompts: the project's copy (.imagineering/project/prompts/<name>.md), else the
+    plugin's. {repository}, {project} and {name} are filled in where known. --update takes the plugin's version."""
+    from holonlib import prompts
+
     try:
         root = find_root(args.root)
     except (FileNotFoundError, NotAProject):
         root = None
-    names = sorted(p.stem for p in PROMPTS.glob("*.md"))
+    names = set(prompts.names(PLUGIN_ROOT))
     if root is not None:
-        names = sorted(set(names) | {p.stem for p in (root / layout.project_definitions(root) / "prompts").glob("*.md")})
+        names |= {p.stem for p in prompts.project_folder(root).glob("*.md")}
+    names = sorted(names)
     if not args.name:
-        print("\n".join(names))
+        for name in names:
+            print(name + (f"  ({prompts.state(root, PLUGIN_ROOT, name)})" if root is not None else ""))
         return
-    own = root / layout.project_definitions(root) / "prompts" / f"{args.name}.md" if root is not None else None
-    path = own if own is not None and own.is_file() else PROMPTS / f"{args.name}.md"
+    if args.update:
+        if root is None:
+            raise Refused("--update needs a project")
+        try:
+            path = prompts.update(root, PLUGIN_ROOT, args.name, force=args.force)
+        except ValueError as problem:
+            raise Refused(str(problem))
+        print(f"Took the plugin's {args.name} prompt: {path.relative_to(root)}. Commit it.")
+        return
+    own = prompts.project_folder(root) / f"{args.name}.md" if root is not None else None
+    path = own if own is not None and own.is_file() and not args.plugin else prompts.plugin_folder(PLUGIN_ROOT) / f"{args.name}.md"
     if not path.is_file():
         raise Refused(f"No prompt called {args.name!r}. Prompts: {', '.join(names)}")
-    text = path.read_text(encoding="utf-8")
     if args.where:
         print(path)
         return
+    text = path.read_text(encoding="utf-8")
     fill = {}
     if root is not None:
         fill["repository"] = repository_url(root)
@@ -373,11 +422,15 @@ def cmd_show(args):
 
 def cmd_waiting(args):
     project = Project.find(args.root)
-    items = queries.waiting(project, person=args.person)
+    items = [dict(i, kind="step") for i in queries.waiting(project, person=args.person)]
     lines = [f"- {i['run_title']}: {i['step_name']} ({i['person']} owes {i['asked']}"
              + (f", due {i['due']}" if i["due"] else "") + (", OVERDUE" if i["overdue"] else "") + f")  [{i['run']}]"
              for i in items]
-    show(args, items, lines)
+    todos = queries.todos(project, person=args.person)
+    lines += [f"- To-do: {t['title']} ({t['person'] or 'no owner'}"
+              + (f", due {t['due']}" if t["due"] else "") + (", OVERDUE" if t["overdue"] else "") + f")  [{t['id']}]"
+              for t in todos]
+    show(args, items + todos, lines)
 
 
 def cmd_status(args):
@@ -494,9 +547,12 @@ def cmd_version(args):
     theirs = release.identify(plugin)
     print(f"Installed plugin: Imagineering {release.label(theirs)} at {plugin}")
     print({"same": "Up to date.", "newer": "An update is available: run upgrade to apply it.",
-           "older": "The installed plugin is older than this project: update the plugin first.",
+           "older": "The installed plugin is older than this project: update the plugin first. "
+                    + release.update_steps(root),
            "diverged": "The project and the plugin are on different lines of history.",
            "unknown": "Can't tell which is newer."}[release.relation(release.filled(tools, theirs), theirs)])
+    for line in release.stale_installs(root, plugin):
+        print(line)
 
 
 def cmd_upgrade(args):
@@ -650,6 +706,11 @@ def build_parser():
     p.add_argument("pairs", nargs="+", metavar="FIELD=VALUE")
     p.set_defaults(func=cmd_set)
 
+    p = sub.add_parser("remove", parents=[common],
+                       help="take a record out (refused while anything refers to it); the log keeps it")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_remove)
+
     p = sub.add_parser("link", parents=[common], help="say how a process worked on a record")
     p.add_argument("id")
     p.add_argument("--run", required=True)
@@ -662,10 +723,13 @@ def build_parser():
     p.set_defaults(func=cmd_whoami)
 
     p = sub.add_parser("prompt", parents=[common],
-                       help="print a shared prompt (the project's own copy wins); no name lists them")
+                       help="print a shared prompt (the project's copy, else the plugin's); no name lists them")
     p.add_argument("name", nargs="?")
     p.add_argument("--person", help="the name to fill in for {name}")
     p.add_argument("--where", action="store_true", help="print which file is used, not the prompt")
+    p.add_argument("--plugin", action="store_true", help="the plugin's version, not the project's copy")
+    p.add_argument("--update", action="store_true", help="replace the project's copy with the plugin's version")
+    p.add_argument("--force", action="store_true", help="with --update: even over changes made in the project")
     p.set_defaults(func=cmd_prompt)
 
     p = sub.add_parser("checkin", parents=[common], help="record what you did, what's next, what you need")
@@ -708,7 +772,7 @@ def build_parser():
     p.add_argument("--json", action="store_true", help="(the record is always printed as JSON)")
     p.set_defaults(func=cmd_show)
 
-    p = sub.add_parser("waiting", parents=[common], help="what is waiting on whom")
+    p = sub.add_parser("waiting", parents=[common], help="what is waiting on whom: parts in flows, open to-dos")
     p.add_argument("--person")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_waiting)
@@ -809,8 +873,7 @@ def refuse_older_plugin(args):
     mine = release.filled(release.project_release(root), theirs)
     if release.relation(mine, theirs) == "older":
         raise Refused(f"This project needs Imagineering {release.label(mine)}, newer than the plugin installed here, "
-                      f"{release.label(theirs)}. Update the plugin first (in Claude Code: /plugin, then update the "
-                      "vorski-imagineering marketplace and the plugin).")
+                      f"{release.label(theirs)}. Update the plugin first. {release.update_steps(root)}")
 
 
 def main(argv=None):

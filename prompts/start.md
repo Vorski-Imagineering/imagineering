@@ -2,7 +2,7 @@
 name: Start and follow-up prompts
 for: the block of prompts a member pastes into Claude Code or Codex, in a welcome email and at the end of team emails
 agreed: Victor Vorski, 7 Dec 2026
-override: a project keeps its own version in .imagineering/project/prompts/start.md, which wins over this one
+kept: each project has its own copy in .imagineering/project/prompts/start.md, made from this one when the project is set up or upgraded; edit the copy there
 fill: "python3 .imagineering/holon prompt start --person '<Full name>'" fills in {repository}, {project} and {name}
 ---
 

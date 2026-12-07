@@ -176,6 +176,16 @@ class SyncTest(unittest.TestCase):
                 "imagineering@vorski-imagineering": [{"scope": "user", "installPath": str(PLUGIN)}]}}),
                 encoding="utf-8")
             self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), PLUGIN)
+            stale = Path(home) / "stale"
+            (stale / "tools").mkdir(parents=True)
+            (stale / "tools" / "holon.py").write_text("", encoding="utf-8")
+            (Path(home) / "plugins" / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {
+                "imagineering@vorski-imagineering": [
+                    {"scope": "project", "projectPath": str(self.root), "installPath": str(stale),
+                     "lastUpdated": "2026-12-01T00:00:00.000Z"},
+                    {"scope": "user", "installPath": str(PLUGIN), "lastUpdated": "2026-12-05T00:00:00.000Z"}]}}),
+                encoding="utf-8")
+            self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), PLUGIN)
             (Path(home) / "plugins" / "installed_plugins.json").unlink()
             prefs = self.root / ".imagineering" / "settings" / "my_preferences.md"
             prefs.write_text(f"- Plugin path: {PLUGIN}\n", encoding="utf-8")
