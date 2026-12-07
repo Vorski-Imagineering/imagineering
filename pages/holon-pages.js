@@ -18,7 +18,11 @@
     var me = document.currentScript;
     here = ((me && me.getAttribute("src")) || "").replace(/holon-pages\.js(?:[?#].*)?$/, "");
   } catch (e) { here = ""; }
-  var HP = { base: here + "../../", pages: here, problems: [], store: store };
+  /* Packed into the single-file dashboard (bundle.py), a page gets its data inline and its address from
+     HOLON_BUNDLE: the page's name, its ?query and #fragment, and the project folder for links to files. */
+  var bundle = window.HOLON_BUNDLE || null;
+  var HP = { base: bundle ? bundle.base : here + "../../", pages: bundle ? "" : here, problems: [], store: store,
+             bundled: !!bundle };
   var started = false;
 
   /* ---- loading ------------------------------------------------------------------------- */
@@ -45,6 +49,7 @@
 
   HP.load = function (onReady) {
     started = true;
+    if (bundle) return ready(onReady);
     var core = [[".imagineering/data/holon.js", "holon"], [".imagineering/catalogue.js", "catalogue"],
                 [".imagineering/data/runs.js", "runs"], [".imagineering/data/people.js", "people"],
                 [".imagineering/data/actions.js", "actions"], [".imagineering/settings/me.js", "me", true],
@@ -53,21 +58,40 @@
       var types = (HP.holon().types || []).map(function (t) {
         return [".imagineering/data/artifacts/" + t + "/records.js", "artifacts/" + t];
       });
-      loadAll(types, function () {
-        if (HP.problems.length) showProblems();
-        try { autoMenu(); onReady(); } catch (error) {
-          HP.problems.push("(page) " + error.message);
-          showProblems();
-          throw error;
-        }
-      });
+      loadAll(types, function () { ready(onReady); });
     });
+  };
+
+  function ready(onReady) {
+    if (HP.problems.length) showProblems();
+    try { autoMenu(); onReady(); } catch (error) {
+      HP.problems.push("(page) " + error.message);
+      showProblems();
+      throw error;
+    }
+  }
+
+  /* Where the page is: its ?query and #fragment, from the address or, when packed, from HOLON_BUNDLE. */
+  HP.search = function () { return bundle ? bundle.search || "" : window.location.search; };
+  HP.hash = function () { return bundle ? bundle.hash || "" : window.location.hash; };
+  /* Go to another page: in the single-file dashboard the frame switches; otherwise the browser goes there. */
+  HP.go = function (href) {
+    if (bundle && window.parent && window.parent.HOLON_APP && window.parent.HOLON_APP.open(href)) return;
+    window.location.href = href;
   };
 
   function showProblems() {
     var old = document.getElementById("hp-banner");
     if (old) old.remove();
-    var banner = HP.el("div", { "class": "banner", id: "hp-banner", role: "alert" }, [
+    /* Nothing could be read and the page isn't opened from disk: it is shown outside its folder (an app
+       preview, a web host), not broken. Say how to open it rather than sending people to check the data. */
+    var outside = !bundle && location.protocol !== "file:" && !("holon" in store);
+    var banner = HP.el("div", { "class": "banner", id: "hp-banner", role: "alert" }, outside ? [
+      HP.el("strong", {}, "This page can't read the project's files from here. "),
+      "Open it in your web browser from the project folder: double-click ",
+      HP.el("code", {}, "Dashboard.html"),
+      " in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there."
+    ] : [
       HP.el("strong", {}, "Couldn't read " + HP.problems.join(", ") + ". "),
       "Some of this page may be missing. Check the project with ",
       HP.el("code", {}, "python3 .imagineering/holon check"),
@@ -409,7 +433,7 @@
   };
 
   HP.param = function (name) {
-    var m = new RegExp("[?&]" + name + "=([^&#]*)").exec(window.location.search);
+    var m = new RegExp("[?&]" + name + "=([^&#]*)").exec(HP.search());
     return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
   };
 
@@ -417,7 +441,8 @@
   function autoMenu() {
     var body = document.body;
     if (!body || !body.hasAttribute || !body.hasAttribute("data-masthead")) return;
-    var current = body.getAttribute("data-masthead") || window.location.pathname.split("/").pop() || "index.html";
+    var current = body.getAttribute("data-masthead") || (bundle ? bundle.page : window.location.pathname.split("/").pop()) ||
+      "index.html";
     HP.masthead(current);
   }
   if (typeof document.addEventListener === "function") {

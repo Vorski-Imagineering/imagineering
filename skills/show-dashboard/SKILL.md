@@ -25,7 +25,10 @@ Some viewers inside an assistant's app do not behave like a real browser, and th
 - **A file or preview pane** that shows `Dashboard.html` shows only its fallback "Open the project dashboard" link, because it does not follow the page's redirect.
 - **A built-in browser pane** may turn a local file into a one-off snapshot, so the data files next to it never load and the page shows empty headings.
 
-So do not show it in either. Open it in the person's own browser as above. If that browser has no way to open it (a remote or cloud session with no desktop), give the full path of `Dashboard.html` and ask the person to double-click it on their own computer.
+So do not show `Dashboard.html` in either. Inside an app, show `Dashboard (single file).html` instead
+(at the project root, written whenever the pages are built and after every `holon.py` command): it packs
+every page and the data into one file and works there. If it is missing, run `python3 .imagineering/holon
+build-pages` and look again. Open it in the person's own browser as above. If that browser has no way to open it (a remote or cloud session with no desktop), give the full path of `Dashboard.html` and ask the person to double-click it on their own computer.
 
 ## If it opens but looks empty
 

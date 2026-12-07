@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chapters</title>
 <link rel="stylesheet" href="theme.css">
-<script src="holon-pages.js"></script>
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
 </head>
 <body>
 <main class="page" id="main"></main>
@@ -61,7 +61,7 @@ HP.load(function () {
     }));
     select.value = run.id;
     select.addEventListener("change", function () {
-      window.location.search = "?run=" + encodeURIComponent(select.value);
+      HP.go("chapter-comparison.html?run=" + encodeURIComponent(select.value));
     });
     main.appendChild(E("p", {}, E("label", { "class": "picker" }, ["Chapter ", select])));
   }

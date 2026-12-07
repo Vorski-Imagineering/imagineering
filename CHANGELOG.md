@@ -10,6 +10,27 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: the dashboard in one file, for app previews
+
+- Building the pages now also writes `Dashboard (single file).html` at the project root: every page,
+  the theme and the project's data packed into one file that needs nothing beside it, so it opens in
+  an app's file preview or built-in browser, where `Dashboard.html` can't. Links between pages switch
+  pages inside the file, and the browser's back button works. It is rewritten after every
+  `holon.py` command, so it stays in step with the data; links to the project's files open them
+  from the project folder. It is never committed: `sync` adds it to the `.gitignore` block, and it
+  is only written once that line is there. No data or migration changes.
+- `Dashboard.html` points to it when shown inside an app.
+
+## 7 December 2026: the dashboard says how to open it when shown outside its folder
+
+- `Dashboard.html` no longer says "The pages haven't been built" when it is shown in an app's file
+  preview or built-in browser, where the files beside it can't be read. Opened from disk it still
+  says the pages aren't built when they aren't; anywhere else it says to open it in a web browser
+  from the project folder. The next `sync` or `upgrade` rewrites it in each project.
+- The standard pages say the same, instead of showing empty sections or "Couldn't read …" with a
+  pointer to `holon check`, when they can't read the project's files because of where they are shown.
+  No data or migration changes.
+
 ## 7 December 2026: a standard To-dos page; Records no longer mixes in meetings, decisions or to-dos
 
 - A new standard **To-dos** page (in the menu after Decisions): who has taken on what and by when.

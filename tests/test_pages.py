@@ -137,6 +137,32 @@ class PagesTest(unittest.TestCase):
             self.assertIn('<meta name="viewport"', text, path.name)
             self.assertIn('<meta name="generator" content="imagineering">', text, path.name)
 
+    def test_pages_say_how_to_open_them_when_shown_outside_their_folder(self):
+        # An app's file preview or built-in browser shows a page without the files beside it: the page must
+        # say to open it in a browser from the folder, not stay empty or blame the data.
+        for path in page_files() + [PLUGIN / "project" / "page-template.html"]:
+            text = path.read_text(encoding="utf-8")
+            tag = re.search(r'<script src="holon-pages\.js"[^>]*>', text).group(0)
+            self.assertIn("onerror=", tag, path.name)
+            self.assertIn("Dashboard.html", tag, path.name)
+        js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
+        self.assertIn('location.protocol !== "file:"', js)
+        self.assertIn("can't read the project's files from here", js)
+
+    def test_dashboard_tells_unbuilt_pages_from_a_preview(self):
+        text = (PLUGIN / "project" / "Dashboard.html").read_text(encoding="utf-8")
+        body = re.sub(r"<script>.*?</script>", "", text, flags=re.S)
+        # Without any script (some app previews run none, or show hidden text), what shows is the advice
+        # to open it in a browser, and no link that can't work there.
+        self.assertIn("Open this page in your web browser", body)
+        self.assertNotIn("<a ", body)
+        self.assertNotRegex(body, r"<[^>!]* hidden[ >]")
+        self.assertNotIn("http-equiv=\"refresh\"", body)
+        self.assertNotIn("haven't been built", body)
+        # From disk, the script still says when the pages aren't built.
+        self.assertIn('location.protocol !== "file:"', text)
+        self.assertIn("haven't been built", text)
+
     def test_masthead_has_a_logo_slot_the_theme_fills(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         self.assertRegex(js, r'HP\.el\("span", \{ "class": "masthead-logo", "aria-hidden": "true" \}\)')
