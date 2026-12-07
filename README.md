@@ -34,7 +34,7 @@ Releases are named as gogogo names them: version `1.0.<build>`, the build being 
   offer it when the folder is trusted. The installed plugin supplies all core and journey skills;
   `.imagineering/holon` finds its tools in Codex's plugin cache without a `Plugin path` setting.
 
-A project keeps no copy of the plugin. It holds its own data, its own journeys and pages, the release it needs (`.imagineering/release.json`) and a small `.imagineering/holon` that finds the installed plugin and runs it, for assistants, Git hooks and the data merge driver alike. The standard pages are built on each computer and ignored by Git. Everyone who works in a project installs the plugin; `.claude/settings.json` offers it in Claude Code, and `.agents/plugins/marketplace.json` plus `.codex/config.toml` do the same in Codex.
+A project keeps no copy of the plugin. It holds its own data, its own journeys and pages, the release it needs (`.imagineering/release.json`) and a small `.imagineering/holon` that finds the installed plugin and runs it, for assistants, Git hooks and the data merge driver alike. The standard pages are committed with the project, written by `sync` and `upgrade`, so a fresh clone opens its dashboard with nothing installed; the documents' formatted text and the dashboard in one file are made on each computer and ignored by Git. Everyone who works in a project installs the plugin; `.claude/settings.json` offers it in Claude Code, and `.agents/plugins/marketplace.json` plus `.codex/config.toml` do the same in Codex.
 
 ## Inside
 

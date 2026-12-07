@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: the standard pages are committed again, so a fresh clone opens its dashboard
+
+- `sync`, `init` and `upgrade` write the standard pages (`.imagineering/viewer/`) and `.imagineering/catalogue.js`
+  to be committed. A fresh clone opens `Dashboard.html` with nothing installed: no plugin needed to look.
+- On each computer afterwards, `build-pages` and the session start leave the committed pages alone, so a
+  teammate with a newer or older plugin never gets changes to commit. They refresh only what is made there:
+  the documents' formatted text, the list of the project's own pages and the dashboard in one file.
+- `built.js` no longer records the plugin's folder on whoever built the pages.
+- Pulling the upgrade into a clone that built the pages locally works: those files were ignored, and Git
+  replaces ignored files.
+- Projects not yet upgraded keep building their pages on each computer, as before.
+
 ## 7 December 2026: prompts for team updates, transcript summaries and building in public
 
 - Three new shared prompts, copied into each project like `start` and `team-emails` (edit the copy in

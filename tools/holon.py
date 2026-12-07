@@ -558,7 +558,9 @@ def cmd_registry(args):
         entries = catalogue.write_plugin_registry(args.plugin)
         where = "the plugin"
     else:
-        entries = catalogue.write_project_catalogue(find_root(args.root))
+        root = find_root(args.root)
+        copy = (root / ".imagineering" / "plugin-catalogue.js").is_file()  # an older project's own copy
+        entries = catalogue.write_project_catalogue(root, None if copy else sync.running_plugin())
         where = "this project"
     counts = {k: sum(1 for e in entries if e["kind"] == k) for k in ("process", "type")}
     print(f"Registry for {where}: {counts['process']} processes, {counts['type']} types.")
@@ -665,7 +667,11 @@ def cmd_build_pages(args):
     if not plugin:
         raise Refused("run this from the installed plugin (python3 .imagineering/holon build-pages)")
     built = sync.build_pages(root, plugin)
-    print(f"Built {len(built)} standard pages from Imagineering {release.label(release.identify(plugin))}.")
+    if sync.pages_committed(root):
+        print("The standard pages are committed with the project (an upgrade rewrites them); refreshed the "
+              "documents' text and the dashboard in one file.")
+    else:
+        print(f"Built {len(built)} standard pages from Imagineering {release.label(release.identify(plugin))}.")
 
 
 def _template(root, name):

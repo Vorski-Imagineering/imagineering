@@ -18,7 +18,7 @@ app's file preview or built-in browser, which shows the page on its own, can't o
 made on each computer when the pages are built.</p>
 </div>
 <script>
-  // The standard pages are built on each computer from the installed plugin; built.js says they are there.
+  // The standard pages are committed with the project (older projects build them on each computer); built.js says they are there.
   var mark = document.createElement("script");
   mark.src = ".imagineering/viewer/built.js";
   mark.onload = function () { location.replace(".imagineering/viewer/index.html"); };

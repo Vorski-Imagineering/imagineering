@@ -6,8 +6,12 @@ merge driver alike), the pre-commit hook that calls it, the release the project 
 (.imagineering/release.json), the Imagineering part of AGENTS.md, the Git settings files and the
 declarations that offer the plugin to whoever opens the project in Claude Code or Codex.
 
-build_pages builds the standard pages, the catalogue and the list of the project's own pages from the
-installed plugin on each computer, beside the project's own pages and theme, and keeps them out of Git.
+build_pages builds the standard pages and the catalogue from the installed plugin, beside the project's own
+pages and theme. sync (and so init and upgrade) writes them to be committed, so a fresh clone opens its
+dashboard with nothing installed; on each computer afterwards, build_pages only refreshes what is made there
+(the list of the project's own pages, the documents' formatted text and the dashboard in one file) and
+leaves the committed pages alone until the next upgrade. A project not yet upgraded to committed pages
+builds them on each computer and keeps them out of Git, as before.
 
 doctor checks the things that live in each clone's own Git settings (and so can't be committed):
 the pre-commit guard, the merge driver for data files, and who "I" am.
@@ -43,7 +47,7 @@ def gitignore_block(root):
             f"{settings}/*", f"!{settings}/README.md",
             "# Plugin declarations are committed even when a project ignores most top-level folders.",
             "!/.agents/", "!/.codex/",
-            "# Built on each computer from the installed plugin (the standard pages ignore themselves).",
+            "# Made on each computer (the standard pages are committed; their folder ignores what is made there).",
             *[f"/.imagineering/{name}" for name in BUILT],
             "# The dashboard in one file, for app previews; rewritten after every change.",
             bundle.IGNORE_LINE,
@@ -115,8 +119,10 @@ CODEX_PLUGIN = {"name": release.NAME, "source": CODEX_SOURCE,
 COPIED_FILES = ("holon.py", "guard.py", "settings.py", "VERSION", "migrations.json", "CHANGELOG.md",
                 "plugin-catalogue.js", "page-template.html", "plugin.json", "serve.py")
 COPIED_FOLDERS = ("holonlib", "templates")
-# Under .imagineering/: built on each computer by build_pages, and ignored by Git.
-BUILT = ("catalogue.js", "pages.js")
+# Under .imagineering/: made on each computer by build_pages, and ignored by Git.
+BUILT = ("pages.js",)
+# The first line of the viewer's .gitignore once the standard pages are committed.
+COMMITTED_PAGES = "# The standard pages here are committed, written by holon.py sync and upgrade. Made on each computer:"
 BUILT_MARK = "built.js"  # in the viewer: says the pages are built (Dashboard.html looks for it)
 
 
@@ -356,20 +362,44 @@ def sync(root, plugin, force=False):
     _declare_plugin(root, changed)
     if layout.exists(root):
         changed += [p.relative_to(root).as_posix() for p in prompts.seed(root, plugin)]
-    build_pages(root, plugin)
+    build_pages(root, plugin, commit=True)
     return changed
 
 
-def build_pages(root, plugin):
-    """Build the standard pages from the installed plugin into the viewer folder, beside the project's own pages
-    and theme, with the catalogue and the list of own pages. A .gitignore in the viewer folder keeps every built
-    file, itself included, out of Git. Returns the built files' names."""
+def pages_committed(root):
+    """True once the project commits its standard pages (sync writes them so since 7 December 2026)."""
+    ignore = Path(root) / layout.viewer(root) / ".gitignore"
+    return ignore.is_file() and ignore.read_text(encoding="utf-8").startswith(COMMITTED_PAGES)
+
+
+def _built_list(viewer):
+    """The standard pages the last build wrote, from built.js (empty if it doesn't say)."""
+    mark = viewer / BUILT_MARK
+    if not mark.is_file():
+        return set()
+    match = re.search(r"=\s*(\{.*\})\s*;?\s*$", mark.read_text(encoding="utf-8"), re.S)
+    try:
+        return set(json.loads(match.group(1)).get("files", [])) if match else set()
+    except ValueError:
+        return set()
+
+
+def build_pages(root, plugin, commit=False):
+    """Build the pages. With commit (sync, init, upgrade): write the standard pages and the catalogue from the
+    plugin, to be committed. Without: in a project that commits its pages, leave them alone and refresh only
+    what is made on this computer; in one not yet upgraded, build the standard pages here, ignored by Git.
+    Returns the standard pages' names that were written."""
     root, plugin = Path(root), Path(plugin)
     viewer = root / layout.viewer(root)
+    if not commit and pages_committed(root):
+        write_own_pages(root)
+        bundle.refresh(root)
+        return []
     ignore = viewer / ".gitignore"
     before = set()
-    if ignore.is_file():
+    if ignore.is_file() and not pages_committed(root):
         before = {l[1:] for l in ignore.read_text(encoding="utf-8").splitlines() if l.startswith("/")}
+    before |= _built_list(viewer)
     built = []
     for source in sorted(p for p in (plugin / "pages").rglob("*") if p.is_file()):
         name = source.relative_to(plugin / "pages").as_posix()
@@ -382,10 +412,13 @@ def build_pages(root, plugin):
             (viewer / stale).unlink()
     info = release.record(plugin)
     _write(viewer / BUILT_MARK, "window.IMAGINEERING_BUILT = " + json.dumps(
-        {"release": release.label(info), "plugin": str(plugin)}) + ";\n", [], root)
-    _write(ignore, "# Built on this computer from the installed Imagineering plugin (holon.py build-pages);\n"
-                   "# never committed. The project's own pages and theme sit beside them and are committed.\n"
-           + "".join(f"/{n}\n" for n in [".gitignore", BUILT_MARK, doctext.NAME, *built]), [], root)
+        {"release": release.label(info), "files": built}) + ";\n", [], root)
+    if commit:
+        _write(ignore, COMMITTED_PAGES + "\n" + f"/{doctext.NAME}\n", [], root)
+    else:
+        _write(ignore, "# Built on this computer from the installed Imagineering plugin (holon.py build-pages);\n"
+                       "# never committed. The project's own pages and theme sit beside them and are committed.\n"
+               + "".join(f"/{n}\n" for n in [".gitignore", BUILT_MARK, doctext.NAME, *built]), [], root)
     catalogue.write_project_catalogue(root, plugin)
     write_own_pages(root)
     bundle.refresh(root)
@@ -412,7 +445,9 @@ def _built_copies(root, plugin):
     names = {p.relative_to(Path(plugin) / "pages").as_posix() for p in (Path(plugin) / "pages").rglob("*")
              if p.is_file()}
     found = [viewer / n for n in sorted(names) if (viewer / n).is_file()]
-    return found + [root / ".imagineering" / n for n in BUILT if (root / ".imagineering" / n).is_file()]
+    found += [viewer / doctext.NAME, root / bundle.NAME]  # made on each computer, never meant to be committed
+    return [p for p in found if p.is_file()] + [root / ".imagineering" / n for n in BUILT
+                                                 if (root / ".imagineering" / n).is_file()]
 
 
 def remove_copies(root, plugin, force=False):

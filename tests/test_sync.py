@@ -68,19 +68,46 @@ class SyncTest(unittest.TestCase):
         codex = (self.root / ".codex" / "config.toml").read_text(encoding="utf-8")
         self.assertIn('[plugins."imagineering@vorski-imagineering"]\nenabled = true', codex)
 
-    def test_the_standard_pages_are_built_here_and_kept_out_of_git(self):
+    def test_the_standard_pages_are_committed_and_what_each_computer_makes_is_not(self):
         self.init()
         viewer = self.root / ".imagineering" / "viewer"
-        for name in ("index.html", "holon-pages.js", "CLASSES.md", "built.js", ".gitignore"):
+        for name in ("index.html", "holon-pages.js", "CLASSES.md", "built.js", ".gitignore", "doc-texts.js"):
             self.assertTrue((viewer / name).is_file(), name)
         for name in ("catalogue.js", "pages.js"):
             self.assertTrue((self.root / ".imagineering" / name).is_file(), name)
+        self.assertNotIn(str(PLUGIN), (viewer / "built.js").read_text(encoding="utf-8"))  # no one's own paths
         (viewer / "team.html").write_text("<html><body data-masthead></body></html>", encoding="utf-8")
         status = git(self.root, "status", "--porcelain", "--untracked-files=all").stdout
-        for built in ("index.html", "holon-pages.js", "built.js", "viewer/.gitignore", "catalogue.js", "pages.js"):
-            self.assertNotIn(built, status)
-        for kept in ("viewer/theme.css", "viewer/team.html", ".imagineering/holon", "Dashboard.html"):
+        for made_here in ("doc-texts.js", ".imagineering/pages.js", "single file"):
+            self.assertNotIn(made_here, status)
+        for kept in ("viewer/index.html", "viewer/holon-pages.js", "viewer/document.html", "viewer/built.js",
+                     "viewer/.gitignore", ".imagineering/catalogue.js", "viewer/theme.css", "viewer/team.html",
+                     ".imagineering/holon", "Dashboard.html"):
             self.assertIn(kept, status)
+
+    def test_each_computer_leaves_the_committed_pages_alone(self):
+        self.init()
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "start", "--no-verify")
+        viewer = self.root / ".imagineering" / "viewer"
+        (viewer / "index.html").write_text(
+            (viewer / "index.html").read_text(encoding="utf-8") + "<!-- the project's release -->\n", encoding="utf-8")
+        git(self.root, "commit", "-qam", "as committed by the last upgrade", "--no-verify")
+        self.assertEqual(sync.build_pages(self.root, PLUGIN), [])
+        sync.doctor(self.root, fix=True, plugin=PLUGIN)
+        self.assertIn("the project's release", (viewer / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual(git(self.root, "status", "--porcelain").stdout.strip(), "")
+
+    def test_a_fresh_clone_opens_its_dashboard_with_nothing_built(self):
+        self.init()
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "start", "--no-verify")
+        with tempfile.TemporaryDirectory() as other:
+            clone = Path(other) / "clone"
+            git(Path(other), "clone", "-q", str(self.root), str(clone))
+            for needed in ("Dashboard.html", ".imagineering/viewer/built.js", ".imagineering/viewer/index.html",
+                           ".imagineering/viewer/holon-pages.js", ".imagineering/catalogue.js"):
+                self.assertTrue((clone / needed).is_file(), needed)
 
     def test_codex_declarations_are_not_hidden_by_a_top_level_ignore(self):
         (self.root / ".gitignore").write_text("/*\n", encoding="utf-8")
@@ -93,9 +120,10 @@ class SyncTest(unittest.TestCase):
         self.init()
         viewer = self.root / ".imagineering" / "viewer"
         (viewer / "retired.html").write_text("old", encoding="utf-8")
-        with open(viewer / ".gitignore", "a", encoding="utf-8") as ignore:
-            ignore.write("/retired.html\n")
-        sync.build_pages(self.root, PLUGIN)
+        mark = viewer / "built.js"
+        mark.write_text(mark.read_text(encoding="utf-8").replace('"files": [', '"files": ["retired.html", '),
+                        encoding="utf-8")
+        sync.build_pages(self.root, PLUGIN, commit=True)
         self.assertFalse((viewer / "retired.html").exists())
         self.assertTrue((viewer / "index.html").exists())
 
@@ -103,6 +131,7 @@ class SyncTest(unittest.TestCase):
         self.init()
         viewer = self.root / ".imagineering" / "viewer"
         (viewer / "decisions.html").unlink()
+        (viewer / "built.js").unlink()
         (viewer / ".gitignore").write_text("/index.html\n", encoding="utf-8")  # as before Decisions was standard
         own = "<html><title>Our decisions</title><link href=\"theme.css\"><body data-masthead></body></html>"
         (viewer / "decisions.html").write_text(own, encoding="utf-8")
@@ -271,10 +300,11 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(git(self.root, "config", "merge.holon.driver").stdout.strip(), sync.DRIVER)
         git(self.root, "add", "-A")
         tracked = git(self.root, "ls-files").stdout.splitlines()
-        for gone in (".imagineering/holon.py", ".imagineering/viewer/index.html", ".imagineering/catalogue.js",
-                     ".imagineering/pages.js", ".agents/skills/find/SKILL.md"):
+        for gone in (".imagineering/holon.py", ".imagineering/pages.js", ".imagineering/viewer/doc-texts.js",
+                     "Dashboard (single file).html", ".agents/skills/find/SKILL.md"):
             self.assertNotIn(gone, tracked)
-        for kept in (".imagineering/holon", ".imagineering/viewer/theme.css", ".agents/skills/ours/SKILL.md"):
+        for kept in (".imagineering/holon", ".imagineering/viewer/theme.css", ".agents/skills/ours/SKILL.md",
+                     ".imagineering/viewer/index.html", ".imagineering/catalogue.js"):
             self.assertIn(kept, tracked)
         result = git(self.root, "commit", "-qm", "run from the plugin", check=False)
         self.assertEqual(result.returncode, 0, result.stderr)

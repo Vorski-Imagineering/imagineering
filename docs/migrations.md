@@ -23,8 +23,8 @@ counted in Claude Code's clone of the marketplace. A shallow clone gives no buil
 - its holon record: `plugin_version` (the release it was last upgraded to), `schema_version` and
   `migrations`, the ids that have run, in order.
 - `.imagineering/holon`, which finds the installed plugin and runs it. Since schema 3
-  (`2026-12-07-plugin-only-install`) a project keeps no copy of the plugin's tools, pages, templates,
-  skills, `migrations.json` or `CHANGELOG.md`; the standard pages are built on each computer.
+  (`2026-12-07-plugin-only-install`) a project keeps no copy of the plugin's tools, templates,
+  skills, `migrations.json` or `CHANGELOG.md`; the standard pages are written by `sync` and `upgrade` and committed with the project.
 
 ## Flagged, never automatic
 
