@@ -14,19 +14,41 @@ HOOKS = PLUGIN / "hooks"
 
 
 def run_hook(name, project_dir, extra_env=None, source="startup"):
+    """Run a hook; for session-start, stdout becomes the note for the assistant and .banner what the person sees."""
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project_dir), CLAUDE_PLUGIN_ROOT=str(PLUGIN),
                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", **(extra_env or {}))
     env.pop("HOLON_NOW", None)
     env.update(extra_env or {})
-    return subprocess.run([sys.executable, str(HOOKS / name)], cwd=project_dir, env=env, capture_output=True,
-                          text=True, timeout=30, input=json.dumps({"source": source}))
+    result = subprocess.run([sys.executable, str(HOOKS / name)], cwd=project_dir, env=env, capture_output=True,
+                            text=True, timeout=30, input=json.dumps({"source": source}))
+    result.banner = None
+    if name == "session-start" and result.stdout.strip():
+        out = json.loads(result.stdout)
+        result.banner = out.get("systemMessage")
+        result.stdout = out.get("hookSpecificOutput", {}).get("additionalContext", "")
+    return result
 
 
 class OutsideAProjectTest(unittest.TestCase):
-    def test_silent_outside_a_project(self):
+    def test_only_the_banner_outside_a_project(self):
         with tempfile.TemporaryDirectory() as folder:
             result = run_hook("session-start", folder)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
+        self.assertIn("by Vorski Imagineering", result.banner)
+        self.assertIn("███ █   █  ███   ████", result.banner)  # IMAGINEERING in block letters
+        self.assertIn("https://vorski-imagineering.github.io/imagineering/", result.banner)
+        self.assertIn('Try saying: "', result.banner)
+
+
+class BannerTest(unittest.TestCase):
+    def test_banner_on_start_resume_and_clear_but_not_after_compaction(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for source in ("startup", "resume", "clear"):
+                self.assertIn("by Vorski Imagineering", run_hook("session-start", folder, source=source).banner)
+            compact = subprocess.run([sys.executable, str(HOOKS / "session-start")], cwd=folder,
+                                     env=dict(os.environ, CLAUDE_PROJECT_DIR=folder), capture_output=True,
+                                     text=True, timeout=30, input=json.dumps({"source": "compact"}))
+        self.assertEqual((compact.returncode, compact.stdout), (0, ""))
 
 
 class OneFolderTooHighTest(unittest.TestCase):
