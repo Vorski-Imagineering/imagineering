@@ -143,7 +143,7 @@ def _counted_on(repo, sha, previous, limit=100):
 
 def record(plugin, previous=None):
     """What sync writes into .imagineering/release.json. `previous` is the project's release before this one
-    (project_release), which names the build when this copy cannot count it (_counted_on)."""
+    (previous_release), which names the build when this copy cannot count it (_counted_on)."""
     info = identify(plugin)
     if info["build"] is None:
         build = _counted_on(info.get("repo"), info["sha"], previous)
@@ -167,6 +167,24 @@ def project_release(root):
         sha = ""
     return {"version": None, "build": None, "date": None,
             "sha": sha if re.fullmatch(r"[0-9a-f]{7,40}", sha) else None}
+
+
+def previous_release(root, limit=50):
+    """The release to count a new one on from (record's `previous`): project_release, or, when its build is
+    unknown (an upgrade from a shallow copy wrote null), the newest earlier .imagineering/release.json in the
+    project's Git history that names a build. So a null release.json heals on the next upgrade."""
+    current = project_release(root)
+    if isinstance(current.get("build"), int):
+        return current
+    path = ".imagineering/" + RELEASE_FILE
+    for commit in (_git(root, "log", "--format=%H", f"-{limit}", "--", path) or "").splitlines():
+        try:
+            value = json.loads(_git(root, "show", f"{commit}:./{path}") or "")
+        except ValueError:
+            continue
+        if isinstance(value, dict) and isinstance(value.get("build"), int) and value.get("sha"):
+            return {key: value.get(key) for key in ("version", "build", "sha", "date")}
+    return current
 
 
 def relation(project, plugin):
