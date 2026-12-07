@@ -13,7 +13,7 @@ from holonlib import check
 
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
-            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html"}
+            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -54,8 +54,8 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"\]', js)
-        self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "History",
-                                  "About"])
+        self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "To-dos",
+                                  "History", "About"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
@@ -183,6 +183,16 @@ class PagesTest(unittest.TestCase):
         self.assertEqual(where("../.imagineering/viewer/holon-pages.js"),
                          ["../.imagineering/viewer/../../", "../.imagineering/viewer/",
                           "../.imagineering/viewer/run.html?id=demo%3Arun%2Fa"])
+
+    def test_todos_have_their_own_page_and_are_not_mixed_into_records(self):
+        js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
+        self.assertIn('"to-do": "todos.html"', js)
+        records = (PAGES / "records.html").read_text(encoding="utf-8")
+        self.assertIn("!HP.PAGE_OF_TYPE[d.type]", records)
+        self.assertIn('"todos.html"]', (PAGES / "index.html").read_text(encoding="utf-8"))
+        todos = (PAGES / "todos.html").read_text(encoding="utf-8")
+        for part in ('HP.artifacts("to-do")', 'HP.masthead("todos.html")', 'id="owner"', "Overdue"):
+            self.assertIn(part, todos)
 
     def test_menu_draws_itself_on_pages_that_ask(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")

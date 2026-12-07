@@ -203,9 +203,9 @@ class ReviewFixesTest(DirectoryCase, unittest.TestCase):
         text = directory.markdown([record], [])
         self.assertIn("[Plan \\[draft\\]](<../Documents/my plan (v2).md>)", text)
 
-    def test_footer_points_other_records_to_records(self):
+    def test_footer_points_to_the_pages_of_other_records(self):
         self.add_document()
-        self.assertIn("[Records](../.imagineering/viewer/records.html)", self.text())
+        self.assertIn("[To-dos](../.imagineering/viewer/todos.html)", self.text())
 
     def test_doctor_without_fix_reports_a_stale_directory(self):
         from holonlib import sync

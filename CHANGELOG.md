@@ -10,6 +10,19 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: a standard To-dos page; Records no longer mixes in meetings, decisions or to-dos
+
+- A new standard **To-dos** page (in the menu after Decisions): who has taken on what and by when.
+  Open to-dos first, the soonest due on top, overdue ones marked; done ones below. It can be filtered
+  by status and owner and searched, and each to-do links to where it came from. Home's "open to-dos"
+  count now leads there, and a to-do's links go to its place on the page.
+- **Records** now holds only what has no page of its own (agendas, summaries, answers). Meeting notes,
+  decisions and to-dos are on Conversations, Decisions and To-dos, and no longer repeated there.
+  About lists every page in the menu.
+- The menu in every project is now: Home, Flows, (Chapters), Documents, Conversations, Decisions,
+  To-dos, More (History, About, the project's own pages). Built by `build-pages` like the other pages.
+  No data or migration changes.
+
 ## 7 December 2026: removing a record, transcripts to log-meeting, and plugin updates that stick
 
 - **`holon.py remove <id> --why "..."`** takes a record out (one added by mistake, or a decision that

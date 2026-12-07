@@ -102,8 +102,10 @@ def markdown(records, people):
         lines.append("| " + " | ".join([document, _cell(record.get("purpose") or "?"), _cell(who_reads),
                                          _cell(owner), _cell(record.get("state") or "")]) + " |")
     lines += ["", "The project's pages show the same documents with the processes that worked on them "
-                  "(.imagineering/viewer/documents.html); the other records (to-dos, decisions, notes) are on "
-                  "[Records](../.imagineering/viewer/records.html).", ""]
+                  "(.imagineering/viewer/documents.html). Meeting notes, decisions and to-dos have pages of their own: "
+                  "[Conversations](../.imagineering/viewer/conversations.html), "
+                  "[Decisions](../.imagineering/viewer/decisions.html) and "
+                  "[To-dos](../.imagineering/viewer/todos.html).", ""]
     return "\n".join(lines)
 
 
