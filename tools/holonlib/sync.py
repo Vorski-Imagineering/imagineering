@@ -41,6 +41,8 @@ def gitignore_block(root):
     return [GITIGNORE_START,
             "# Personal settings stay on each person's computer.",
             f"{settings}/*", f"!{settings}/README.md",
+            "# Plugin declarations are committed even when a project ignores most top-level folders.",
+            "!/.agents/", "!/.codex/",
             "# Built on each computer from the installed plugin (the standard pages ignore themselves).",
             *[f"/.imagineering/{name}" for name in BUILT],
             "# Files the computer makes by itself (Python, macOS, Windows).",

@@ -17,6 +17,9 @@ import tempfile
 # Never read the real Claude Code installs on the computer running the tests (release.installed).
 _CLAUDE_HOME = tempfile.TemporaryDirectory(prefix="imagineering-test-claude-")
 os.environ["CLAUDE_CONFIG_DIR"] = _CLAUDE_HOME.name
+# Nor the real Codex plugin cache: tests that need an install make one in their own temporary home.
+_CODEX_HOME = tempfile.TemporaryDirectory(prefix="imagineering-test-codex-")
+os.environ["CODEX_HOME"] = _CODEX_HOME.name
 
 
 def cli(root, *args, who="victor"):

@@ -82,6 +82,13 @@ class SyncTest(unittest.TestCase):
         for kept in ("viewer/theme.css", "viewer/team.html", ".imagineering/holon", "Dashboard.html"):
             self.assertIn(kept, status)
 
+    def test_codex_declarations_are_not_hidden_by_a_top_level_ignore(self):
+        (self.root / ".gitignore").write_text("/*\n", encoding="utf-8")
+        self.init()
+        for declared in (".agents/plugins/marketplace.json", ".codex/config.toml"):
+            result = git(self.root, "check-ignore", "-q", declared, check=False)
+            self.assertNotEqual(result.returncode, 0, declared)
+
     def test_a_page_the_plugin_stops_shipping_is_removed_on_the_next_build(self):
         self.init()
         viewer = self.root / ".imagineering" / "viewer"
