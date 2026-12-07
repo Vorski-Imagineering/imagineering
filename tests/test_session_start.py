@@ -35,9 +35,10 @@ class OutsideAProjectTest(unittest.TestCase):
             result = run_hook("session-start", folder)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
         self.assertIn("by Vorski Imagineering", result.banner)
-        self.assertIn("███ █   █  ███   ████", result.banner)  # IMAGINEERING in block letters
+        self.assertIn("(_) _ __   __ _", result.banner)  # "imagineering" in ASCII letters
         self.assertIn("https://vorski-imagineering.github.io/imagineering/", result.banner)
         self.assertIn('Try saying: "', result.banner)
+        self.assertTrue(result.banner.startswith(f"\n{Path(folder).name} with\n"))
 
 
 class BannerTest(unittest.TestCase):

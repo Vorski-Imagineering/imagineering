@@ -8,19 +8,18 @@ import io
 import json
 import os
 import random
+import subprocess
 import sys
 from pathlib import Path
 
 
 BANNER = "\n".join([
     "",  # the app may put a label before the message: start the letters on their own line
-    "███ █   █  ███   ████ ███ █   █ █████ █████ ████  ███ █   █  ████",
-    " █  ██ ██ █   █ █      █  ██  █ █     █     █   █  █  ██  █ █",
-    " █  █ █ █ █████ █  ██  █  █ █ █ ████  ████  ████   █  █ █ █ █  ██",
-    " █  █   █ █   █ █   █  █  █  ██ █     █     █  █   █  █  ██ █   █",
-    "███ █   █ █   █  ████ ███ █   █ █████ █████ █   █ ███ █   █  ████",
-    "",
-    "                                           by Vorski Imagineering",
+    r"(_) _ __   __ _  __ _ (_) _ _   ___  ___  _ _ (_) _ _   __ _",
+    r"| || '  \ / _` |/ _` || || ' \ / -_)/ -_)| '_|| || ' \ / _` |",
+    r"|_||_|_|_\\__,_|\__, ||_||_||_|\___|\___||_|  |_||_||_|\__, |",
+    r"                |___/                                  |___/",
+    "                                       by Vorski Imagineering",
     "",
     "What it is and how it works: https://vorski-imagineering.github.io/imagineering/",
 ])
@@ -43,8 +42,19 @@ TIPS = [
 ]
 
 
+def repo_name():
+    """The name of the repository the session is in (the folder Git calls its top), else the folder's name."""
+    folder = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=folder, capture_output=True,
+                             text=True, timeout=5).stdout.strip()
+    except Exception:  # noqa: BLE001 - no Git: fall back to the folder
+        top = ""
+    return Path(top).name if top else folder.name
+
+
 def banner():
-    return f"{BANNER}\nTry saying: \"{random.choice(TIPS)}\""
+    return f"\n{repo_name()} with{BANNER}\nTry saying: \"{random.choice(TIPS)}\""
 
 
 OFFER = ("This project already has its dashboard, built from its data. In your first reply, offer to show it "
