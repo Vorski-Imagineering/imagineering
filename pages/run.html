@@ -263,8 +263,8 @@ HP.load(function () {
     main.appendChild(E("footer", { "class": "footer" },
       "To give your part or move this flow on, open this repository in your Claude Code or Codex session and ask: where does " + run.title + " stand?"));
 
-    if (window.location.hash) {
-      var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (HP.hash()) {
+      var target = document.getElementById(decodeURIComponent(HP.hash().slice(1)));
       if (target) target.scrollIntoView();
     }
   }

@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: the dashboard in one file, for app previews
+
+- Building the pages now also writes `Dashboard (single file).html` at the project root: every page,
+  the theme and the project's data packed into one file that needs nothing beside it, so it opens in
+  an app's file preview or built-in browser, where `Dashboard.html` can't. Links between pages switch
+  pages inside the file, and the browser's back button works. It is rewritten after every
+  `holon.py` command, so it stays in step with the data; links to the project's files open them
+  from the project folder. It is never committed: `sync` adds it to the `.gitignore` block, and it
+  is only written once that line is there. No data or migration changes.
+- `Dashboard.html` points to it when shown inside an app.
+
 ## 7 December 2026: the dashboard says how to open it when shown outside its folder
 
 - `Dashboard.html` no longer says "The pages haven't been built" when it is shown in an app's file

@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import catalogue, check, decisions, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
+from holonlib import bundle, catalogue, check, decisions, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -691,12 +691,24 @@ def refuse_older_plugin(args):
                       "vorski-imagineering marketplace and the plugin).")
 
 
+def refresh_single_file(args):
+    """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
+    if getattr(args, "func", None) in (cmd_merge_driver,):
+        return
+    try:
+        root = find_root(getattr(args, "root", None) or ".")
+    except Exception:  # noqa: BLE001 - not in a project, or not one yet
+        return
+    bundle.refresh(root)
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     log.set_via(getattr(args, "via", None))
     try:
         refuse_older_plugin(args)
         args.func(args)
+        refresh_single_file(args)
     except Usage as problem:
         print(f"holon.py: {problem}", file=sys.stderr)
         return 2

@@ -52,8 +52,8 @@ HP.load(function () {
       run ? E("p", { "class": "muted" }, ["From ", HP.link(run.run)]) : null
     ]));
   });
-  if (window.location.hash) {
-    var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+  if (HP.hash()) {
+    var target = document.getElementById(decodeURIComponent(HP.hash().slice(1)));
     if (target && target.scrollIntoView) target.scrollIntoView();
   }
 });

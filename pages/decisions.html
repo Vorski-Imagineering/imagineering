@@ -112,8 +112,8 @@ HP.load(function () {
   select.addEventListener("change", draw);
   find.addEventListener("input", draw);
   draw();
-  if (window.location.hash) {
-    var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+  if (HP.hash()) {
+    var target = document.getElementById(decodeURIComponent(HP.hash().slice(1)));
     if (target && target.scrollIntoView) target.scrollIntoView();
   }
 });

@@ -61,7 +61,7 @@ HP.load(function () {
     }));
     select.value = run.id;
     select.addEventListener("change", function () {
-      window.location.search = "?run=" + encodeURIComponent(select.value);
+      HP.go("chapter-comparison.html?run=" + encodeURIComponent(select.value));
     });
     main.appendChild(E("p", {}, E("label", { "class": "picker" }, ["Chapter ", select])));
   }
