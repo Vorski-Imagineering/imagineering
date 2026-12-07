@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import catalogue, check, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
+from holonlib import catalogue, check, decisions, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -97,8 +97,9 @@ def cmd_add(args):
     if run is not None and not args.step:
         raise Usage("--run needs --step too")
     today = model.today()
+    default_state = "proposed" if args.type == decisions.TYPE else "drafted"
     record = {"id": project.new_id(args.type, args.title, args.slug), "type": args.type, "title": args.title,
-              "state": args.state or "drafted", "band": args.band or "active", "files": [], "runs": [],
+              "state": args.state or default_state, "band": args.band or "active", "files": [], "runs": [],
               "evidence": None, "approved": None, "created": today, "updated": today}
     if record["band"] not in model.BANDS:
         raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
@@ -107,13 +108,26 @@ def cmd_add(args):
         if key in extra:
             raise Refused(f"{key} is set by holon.py and can't be given")
     record.update(extra)
+    decisions.settle_band(record, given=args.band is not None or "band" in extra)
+    refused = decisions.problems(project, record)
+    if refused:
+        raise Refused("; ".join(refused))
     if run is not None:
         record["runs"].append({"run": run["id"], "step": args.step, "role": args.run_role})
         run.setdefault("artifacts", []).append(record["id"])
     project.add_artifact(record)
+    superseded = decisions.supersede(project, record)
     project.save()
     project.log(who, "added " + args.type, [record["id"]] + ([run["id"]] if run else []), why)
+    log_superseded(project, who, record, superseded)
     print(record["id"])
+
+
+def log_superseded(project, who, record, superseded):
+    for old_id, change in superseded.items():
+        project.log(who, "changed " + ", ".join(change), [old_id, record["id"]], f"replaced by {record['id']}",
+                    change=change)
+        print(f"Marked {old_id} superseded (replaced by {record['id']}).")
 
 
 def cmd_set(args):
@@ -129,15 +143,25 @@ def cmd_set(args):
         raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
     if "evidence" in fields and fields["evidence"] not in model.EVIDENCE + (None,):
         raise Refused(f"evidence must be one of: {', '.join(model.EVIDENCE)}")
+    if "state" in fields and "band" not in fields:
+        if record.get("type") == decisions.TYPE and fields["state"] in model.DECISION_STATES:
+            fields["band"] = model.DECISION_STATES[fields["state"]]
     change = {k: [record.get(k), v] for k, v in fields.items() if record.get(k) != v}
     if not change:
         print("Nothing to change.")
         return
+    wanted = dict(record, **fields)
+    before = set(decisions.problems(project, record))
+    refused = [p for p in decisions.problems(project, wanted) if p not in before]  # older data stays editable
+    if refused:
+        raise Refused("; ".join(refused))
     record.update(fields)
     if "updated" in record:
         record["updated"] = model.today()
+    superseded = decisions.supersede(project, record)
     project.save()
     project.log(who, "changed " + ", ".join(change), [args.id], why, change=change)
+    log_superseded(project, who, record, superseded)
     print(f"Changed {args.id}: " + ", ".join(change))
 
 

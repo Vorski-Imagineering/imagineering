@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Decisions</h1>
+  <p class="lede">The project's decision log, newest first: what was decided, when, who agreed, whether it still stands, and where it came from.</p>
+  <p>
+    <label class="picker">Show <select id="status">
+      <option value="">every decision</option>
+      <option value="agreed">agreed</option>
+      <option value="proposed">proposed, not yet agreed</option>
+      <option value="superseded">superseded</option>
+    </select></label>
+    &nbsp;
+    <label class="picker">Find <input class="search" id="find" type="search" placeholder="words in the decision"></label>
+    &nbsp;
+    <span class="muted" id="shown"></span>
+  </p>
+  <div id="decisions"></div>
+  <footer class="footer">Drawn from the project's decisions. A changed decision is a new one that says what it replaces; the old one stays here, marked superseded. To add one, ask the assistant in your session: log the meeting, or record a decision.</footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("decisions.html");
+  var all = HP.artifacts("decision");
+  var STATUS = { agreed: "Agreed", proposed: "Proposed", superseded: "Superseded" };
+
+  function day(d) { return String(d.decided_on || d.created || "").slice(0, 10); }
+  function newest(a, b) {
+    return day(b).localeCompare(day(a)) || String(b.created || "").localeCompare(String(a.created || "")) ||
+      (a.title || a.id).localeCompare(b.title || b.id);
+  }
+  function replaces(d) {
+    var r = d.replaces;
+    return r === null || r === undefined || r === "" ? [] : [].concat(r);
+  }
+  /* What replaced each decision, from the newer decisions' replaces. */
+  var replacedBy = {};
+  all.forEach(function (d) {
+    replaces(d).forEach(function (id) { (replacedBy[id] = replacedBy[id] || []).push(d.id); });
+  });
+  function status(d) {
+    if (STATUS[d.state]) return d.state;
+    return (replacedBy[d.id] || []).some(function (id) { return (HP.get(id) || {}).state === "agreed"; }) ?
+      "superseded" : d.state;
+  }
+  function links(ids) {
+    var out = [];
+    ids.forEach(function (id, i) { if (i) out.push(", "); out.push(HP.link(id)); });
+    return out;
+  }
+  /* Where it came from: a record (meeting notes, a document), a file or a web address; else the flow that made it. */
+  function source(d) {
+    var src = d.source;
+    if (src && HP.get(src)) return ["From ", HP.link(src)];
+    if (src) {
+      var href = HP.fileHref(src);
+      return ["From ", href ? E("a", { "class": "source", href: href }, String(src)) : String(src)];
+    }
+    var flows = (d.runs || []).map(function (r) { return r.run; }).filter(function (id) { return HP.get(id); });
+    return flows.length ? ["From "].concat(links(flows)) : null;
+  }
+
+  var select = document.getElementById("status"), find = document.getElementById("find");
+  function draw() {
+    var box = document.getElementById("decisions");
+    box.textContent = "";
+    if (!all.length) {
+      document.getElementById("shown").textContent = "";
+      box.appendChild(E("p", { "class": "empty" },
+        "No decisions are recorded yet. Ask the assistant in your session to log a meeting, or to record a decision."));
+      return;
+    }
+    var words = find.value.trim().toLowerCase();
+    var shown = all.filter(function (d) {
+      return (!select.value || status(d) === select.value) &&
+        (!words || ((d.title || "") + " " + (d.body || "")).toLowerCase().indexOf(words) >= 0);
+    }).sort(newest);
+    document.getElementById("shown").textContent = shown.length === all.length ? all.length + " decisions" :
+      shown.length + " of " + all.length + " decisions";
+    if (!shown.length) { box.appendChild(E("p", { "class": "empty" }, "Nothing matches.")); return; }
+    shown.forEach(function (d) {
+      var st = status(d);
+      var meta = [E("span", { "class": "tag" }, STATUS[st] || st || "No status"), " ", HP.band(d.band)];
+      if (d.decided_on) meta.push(" · decided " + HP.date(d.decided_on));
+      else if (d.created) meta.push(" · recorded " + HP.date(d.created));
+      var by = [].concat(d.by || []);
+      meta.push(" · ", by.length ? (st === "proposed" ? "proposed by " : "agreed by ") + HP.names(by) :
+        HP.gap(null, "Who agreed?"));
+      var from = source(d);
+      box.appendChild(E("article", { "class": "card", id: d.id }, [
+        E("div", { "class": "item-title", role: "heading", "aria-level": "2" },
+          st === "superseded" ? E("s", {}, d.title || d.id) : (d.title || d.id)),
+        E("div", { "class": "item-meta" }, meta),
+        d.body ? E("div", { "class": "prose", html: HP.md(d.body) }) : null,
+        replaces(d).length ? E("p", { "class": "muted" }, ["Replaces "].concat(links(replaces(d)))) : null,
+        (replacedBy[d.id] || []).length ? E("p", { "class": "muted" },
+          ["Replaced by "].concat(links(replacedBy[d.id]))) : null,
+        from ? E("p", { "class": "muted" }, from) : null
+      ]));
+    });
+  }
+  select.addEventListener("change", draw);
+  find.addEventListener("input", draw);
+  draw();
+  if (window.location.hash) {
+    var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (target && target.scrollIntoView) target.scrollIntoView();
+  }
+});
+</script>
+</body>
+</html>

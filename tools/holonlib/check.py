@@ -6,7 +6,7 @@ import copy
 from collections import Counter, namedtuple
 from pathlib import Path
 
-from . import datafile, layout, model
+from . import datafile, decisions, layout, model
 from .project import tidy_run
 
 Problem = namedtuple("Problem", "file line id message")
@@ -146,6 +146,39 @@ def check(root):
             if step.get("band") == "waiting" and not owed:
                 problems.append(Problem(rel, None, rid, f"{what} is waiting, but on no one: say on whom, or move it on"))
 
+    by_id = {r.get("id"): r for _, r in artifacts}
+
+    def check_decision(rel, record):
+        out, aid, state = [], record.get("id"), record.get("state")
+        if state not in model.DECISION_STATES:
+            out.append(Problem(rel, None, aid, f"a decision's state {state!r} should be one of "
+                                               + ", ".join(model.DECISION_STATES)
+                                               + " (holon.py set <id> state=agreed)"))
+        elif (record.get("band") == "finished") != (state != "proposed"):
+            wanted = "finished" if state != "proposed" else "active or waiting"
+            out.append(Problem(rel, None, aid, f"a decision that is {state} should be {wanted}, "
+                                               f"not {record.get('band')!r}"))
+        by = record.get("by")
+        for person in ([by] if isinstance(by, str) else by if isinstance(by, list) else []):
+            need(rel, aid, person, "person (by)")
+        for ref in decisions.replaced_ids(record):
+            replaced = by_id.get(ref)
+            if ref == aid:
+                out.append(Problem(rel, None, aid, "a decision can't replace itself"))
+            elif replaced is None:
+                out.append(Problem(rel, None, aid, f"replaces {ref!r}, which doesn't exist"))
+            elif replaced.get("type") != decisions.TYPE:
+                out.append(Problem(rel, None, aid, f"replaces {ref}, which is not a decision"))
+            elif state == "agreed" and replaced.get("state") != "superseded":
+                out.append(Problem(rel, None, aid, f"replaces {ref}, but that one is still {replaced.get('state')!r}: "
+                                                   f"holon.py set {ref} state=superseded"))
+        source = record.get("source")
+        if isinstance(source, str) and model.ID_RE.match(source):
+            need(rel, aid, source, "source")
+        elif source is not None and not (isinstance(source, str) and source.strip()):
+            out.append(Problem(rel, None, aid, "source should be a record id, a file in the repository or a web address"))
+        return out
+
     for rel, record in artifacts:
         aid = record.get("id")
         check_id(rel, record)
@@ -160,6 +193,14 @@ def check(root):
         if record.get("evidence") not in model.EVIDENCE + (None,):
             problems.append(Problem(rel, None, aid, f"evidence {record.get('evidence')!r} should be one of "
                                                     + ", ".join(model.EVIDENCE)))
+        for field in model.DATE_FIELDS:
+            value = record.get(field)
+            if value is not None and not (isinstance(value, str) and model.DATE_RE.match(value)):
+                problems.append(Problem(rel, None, aid, f"{field} should be a date like 2026-11-29, not {value!r}"))
+        if record.get("type") == decisions.TYPE:
+            problems += check_decision(rel, record)
+        elif record.get("replaces") is not None:
+            problems.append(Problem(rel, None, aid, "only a decision can replace another decision"))
 
     for where in (Path(".imagineering") / "catalogue.js",):
         try:

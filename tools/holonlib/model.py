@@ -13,6 +13,11 @@ WHO_KINDS = ("person", "role", "everyone", "any")
 VIA = ("person", "assistant", "script")
 #: How a process worked on a record. made/used are the first words, kept for older links.
 LINK_ROLES = ("starts", "drafts", "reviews", "revises", "uses", "made", "used")
+#: Where a decision stands (its state), and the band each state goes with.
+DECISION_STATES = {"agreed": "finished", "proposed": "active", "superseded": "finished"}
+#: Fields that hold a calendar date (YYYY-MM-DD) when they are set.
+DATE_FIELDS = ("decided_on", "held_on")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 PART = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 ID_RE = re.compile(rf"^({PART}):({PART})/({PART})$")

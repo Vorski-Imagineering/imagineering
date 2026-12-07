@@ -10,6 +10,33 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: a decision log, and meetings dated by the day they were held
+
+- A new standard **Decisions** page (in the menu after Conversations) is the project's decision log,
+  newest `decided_on` first: each decision with its date, who agreed, its status, what it replaces and
+  what replaced it, and the meeting notes, document, file or flow it came from. It can be filtered by
+  status and searched. Built by `build-pages` like the other standard pages; opens by double-click.
+- A decision's `state` is its status: `agreed`, `proposed` (put forward, awaiting a board or someone's
+  say-so) or `superseded`. `holon.py add` starts a decision as `proposed` unless `--state` says
+  otherwise, and `add`/`set` fill in the band that goes with the state (finished, active, finished).
+- New optional decision fields: `replaces` (the id, or ids, of the decision it changes) and `source`
+  (the meeting notes or document id, a file or a web address it came from, for decisions no flow made).
+  When a decision that replaces another is agreed, `holon.py` marks the old one superseded and logs it.
+- New optional meeting-notes field `held_on`, the day the meeting was held. Conversations orders and
+  dates meetings by it (falling back to the day the notes were logged), and lists the decisions whose
+  `source` is the notes. Records no flow made link to their place on Conversations or Decisions.
+- `holon.py check` now reports a decision whose state isn't one of the three, a band that doesn't go
+  with it, a `replaces` or `source` id that doesn't exist, an agreed replacement whose old decision isn't
+  superseded, a `by` that isn't a person, and a `decided_on` or `held_on` that isn't a date. `add` and
+  `set` refuse the same, but a decision kept under an older state can still be edited.
+- `log-meeting` sets `held_on`, records each decision as agreed or proposed with its `source` and any
+  `replaces`, works for a past meeting with no flow (no `--run`, `--step` or `give`), and says how to log
+  a folder of Fathom exports, one meeting notes record per call.
+- `build-pages` never overwrites a page the project made under a standard page's name (such as its own
+  `decisions.html`); the doctor names it so it can be renamed.
+- No migration: the new fields are optional. A decision recorded with another state (the old default was
+  `drafted`) now shows in `check`; `holon.py set <id> state=agreed` (or `proposed`) settles it.
+
 ## 7 December 2026: projects run from the installed plugin, with no copy of it
 
 - Migration `2026-12-07-plugin-only-install` (schema 2 to 3), run by `upgrade` with the person's

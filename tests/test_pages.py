@@ -13,7 +13,7 @@ from holonlib import check
 
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
-            "chapter-comparison.html", "records.html", "conversations.html"}
+            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -54,7 +54,8 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"\]', js)
-        self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "History", "About"])
+        self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "History",
+                                  "About"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
@@ -240,6 +241,28 @@ class PagesTest(unittest.TestCase):
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
         self.assertEqual(json.loads(out), [None, None, None, "https://example.org/a", "run.html#x",
                                            "../../synthesis/phases.md", None, "https://example.org/b", "../../docs/x.pdf"])
+
+    def test_decisions_page_is_a_log_newest_first(self):
+        text = (PAGES / "decisions.html").read_text(encoding="utf-8")
+        self.assertIn('HP.artifacts("decision")', text)
+        self.assertIn("d.decided_on || d.created", text)  # newest decided_on first, else when recorded
+        for field in ("d.replaces", "replacedBy[d.id]", "d.source", "d.by", '"superseded"', '"proposed"'):
+            self.assertIn(field, text)
+
+    def test_conversations_sort_by_the_day_the_meeting_was_held(self):
+        text = (PAGES / "conversations.html").read_text(encoding="utf-8")
+        self.assertIn("HP.heldOn(b).localeCompare(HP.heldOn(a))", text)
+        self.assertIn('" · held "', text)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_meeting_date_and_links_to_records_no_flow_made(self):
+        out = self.run_hp(
+            "(function(){ctx.window.HOLON.data('artifacts/decision',[{id:'demo:decision/a',type:'decision',runs:[]}]);"
+            "ctx.window.HOLON.data('artifacts/meeting-notes',[{id:'demo:meeting-notes/n',type:'meeting-notes'}]);"
+            "return [HP.heldOn({held_on:'2026-11-29',created:'2026-12-07'}),HP.heldOn({created:'2026-12-07T10:00'}),"
+            "HP.href('demo:decision/a'),HP.href('demo:meeting-notes/n')]})()")
+        self.assertEqual(out, ["2026-11-29", "2026-12-07", "decisions.html#demo%3Adecision%2Fa",
+                               "conversations.html#demo%3Ameeting-notes%2Fn"])
 
     def test_sample_project_passes_check(self):
         from tests import make_sample

@@ -99,6 +99,20 @@ def build(out):
           "--set", "outline=what-are-we-doing", "--set", 'by=["ana","chiara"]', "--set",
           'body="We open weekday lunches before weekend events, because the kitchen sits idle on weekdays."',
           "--why", "agreed on a call", who="chiara")
+    holon(out, "2026-11-20T09:00:00+00:00", "add", "artifact", "--type", "meeting-notes", "--title",
+          "Partners' call notes", "--set", "held_on=2026-11-18", "--set", 'attended=["ana","ben","chiara"]',
+          "--set", 'body="Talked through the weekday lunches and who staffs them."', "--why", "logged a past call")
+    holon(out, "2026-11-20T09:05:00+00:00", "add", "artifact", "--type", "decision", "--title",
+          "Weekday lunches start in March", "--state", "agreed", "--set", "decided_on=2026-11-18",
+          "--set", 'by=["ana","ben","chiara"]', "--set", "source=demo:meeting-notes/partners-call-notes",
+          "--set", "replaces=demo:decision/weekday-lunches-come-first",
+          "--set", 'body="Weekday lunches open in March, once the licence is through; weekends stay as they are."',
+          "--why", "decided on the partners' call")
+    holon(out, "2026-11-20T09:10:00+00:00", "add", "artifact", "--type", "decision", "--title",
+          "Hire a part-time cook", "--state", "proposed", "--set", "decided_on=2026-11-18",
+          "--set", 'by=["ana"]', "--set", "source=demo:meeting-notes/partners-call-notes",
+          "--set", 'body="Proposed to the board: a part-time cook for weekday lunches."',
+          "--why", "put to the board")
     holon(out, "2026-11-07T09:05:00+00:00", "add", "artifact", "--type", "to-do", "--title",
           "Ask the council about a food licence", "--run", RUN, "--step", "goals", "--set", "owner=chiara",
           "--set", 'due="2026-11-28"', "--why", "agreed on a call", who="chiara")
