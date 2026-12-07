@@ -1,6 +1,6 @@
 {
   "name": "imagineering",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Turns a Git repository into the working home of a project that a team from several organisations builds together: processes, runs, artifacts and people, as plain data with pages that open by double-click.",
   "author": {
     "name": "Vorski Imagineering"
