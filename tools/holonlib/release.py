@@ -120,9 +120,35 @@ def label(info):
     return f"{info['version'] or info['build']} ({info['build']} · {sha7})"
 
 
-def record(plugin):
-    """What sync writes into .imagineering/release.json."""
+def _counted_on(repo, sha, previous, limit=100):
+    """The build of `sha` counted on from the project's previous release, when `sha` descends from it along
+    the commits this copy holds: Claude Code's marketplace clone is shallow (one commit), but a commit's own
+    record still names its parent, so a release taken right after the project's last one is still named.
+    None when the chain leaves what this copy holds before reaching it."""
+    if not (repo and sha and previous and isinstance(previous.get("build"), int) and previous.get("sha")):
+        return None
+    here, steps = sha, 0
+    while steps < limit and _has(repo, here):
+        if here.startswith(previous["sha"]) or previous["sha"].startswith(here):
+            return previous["build"] + steps
+        header = _git(repo, "cat-file", "-p", here) or ""
+        parents = [line.split()[1] for line in header.splitlines() if line.startswith("parent ")]
+        if len(parents) != 1:
+            return None  # main is one line of squashed commits; a merge is not counted through
+        here, steps = parents[0], steps + 1
+    if here.startswith(previous["sha"]) or previous["sha"].startswith(here):
+        return previous["build"] + steps
+    return None
+
+
+def record(plugin, previous=None):
+    """What sync writes into .imagineering/release.json. `previous` is the project's release before this one
+    (project_release), which names the build when this copy cannot count it (_counted_on)."""
     info = identify(plugin)
+    if info["build"] is None:
+        build = _counted_on(info.get("repo"), info["sha"], previous)
+        if build is not None:
+            info = dict(info, build=build, version=f"{major(plugin)}.0.{build}")
     return {"version": info["version"], "build": info["build"], "sha": info["sha"], "date": info["date"]}
 
 
