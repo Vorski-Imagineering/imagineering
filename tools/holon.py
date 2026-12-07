@@ -633,7 +633,7 @@ def cmd_upgrade(args):
     except migrations.MigrationError as error:
         raise Refused(str(error)) from error
     changed = sync.sync(root, plugin, force=args.force)
-    _, fixed = sync.doctor(root, fix=True)
+    _, fixed = sync.doctor(root, fix=True, tidy=True)  # an upgrade is committed anyway: tidy the shared files too
     if result["ran"]:
         print("Applied migrations: " + ", ".join(result["ran"]))
     removed = [path for path, what in result["moved"] if what == "removed"]
@@ -724,7 +724,7 @@ def cmd_pre_commit(args):
 
 def cmd_doctor(args):
     root = find_root(args.root)
-    problems, fixed = sync.doctor(root, fix=args.fix)
+    problems, fixed = sync.doctor(root, fix=args.fix or args.tidy, tidy=args.tidy)
     for line in fixed:
         print("Fixed: " + line)
     for line in problems:
@@ -939,7 +939,9 @@ def build_parser():
     p.set_defaults(func=cmd_pre_commit)
 
     p = sub.add_parser("doctor", parents=[common], help="check this clone is set up safely")
-    p.add_argument("--fix", action="store_true")
+    p.add_argument("--fix", action="store_true", help="fix this clone's own setup (changes nothing committed)")
+    p.add_argument("--tidy", action="store_true",
+                   help="also rewrite the shared files made from the records (the document index, placeholders)")
     p.add_argument("--quiet", action="store_true")
     p.set_defaults(func=cmd_doctor)
 

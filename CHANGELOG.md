@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: a newcomer's first run changes nothing shared
+
+- `doctor --fix` (run at every session start and when someone new is set up) now fixes only this clone's
+  own setup: its Git hooks, the data merge driver and what is built on this computer. It no longer rewrites
+  the document index or removes empty-folder placeholders, which are committed files and left a newcomer
+  with changes to commit.
+- `doctor --tidy` does that tidying, and `upgrade` runs it. The index still rewrites itself on every change
+  to the project's records.
+
 ## 7 December 2026: the standard pages are committed again, so a fresh clone opens its dashboard
 
 - `sync`, `init` and `upgrade` write the standard pages (`.imagineering/viewer/`) and `.imagineering/catalogue.js`

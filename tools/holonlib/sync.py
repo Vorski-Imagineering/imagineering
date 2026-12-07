@@ -324,8 +324,8 @@ def _declare_plugin(root, changed):
 
 def sync(root, plugin, force=False):
     """Set the project up to run from the plugin: the shim, the hook, the release it needs, AGENTS.md, the Git
-    settings files and the plugin declaration; then build the pages. Copies none of the plugin's tools, pages or
-    skills. Refuses an older plugin (release.Backwards) unless force."""
+    settings files and the plugin declaration; then write the standard pages, to be committed. Copies none of the
+    plugin's tools or skills. Refuses an older plugin (release.Backwards) unless force."""
     root, plugin = Path(root).resolve(), Path(plugin).resolve()
     release.refuse_backwards(root, plugin, force)
     changed = []
@@ -600,8 +600,12 @@ def hands_to_guard(root):
     return os.access(hook, os.X_OK) and (HOOKS_PATH + "/pre-commit") in text
 
 
-def doctor(root, fix=False, plugin=None):
+def doctor(root, fix=False, plugin=None, tidy=False):
     """Return (problems still open, things fixed), both as plain sentences.
+
+    fix repairs only this clone's own setup (its Git settings and what is built on this computer), so the
+    session start and a newcomer's first run never leave changes to commit. tidy also rewrites the shared,
+    committed files that are made from the records: the document index and the empty-folder placeholders.
 
     plugin is the installed plugin to compare the project with (default: release.installed). An update
     is only ever reported, never applied: --fix doesn't upgrade.
@@ -692,13 +696,14 @@ def doctor(root, fix=False, plugin=None):
                         "Ask the assistant to remove those rules.")
 
     if layout.exists(root):
-        if fix and directory.write(root):
+        if tidy and directory.write(root):
             fixed.append("Wrote the document index from the records.")
         elif directory.stale(root):
-            problems.append("The document index doesn't match the records (edited by hand, or mixed in a pull). "
-                            "Run holon.py doctor --fix to write it again.")
+            problems.append("The document index doesn't match the records (edited by hand, mixed in a pull, or "
+                            "written by another release). The next change to the project writes it again, or "
+                            "run holon.py doctor --tidy now and commit it.")
         problems += directory.file_problems(root)
-        if fix:
+        if tidy:
             gone = remove_placeholders(root)
             if gone:
                 fixed.append(f"Removed the empty-folder placeholder (.gitkeep) from {', '.join(gone)}, which now "

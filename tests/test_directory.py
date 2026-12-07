@@ -163,7 +163,9 @@ class FileCheckTest(DirectoryCase, unittest.TestCase):
         self.file("Documents/a.md")
         self.file("Documents/stray.md")
         (self.root / "Documents" / "INDEX.md").write_text("<<<<<<< ours\n", encoding="utf-8")
-        problems, fixed = sync.doctor(self.root, fix=True)
+        problems, fixed = sync.doctor(self.root, fix=True)  # this clone only: the shared index is left alone
+        self.assertIn("<<<<<<<", self.text())
+        problems, fixed = sync.doctor(self.root, fix=True, tidy=True)
         self.assertTrue(any("Documents/stray.md" in p for p in problems))
         self.assertTrue(any("document index" in f.lower() for f in fixed))
         self.assertNotIn("<<<<<<<", self.text())

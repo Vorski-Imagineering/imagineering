@@ -1,6 +1,6 @@
 """DIRECTORY.md: a readable list of the project's documents, written from their records.
 
-The file is derived, never edited: holon.py writes it after every save, and doctor --fix writes it
+The file is derived, never edited: holon.py writes it after every save, and doctor --tidy writes it
 again (for example after a clash on pull). The same records always give the same bytes.
 """
 

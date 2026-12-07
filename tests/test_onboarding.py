@@ -104,11 +104,13 @@ class OnboardingTest(unittest.TestCase):
         self.assertFalse(any("s3.md" in p for p in problems))
         self.assertTrue(any("Research/single.md has no record" in p for p in problems))
 
-    def test_doctor_fix_drops_the_placeholder_once_a_folder_has_files(self):
+    def test_doctor_tidy_drops_the_placeholder_once_a_folder_has_files(self):
         self.init()
         self.assertTrue((self.root / "Research" / ".gitkeep").exists())
         self.file("Research/notes.md")
-        code, out, err = cli(self.root, "doctor", "--fix")
+        cli(self.root, "doctor", "--fix")  # this clone only: a newcomer's first run changes nothing shared
+        self.assertTrue((self.root / "Research" / ".gitkeep").exists())
+        code, out, err = cli(self.root, "doctor", "--tidy")
         self.assertFalse((self.root / "Research" / ".gitkeep").exists())
         self.assertTrue((self.root / "Documents" / ".gitkeep").exists())
         self.assertIn("Research/", out + err)
