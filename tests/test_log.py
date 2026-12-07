@@ -1,3 +1,4 @@
+import sys
 import os
 import subprocess
 import tempfile
@@ -116,3 +117,49 @@ class ViaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhoCommandTest(unittest.TestCase):
+    """A host serving several people from one clone names the speaker with a command (Who command)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        settings.set_value("Me", "emet", self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def command(self, body):
+        script = self.root / "who.py"
+        script.write_text("import sys\n" + body + "\n", encoding="utf-8")
+        settings.set_value("Who command", f"{sys.executable} {script}", self.root)
+
+    def test_the_speaker_wins_over_me(self):
+        self.command("print('guy')")
+        self.assertEqual(log.who_am_i(self.root), "guy")
+
+    def test_explicit_still_wins(self):
+        self.command("print('guy')")
+        self.assertEqual(log.who_am_i(self.root, "dora"), "dora")
+
+    def test_nobody_speaking_falls_back_to_me(self):
+        self.command("pass")  # a scheduled job: no message, so the agent acts as itself
+        self.assertEqual(log.who_am_i(self.root), "emet")
+
+    def test_an_unknown_speaker_is_refused_not_recorded_as_me(self):
+        self.command("sys.stderr.write('Telegram user 42 is not in the team list'); sys.exit(2)")
+        with self.assertRaises(log.WhoError) as caught:
+            log.who_am_i(self.root)
+        self.assertIn("Telegram user 42", str(caught.exception))
+
+    def test_a_command_that_cannot_run_is_refused(self):
+        settings.set_value("Who command", str(self.root / "missing-program"), self.root)
+        with self.assertRaises(log.WhoError):
+            log.who_am_i(self.root)
+
+    def test_a_hermes_agent_is_an_assistant(self):
+        self.assertEqual(log.detect_via({"HERMES_SESSION_PLATFORM": "telegram"}), "assistant")
+        self.assertEqual(log.detect_via({"HERMES_SESSION_ID": "abc"}), "assistant")
+        self.assertEqual(log.detect_via({"HERMES_HOME": "/somewhere"}), "person")  # an admin's shell

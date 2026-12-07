@@ -540,6 +540,30 @@ def remove_placeholders(root):
     return gone
 
 
+def hands_to_guard(root):
+    """True when this clone's hooks come from a host's own folder whose pre-commit runs the guard.
+
+    A team's agent (a Hermes Living Agent) sets core.hooksPath to its own hooks folder in every
+    repository it works in, on every use, so that each commit names the agent and its team. Setting it
+    to .imagineering/hooks here, and chaining the agent's hooks from there, would last only until the
+    agent's next use of the clone, which sets its own back and with it drops the guard: each silently
+    turned the other off. So such a host keeps its folder, provided its pre-commit is executable and
+    hands to .imagineering/hooks/pre-commit, which then runs the guard and pre-commit.local as usual.
+    Nothing else is accepted: a folder whose pre-commit doesn't name the guard is still reported, and
+    --fix still turns the guard on."""
+    root = Path(root)
+    configured = _git(root, "config", "core.hooksPath").stdout.strip()
+    if not configured or configured == HOOKS_PATH or not (root / HOOKS_PATH / "pre-commit").is_file():
+        return False
+    folder = Path(configured).expanduser()
+    hook = (folder if folder.is_absolute() else root / folder) / "pre-commit"
+    try:
+        text = hook.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return os.access(hook, os.X_OK) and (HOOKS_PATH + "/pre-commit") in text
+
+
 def doctor(root, fix=False, plugin=None):
     """Return (problems still open, things fixed), both as plain sentences.
 
@@ -552,7 +576,7 @@ def doctor(root, fix=False, plugin=None):
         return ["This folder is not a Git repository, so history and the guard can't work. Run git init."], fixed
 
     previous = _git(root, "config", "core.hooksPath").stdout.strip()
-    if previous != HOOKS_PATH:
+    if previous != HOOKS_PATH and not hands_to_guard(root):
         if fix and (root / HOOKS_PATH / "pre-commit").exists():
             fixed += chain_hooks(root, previous)
             _git(root, "config", "core.hooksPath", HOOKS_PATH)
