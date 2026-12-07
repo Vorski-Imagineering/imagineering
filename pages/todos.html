@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-dos</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>To-dos</h1>
+  <p class="lede">Who has taken on what, and by when. Open to-dos first, the soonest due on top; the done ones are kept below.</p>
+  <p>
+    <label class="picker">Show <select id="status">
+      <option value="open">open</option>
+      <option value="done">done</option>
+      <option value="">every to-do</option>
+    </select></label>
+    &nbsp;
+    <label class="picker">Whose <select id="owner"><option value="">everyone's</option></select></label>
+    &nbsp;
+    <label class="picker">Find <input class="search" id="find" type="search" placeholder="words in the to-do"></label>
+    &nbsp;
+    <span class="muted" id="shown"></span>
+  </p>
+  <div id="todos"></div>
+  <footer class="footer">Drawn from the project's to-dos. Each has one owner who said yes to it. To add one or mark one done, ask the assistant in your session, for example: log the meeting, or mark the venue to-do done.</footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("todos.html");
+  var all = HP.artifacts("to-do");
+  var today = new Date().toISOString().slice(0, 10);
+
+  function done(t) { return t.band === "finished"; }
+  function due(t) { return String(t.due || "").slice(0, 10); }
+  /* Open: soonest due first, undated after; done: most recently changed first. */
+  function order(a, b) {
+    if (done(a) !== done(b)) return done(a) ? 1 : -1;
+    if (!done(a)) {
+      if (due(a) !== due(b)) return !due(a) ? 1 : !due(b) ? -1 : due(a).localeCompare(due(b));
+      return String(a.created || "").localeCompare(String(b.created || "")) || (a.title || a.id).localeCompare(b.title || b.id);
+    }
+    return String(b.updated || b.created || "").localeCompare(String(a.updated || a.created || ""));
+  }
+  /* Where it came from: a record (meeting notes, a decision, a document), a file or a web address; else its flow. */
+  function source(t) {
+    var src = t.source;
+    if (src && HP.get(src)) return ["From ", HP.link(src)];
+    if (src) {
+      var href = HP.fileHref(src);
+      return ["From ", href ? E("a", { "class": "source", href: href }, String(src)) : String(src)];
+    }
+    var flows = (t.runs || []).map(function (r) { return r.run; }).filter(function (id) { return HP.get(id); });
+    if (!flows.length) return null;
+    var out = ["From "];
+    flows.forEach(function (id, i) { if (i) out.push(", "); out.push(HP.link(id)); });
+    return out;
+  }
+
+  var status = document.getElementById("status"), owner = document.getElementById("owner"),
+      find = document.getElementById("find");
+  var owners = {};
+  all.forEach(function (t) { if (t.owner) owners[t.owner] = HP.person(t.owner); });
+  Object.keys(owners).sort(function (a, b) { return owners[a].localeCompare(owners[b]); }).forEach(function (id) {
+    owner.appendChild(E("option", { value: id }, owners[id]));
+  });
+
+  function draw() {
+    var box = document.getElementById("todos");
+    box.textContent = "";
+    if (!all.length) {
+      document.getElementById("shown").textContent = "";
+      box.appendChild(E("p", { "class": "empty" },
+        "No to-dos are recorded yet. They come from meetings and workshops: ask the assistant in your session to log a meeting."));
+      return;
+    }
+    var words = find.value.trim().toLowerCase();
+    var shown = all.filter(function (t) {
+      return (!status.value || (status.value === "done") === done(t)) &&
+        (!owner.value || t.owner === owner.value) &&
+        (!words || ((t.title || "") + " " + (t.body || "")).toLowerCase().indexOf(words) >= 0);
+    }).sort(order);
+    var open = all.filter(function (t) { return !done(t); }).length;
+    document.getElementById("shown").textContent = shown.length + " shown · " + open + " open of " + all.length;
+    if (!shown.length) {
+      box.appendChild(E("p", { "class": "empty" }, status.value === "open" && !words && !owner.value ?
+        "Nothing is open: every to-do is done." : "Nothing matches."));
+      return;
+    }
+    shown.forEach(function (t) {
+      var late = !done(t) && due(t) && due(t) < today;
+      var meta = [E("span", { "class": "tag" }, done(t) ? "Done" : late ? "Overdue" : "Open"), " ", HP.band(t.band), " · "];
+      meta.push(t.owner ? HP.person(t.owner) : HP.gap(null, "Who owns this?"));
+      if (due(t)) meta.push(" · due " + HP.date(due(t)));
+      else if (!done(t)) meta.push(" · ", HP.gap(null, "By when?"));
+      var from = source(t);
+      box.appendChild(E("article", { "class": "card", id: t.id }, [
+        E("div", { "class": "item-title", role: "heading", "aria-level": "2" },
+          done(t) ? E("s", {}, t.title || t.id) : (t.title || t.id)),
+        E("div", { "class": "item-meta" }, meta),
+        t.body ? E("div", { "class": "prose", html: HP.md(t.body) }) : null,
+        from ? E("p", { "class": "muted" }, from) : null
+      ]));
+    });
+  }
+  status.addEventListener("change", draw);
+  owner.addEventListener("change", draw);
+  find.addEventListener("input", draw);
+  /* A link to one to-do (todos.html#id) shows it whatever its status. */
+  var hash = HP.hash ? HP.hash() : location.hash;
+  var wanted = hash ? HP.get(decodeURIComponent(hash.slice(1))) : null;
+  if (wanted && done(wanted)) status.value = "";
+  draw();
+  if (wanted) {
+    var target = document.getElementById(wanted.id);
+    if (target && target.scrollIntoView) target.scrollIntoView();
+  }
+});
+</script>
+</body>
+</html>

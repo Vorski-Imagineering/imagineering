@@ -356,7 +356,8 @@
       encodeURIComponent(id) : null);
   };
   /* Records no flow made, with no file of their own, are found on the standard page that lists their kind. */
-  var PAGE_OF_TYPE = { "meeting-notes": "conversations.html", decision: "decisions.html" };
+  var PAGE_OF_TYPE = { "meeting-notes": "conversations.html", decision: "decisions.html", "to-do": "todos.html" };
+  HP.PAGE_OF_TYPE = PAGE_OF_TYPE;
 
   /* When a meeting was held (held_on), else when its notes were logged. */
   HP.heldOn = function (note) { return String((note && (note.held_on || note.created)) || "").slice(0, 10); };
@@ -374,9 +375,9 @@
     var links = [["index.html", "Home"], ["run.html", "Flows"]];
     if (chapterRun) links.push(["chapter-comparison.html", "Chapters"]);
     links.push(["documents.html", "Documents"], ["conversations.html", "Conversations"],
-               ["decisions.html", "Decisions"]);
+               ["decisions.html", "Decisions"], ["todos.html", "To-dos"]);
     var standard = ["index.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
-                    "decisions.html", "activity.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
+                    "decisions.html", "todos.html", "activity.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();
       return standard.indexOf(name) < 0;
