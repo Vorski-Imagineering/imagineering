@@ -566,3 +566,60 @@ class SyncTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HostHooksTest(unittest.TestCase):
+    """A team agent keeps its own hooks folder; doctor accepts it only when it hands to the guard."""
+
+    setUp, tearDown, init = SyncTest.setUp, SyncTest.tearDown, SyncTest.init
+
+    def host_hooks(self, pre_commit, executable=True):
+        folder = Path(self.tmp.name + "-host-hooks")
+        folder.mkdir(exist_ok=True)
+        self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
+        (folder / "commit-msg").write_text('#!/bin/sh\nprintf "\\nAgent: emet\\n" >> "$1"\n', encoding="utf-8")
+        (folder / "commit-msg").chmod(0o755)
+        hook = folder / "pre-commit"
+        hook.write_text("#!/bin/sh\n" + pre_commit, encoding="utf-8")
+        hook.chmod(0o755 if executable else 0o644)
+        git(self.root, "config", "core.hooksPath", str(folder))
+        return folder
+
+    HANDS = ('root=$(git rev-parse --show-toplevel) || exit 1\n'
+             'guard="$root/.imagineering/hooks/pre-commit"\n'
+             '[ -x "$guard" ] || exit 0\nexec "$guard" "$@"\n')
+
+    def test_a_folder_that_hands_to_the_guard_is_kept(self):
+        self.init()
+        folder = self.host_hooks(self.HANDS)
+        problems, fixed = sync.doctor(self.root, fix=True)
+        self.assertEqual(git(self.root, "config", "core.hooksPath").stdout.strip(), str(folder))
+        self.assertFalse([p for p in problems if "hooks" in p], problems)
+        self.assertFalse([f for f in fixed if "hooks" in f or "Kept your own" in f], fixed)
+
+    def test_through_it_the_guard_still_refuses_and_the_hosts_hooks_still_run(self):
+        self.init()
+        self.host_hooks(self.HANDS)
+        (self.root / "notes.md").write_text("mail christine.m" + "@" + "coherence-co.org\n", encoding="utf-8")
+        git(self.root, "add", "notes.md")
+        refused = git(self.root, "commit", "-qm", "notes", check=False)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("Commit refused", refused.stderr)
+        (self.root / "notes.md").write_text("plain words\n", encoding="utf-8")
+        git(self.root, "add", "notes.md")
+        self.assertEqual(git(self.root, "commit", "-qm", "notes", check=False).returncode, 0)
+        self.assertIn("Agent: emet", git(self.root, "log", "-1", "--format=%B").stdout)
+
+    def test_a_folder_that_skips_the_guard_is_still_reported_and_fixed(self):
+        self.init()
+        self.host_hooks("exit 0\n")
+        problems, _ = sync.doctor(self.root)
+        self.assertTrue([p for p in problems if "sensitive-information check" in p], problems)
+        sync.doctor(self.root, fix=True)
+        self.assertEqual(git(self.root, "config", "core.hooksPath").stdout.strip(), ".imagineering/hooks")
+
+    def test_a_hand_off_that_is_not_executable_does_not_count(self):
+        self.init()
+        self.host_hooks(self.HANDS, executable=False)
+        problems, _ = sync.doctor(self.root)
+        self.assertTrue([p for p in problems if "sensitive-information check" in p], problems)

@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: a team's agent can work in a project
+
+- **Who command** (a personal setting): an assistant that serves several people from one clone, such as
+  a team's Hermes agent in a group chat, names whoever sent the message being answered with a command,
+  and that person is recorded as making the change. Printing nothing means no one is speaking (a
+  scheduled job) and Me is used; a command that fails refuses the change rather than recording it as Me's.
+- Changes a Hermes agent makes are logged `via` assistant, not person.
+- **`doctor`** accepts a clone whose hooks come from a host's own folder (a team agent's, which names the
+  agent in each commit) when that folder's pre-commit hands to `.imagineering/hooks/pre-commit`; the guard
+  runs as before. A folder that doesn't call the guard is still reported, and `--fix` still turns it on.
+
 ## 7 December 2026: bringing in a repository that already has history
 
 - **Its own folders are used:** `init` uses a repository's own `research/`, `docs/` (or `documents/`,
