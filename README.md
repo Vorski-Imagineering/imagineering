@@ -2,6 +2,8 @@
 
 Imagineering turns a Git repository into the working home of a project that a team from several organisations builds together: its research, conversations, people, decisions, commitments and plans.
 
+**Why and how, for people joining a project:** https://vorski-imagineering.github.io/imagineering/
+
 It is built around **processes** (ways of doing work, such as planning a chapter, running a questionnaire or holding a meeting). Each time a process happens it becomes a **run**, kept as its own record. Runs work on **artifacts** (a questionnaire, someone's answers, a decision), and a step can need a part from many **people**, each tracked. The assistant suggests what to do next; people decide.
 
 Everything is plain data in the repo. Pages open by double-click with nothing installed. Changing data needs Python 3 (standard library only) and Git.
@@ -43,7 +45,7 @@ A project keeps no copy of the plugin. It holds its own data, its own journeys a
 | `types/` | The artifact types |
 | `skills/` | The core skills |
 | `pages/` | The standard viewer pages, copied into each project's `.imagineering/viewer/` |
-| `docs/` | A note on data migrations: how a project's data is brought up to date with the plugin |
+| `docs/` | The public info pages (published with GitHub Pages at https://vorski-imagineering.github.io/imagineering/), a note on data migrations, and proposals |
 | `migrations.json` | The data schema and its ordered migrations |
 | `CHANGELOG.md` | Human-readable release and migration history |
 
