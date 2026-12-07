@@ -19,6 +19,7 @@ folder, with the credits each needs; later builds use the copies and need no net
 Python standard library only, like the rest of the tools.
 """
 
+import hashlib
 import html
 import json
 import math
@@ -67,22 +68,31 @@ _INLINE = [
     (re.compile(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)"), lambda m: f"<em>{m.group(1)}</em>"),
 ]
 _LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
 
 
 def inline(text):
-    """Inline Markdown: code, bold, italic and links, with everything else escaped."""
-    links = []
+    """Inline Markdown: code, bold, italic, links and images, with everything else escaped."""
+    links, images = [], []
 
     def keep(m):
         links.append((m.group(1), m.group(2)))
         return f"\x00{len(links) - 1}\x00"
 
+    def picture(m):
+        images.append((m.group(1), m.group(2)))
+        return f"\x01{len(images) - 1}\x01"
+
+    text = _IMAGE.sub(picture, text)
     text = _LINK.sub(keep, text)
     text = html.escape(text, quote=False)
     for pattern, repl in _INLINE:
         text = pattern.sub(repl, text)
-    return re.sub(r"\x00(\d+)\x00",
+    text = re.sub(r"\x00(\d+)\x00",
                   lambda m: f'<a href="{html.escape(links[int(m.group(1))][1])}">{inline(links[int(m.group(1))][0])}</a>',
+                  text)
+    return re.sub(r"\x01(\d+)\x01",
+                  lambda m: f'<img src="{html.escape(images[int(m.group(1))][1])}" alt="{html.escape(images[int(m.group(1))][0])}">',
                   text)
 
 
@@ -98,10 +108,20 @@ def markdown(text):
         stripped = line.strip()
         if not stripped:
             i += 1
+        elif stripped.startswith("```"):
+            kind = stripped[3:].strip().split(" ")[0]
+            code = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code.append(lines[i])
+                i += 1
+            i += 1
+            note = f' data-lang="{html.escape(kind)}"' if kind else ""
+            out.append(f"<pre{note}><code>{html.escape(chr(10).join(code), quote=False)}</code></pre>")
         elif re.match(r"^(-{3,}|\*{3,})$", stripped):
             out.append("<hr>")
             i += 1
-        elif m := re.match(r"^(#{2,6})\s+(.*)", stripped):
+        elif m := re.match(r"^(#{1,6})\s+(.*)", stripped):
             level = len(m.group(1))
             out.append(f"<h{level}>{inline(m.group(2))}</h{level}>")
             i += 1
@@ -135,7 +155,8 @@ def markdown(text):
                 i += 1
             out.append(f"<blockquote>{markdown(chr(10).join(quote))}</blockquote>")
         else:
-            para = []
+            para = [stripped]  # always take this line, so a line that only looks like a block can't stall
+            i += 1
             while i < len(lines) and lines[i].strip() and not _starts_block(lines, i):
                 para.append(lines[i].strip())
                 i += 1
@@ -145,7 +166,7 @@ def markdown(text):
 
 def _starts_block(lines, i):
     s = lines[i].strip()
-    return bool(re.match(r"^(#{2,6}\s|[-*+]\s|\d+[.)]\s|>|\||-{3,}$)", s))
+    return bool(re.match(r"^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||-{3,}$|```)", s))
 
 
 def _table(head, rows):
@@ -391,7 +412,34 @@ def _sibling_links(fragment, folder):
     return re.sub(r'href="([^"/:#]+)\.md"', swap, fragment)
 
 
-def build(source, fetch=False, sibling_pages=()):
+MARK = re.compile(r"\n?<!-- made by holon doc-page: ([0-9a-f]{64}) -->\s*\Z")
+
+
+class PageEdited(Exception):
+    """The page was changed after doc-page made it: the page, not the Markdown, is now its source."""
+
+    def __init__(self, target):
+        super().__init__(f"{target} has been edited since doc-page made it, so the page is now the source and a "
+                         f"rebuild from the Markdown would lose those edits. Edit the page itself, or rebuild "
+                         f"with --force to replace it.")
+        self.target = target
+
+
+def stamp(page):
+    """The page with a closing note of what doc-page made, so a later rebuild can tell if it was edited."""
+    page = page.rstrip("\n") + "\n"
+    return page + f"<!-- made by holon doc-page: {hashlib.sha256(page.encode('utf-8')).hexdigest()} -->\n"
+
+
+def edited(text):
+    """True when the page isn't exactly what doc-page made: changed since, or made before pages were stamped."""
+    m = MARK.search(text)
+    if not m:
+        return True
+    return hashlib.sha256(text[:m.start()].rstrip("\n").encode("utf-8") + b"\n").hexdigest() != m.group(1)
+
+
+def build(source, fetch=False, sibling_pages=(), force=False):
     """Write `<source>.html` beside a Markdown document. Returns the page's path."""
     source = Path(source)
     settings_file = source.with_name(source.stem + ".page.json")
@@ -482,7 +530,9 @@ def build(source, fetch=False, sibling_pages=()):
         toc="".join(toc), key=key, cards="".join(cards),
         footer=html.escape((version.split(" ")[0] + " · ") if version else "") + f'made from <a href="{html.escape(source.name)}">{html.escape(source.name)}</a>')
     target = source.with_suffix(".html")
-    target.write_text(page, encoding="utf-8")
+    if target.is_file() and not force and edited(target.read_text(encoding="utf-8", errors="replace")):
+        raise PageEdited(target)
+    target.write_text(stamp(page), encoding="utf-8")
     return target
 
 

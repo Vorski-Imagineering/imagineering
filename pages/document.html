@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <p class="muted"><a href="documents.html">All documents</a></p>
+  <h1 id="title">Document</h1>
+  <p class="lede" id="purpose"></p>
+  <div class="doc-meta" id="meta"></div>
+  <article class="prose" id="text"></article>
+  <p class="muted" id="file"></p>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("documents.html");
+  var id = HP.param("id");
+  var doc = id ? HP.get(id) : null;
+  var box = document.getElementById("text");
+  if (!doc) {
+    box.appendChild(E("p", { "class": "empty" }, "There is no document " + (id ? "\u201c" + id + "\u201d" : "named") + " in this project."));
+    return;
+  }
+  document.title = doc.title || doc.id;
+  document.getElementById("title").textContent = doc.title || doc.id;
+  if (doc.purpose) document.getElementById("purpose").textContent = doc.purpose;
+  var who = [];
+  if (doc.owner) who.push("Owned by " + HP.person(doc.owner));
+  var readers = [].concat(doc.readers || []);
+  if (readers.length) who.push("for " + readers.map(HP.person).join(", "));
+  var meta = document.getElementById("meta");
+  meta.appendChild(HP.band(doc.band));
+  if (doc.state) meta.appendChild(document.createTextNode(" " + doc.state));
+  if (who.length) meta.appendChild(document.createTextNode(" \u00b7 " + who.join(", ")));
+
+  var entry = HP.data("doc-texts").filter(function (t) { return t.id === doc.id; })[0];
+  var path = entry ? entry.path : HP.docFiles(doc).filter(function (p) { return /\.md$/i.test(p); })[0];
+  if (path) {
+    document.getElementById("file").appendChild(E("span", {}, ["The file: ", E("a", { href: HP.fileHref(path) }, path)]));
+  }
+  if (!entry || entry.missing) {
+    box.appendChild(E("p", { "class": "empty" }, entry ?
+      "The file " + path + " isn\u2019t in this folder. It may not be pulled yet, or it was moved." :
+      "This document\u2019s text isn\u2019t ready on this computer yet. Ask the assistant to show the dashboard, then open this page again."));
+    return;
+  }
+  box.innerHTML = entry.html;  /* made on this computer from the project's own file, with its text escaped */
+
+  /* Links and pictures are written from the document's folder: find them from the project root. */
+  var folder = path.indexOf("/") >= 0 ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+  var byFile = {};
+  HP.documents().forEach(function (d) {
+    HP.docFiles(d).forEach(function (p) { byFile[HP.cleanPath(p)] = d; });
+  });
+  function fix(el, attr) {
+    var url = el.getAttribute(attr) || "";
+    if (url.charAt(0) === "#") return;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || /^\/\//.test(url)) {
+      var safe = HP.safeHref(url);
+      if (safe) el.setAttribute(attr, safe); else el.removeAttribute(attr);
+      return;
+    }
+    var cut = url.search(/[?#]/);
+    var target = HP.cleanPath((url.charAt(0) === "/" ? "" : folder) + (cut >= 0 ? url.slice(0, cut) : url));
+    var other = attr === "href" ? byFile[target] : null;
+    el.setAttribute(attr, other ? HP.docHref(other) : HP.fileHref(target) + (cut >= 0 ? url.slice(cut) : ""));
+  }
+  Array.prototype.forEach.call(box.querySelectorAll("a[href]"), function (a) { fix(a, "href"); });
+  Array.prototype.forEach.call(box.querySelectorAll("img[src]"), function (img) { fix(img, "src"); });
+  /* A heading that repeats the document's title isn't shown twice. */
+  var first = box.firstElementChild;
+  if (first && first.tagName === "H1" && first.textContent.trim() === (doc.title || "").trim()) box.removeChild(first);
+}, { texts: true });
+</script>
+</body>
+</html>

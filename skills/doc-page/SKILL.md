@@ -1,9 +1,17 @@
 ---
 name: doc-page
-description: Make a styled web page from one of the project's Markdown documents (a concept, a proposal, a brief), optionally with maps of the place and photos, that opens by double-click with no server. Use when someone says "make this document into a nice HTML", "turn the concept into a web page", "add a map and some pictures", or asks to rebuild a document's page after the document changed.
+description: Make or change a presentation page (a concept, a proposal, a brief, an info page, a pamphlet) as one styled HTML file, with diagrams, maps of the place and photos, that opens by double-click with no server. Use when someone says "make this document into a nice HTML", "turn the concept into a web page", "make a pamphlet / info page", "add a map and some pictures", "add a diagram", or asks to change such a page.
 ---
 
 # A page for a document
+
+**Which documents get a page.** Presentation, info and pamphlet pages: things people look at, print or
+send. Documents of record (notes, decisions, working drafts) stay Markdown: the dashboard already shows them
+formatted, so they need no page.
+
+**The page is the source.** `doc-page` makes the *first version* from a Markdown draft. After that, people
+and the assistant change the HTML page itself: its words, layout and diagrams. Never keep the Markdown and
+the page both alive as sources: they drift apart.
 
 `python3 .imagineering/holon doc-page <document>.md` writes `<document>.html` beside the document. The page's
 look and CSS are inside it, so it opens by double-click in any browser and in the app's panes, and it needs no
@@ -28,9 +36,19 @@ otherwise): send the folder with the page.
    say "© OpenStreetMap contributors". Later builds need no network.
 4. **Build and look.** Run the command, open the page (the browser pane takes a `file://` address), and check
    the hero text doesn't run over the photo, the maps' labels don't collide and every picture loads. Fix the
-   settings and build again.
-5. **Keep it.** Commit the document's `.page.json`, the page and its media folder. If the document is on record,
-   add the page and the media folder to its files:
-   `python3 .imagineering/holon set <document id> files='["<document>.md","<document>.html","<media>/"]' --why "the document's page and its pictures"`.
+   settings and build again (until the page is edited by hand, building again is fine).
+5. **Keep it.** Commit the page and its media folder. If the document is on record, make the page its file, as
+   below, so the dashboard opens the page.
 
-When the document changes, build again: the page never updates by itself.
+## After the first version
+
+- **Change the page itself.** Edit the HTML: wording, sections, layout. Keep to the classes the page already
+  uses, and the project's theme colours, so it doesn't drift into a generic look.
+- **Diagrams are inline SVG** in the page (boxes, arrows, a timeline), with text as real `<text>`, not
+  pictures of text and not Mermaid, which needs a script from the web to draw and fails offline.
+- **The record points at the page.** Put the page first in the document's files:
+  `python3 .imagineering/holon set <document id> files='["<document>.html","<media>/"]' --why "the page is the document now"`.
+  The dashboard then opens the page. Ask before deleting the Markdown draft; if they want to keep it, keep
+  it out of the record's files and say it is no longer kept up to date.
+- **Rebuilding from the Markdown** is refused once the page has been edited (or was made before pages were
+  stamped), because it would lose those edits. Only with the person's yes, use `--force`.

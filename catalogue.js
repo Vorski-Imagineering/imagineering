@@ -579,7 +579,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "doc-page",
   "name": "doc-page",
-  "purpose": "Make a styled web page from one of the project's Markdown documents (a concept, a proposal, a brief), optionally with maps of the place and photos, that opens by double-click with no server."
+  "purpose": "Make or change a presentation page (a concept, a proposal, a brief, an info page, a pamphlet) as one styled HTML file, with diagrams, maps of the place and photos, that opens by double-click with no server."
 },
 {
   "kind": "skill",

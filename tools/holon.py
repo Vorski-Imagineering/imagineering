@@ -738,8 +738,8 @@ def cmd_doc_page(args):
         if not source.is_file() or source.suffix.lower() != ".md":
             raise Usage(f"doc-page: {name} isn't a Markdown (.md) file")
         try:
-            print(docpage.build(source, fetch=args.fetch))
-        except FileNotFoundError as problem:
+            print(docpage.build(source, fetch=args.fetch, force=args.force))
+        except (FileNotFoundError, docpage.PageEdited) as problem:
             raise Refused(str(problem))
 
 
@@ -925,6 +925,7 @@ def build_parser():
     p.add_argument("files", nargs="*", help="the Markdown document(s); each page is written beside its document")
     p.add_argument("--fetch", action="store_true", help="download the photos and map tiles its .page.json names")
     p.add_argument("--example-settings", action="store_true", help="print an example <document>.page.json")
+    p.add_argument("--force", action="store_true", help="replace a page that was edited after doc-page made it")
     p.set_defaults(func=cmd_doc_page)
 
     p = sub.add_parser("pre-commit", help="(called by the Git hook) refuse commits with sensitive information")

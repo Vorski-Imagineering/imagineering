@@ -19,7 +19,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import layout
+from . import doctext, layout
 
 NAME = "Dashboard (single file).html"
 IGNORE_LINE = "/" + NAME
@@ -59,6 +59,7 @@ def _data(root):
     files = [layout.HOLON, layout.RUNS, layout.PEOPLE, layout.ACTIONS, layout.IMAGINEERING / "catalogue.js",
              layout.IMAGINEERING / "pages.js", layout.SETTINGS / "me.js"]
     files += sorted(p.relative_to(root) for p in (root / layout.ARTIFACTS).glob("*/records.js"))
+    files.append(layout.viewer(root) / doctext.NAME)
     parts = []
     for name in files:
         if (root / name).is_file():
@@ -126,7 +127,11 @@ def write(root):
 
 
 def refresh(root):
-    """Rewrite it after a change, never failing the command that made the change."""
+    """Rewrite it, and the documents' formatted text, after a change, never failing the command that made it."""
+    try:
+        doctext.write(root)
+    except Exception:  # noqa: BLE001 - the documents' text must never stop real work either
+        pass
     try:
         return write(root)
     except Exception:  # noqa: BLE001 - a stale single-file dashboard must never stop real work

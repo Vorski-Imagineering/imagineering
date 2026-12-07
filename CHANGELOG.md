@@ -10,6 +10,19 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: documents open formatted; presentation pages are their own source
+
+- A Markdown document opens formatted on a new standard page, `document.html?id=…`: headings, lists, tables,
+  quotes, links, pictures (including `.svg` diagrams) and code, with the right characters. The dashboard no
+  longer opens the raw `.md` file. Links to other documents open those documents.
+- The documents' text is formatted on each computer into `.imagineering/viewer/doc-texts.js` (never committed)
+  whenever the pages are built and after every `holon.py` command, and is packed into
+  `Dashboard (single file).html`, so documents open in an app's side panel too.
+- A document whose files include an HTML page opens as that page: presentation, info and pamphlet pages.
+- `doc-page` makes the first version of such a page; after that the page itself is edited, with diagrams as
+  inline SVG. It refuses to rebuild a page that was edited since it made it (or made before this release)
+  unless given `--force`.
+- Fixed: a line that only looked like the start of a table or block could make `doc-page` loop forever.
 ## 7 December 2026: an upgrade from Claude Code's copy of the plugin names its release
 
 - `holon upgrade` run from the copy Claude Code installs (a one-commit clone) wrote `version: null` and

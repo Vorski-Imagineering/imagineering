@@ -47,13 +47,15 @@
     loadScript(first[0], first[1], first[2], function () { loadAll(list.slice(1), done); });
   }
 
-  HP.load = function (onReady) {
+  /* options.texts: also load the documents' formatted text (doc-texts.js, built beside the pages). */
+  HP.load = function (onReady, options) {
     started = true;
     if (bundle) return ready(onReady);
     var core = [[".imagineering/data/holon.js", "holon"], [".imagineering/catalogue.js", "catalogue"],
                 [".imagineering/data/runs.js", "runs"], [".imagineering/data/people.js", "people"],
                 [".imagineering/data/actions.js", "actions"], [".imagineering/settings/me.js", "me", true],
                 [".imagineering/pages.js", "own-pages", true]];
+    if (options && options.texts) core.push([".imagineering/viewer/doc-texts.js", "doc-texts", true]);
     loadAll(core, function () {
       var types = (HP.holon().types || []).map(function (t) {
         return [".imagineering/data/artifacts/" + t + "/records.js", "artifacts/" + t];
@@ -345,11 +347,30 @@
     return src.path ? HP.fileHref(src.path) : null;
   };
 
-  /* A document's own file: its first entry in files, a path in the repository or a web address. */
+  /* Where a document opens. Its own HTML page when its files include one (a presentation page); a Markdown
+     document opens formatted on the standard document page, never as the raw file; anything else opens as
+     its first file (a path in the repository or a web address). */
+  HP.docFiles = function (doc) {
+    return ((doc && doc.files) || []).map(function (f) { return typeof f === "string" ? f : f && f.path; })
+      .filter(Boolean);
+  };
   HP.docHref = function (doc) {
-    var file = ((doc && doc.files) || [])[0];
-    var path = typeof file === "string" ? file : file && file.path;
-    return path ? HP.fileHref(path) : null;
+    var files = HP.docFiles(doc);
+    var local = files.filter(function (p) { return !/^[a-z][a-z0-9+.-]*:/i.test(p); });
+    var page = local.filter(function (p) { return /\.html?$/i.test(p); })[0];
+    if (page) return HP.fileHref(page);
+    if (doc && doc.id && local.some(function (p) { return /\.md$/i.test(p); })) {
+      return HP.pages + "document.html?id=" + encodeURIComponent(doc.id);
+    }
+    return files.length ? HP.fileHref(files[0]) : null;
+  };
+  /* A path from the project root, with ./ and ../ worked out: "Plans/../Notes/a.md" is "Notes/a.md". */
+  HP.cleanPath = function (path) {
+    var out = [];
+    String(path || "").split("/").forEach(function (part) {
+      if (part === "..") out.pop(); else if (part && part !== ".") out.push(part);
+    });
+    return out.join("/");
   };
 
   /* Documents by their folder ("Plans/2027"): {docs, folders: {name: node}, count}, count including subfolders. */
