@@ -13,7 +13,7 @@ from holonlib import check
 
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
-            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html"}
+            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -54,8 +54,8 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"\]', js)
-        self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "History",
-                                  "About"])
+        self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "To-dos",
+                                  "History", "About"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
@@ -137,6 +137,32 @@ class PagesTest(unittest.TestCase):
             self.assertIn('<meta name="viewport"', text, path.name)
             self.assertIn('<meta name="generator" content="imagineering">', text, path.name)
 
+    def test_pages_say_how_to_open_them_when_shown_outside_their_folder(self):
+        # An app's file preview or built-in browser shows a page without the files beside it: the page must
+        # say to open it in a browser from the folder, not stay empty or blame the data.
+        for path in page_files() + [PLUGIN / "project" / "page-template.html"]:
+            text = path.read_text(encoding="utf-8")
+            tag = re.search(r'<script src="holon-pages\.js"[^>]*>', text).group(0)
+            self.assertIn("onerror=", tag, path.name)
+            self.assertIn("Dashboard.html", tag, path.name)
+        js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
+        self.assertIn('location.protocol !== "file:"', js)
+        self.assertIn("can't read the project's files from here", js)
+
+    def test_dashboard_tells_unbuilt_pages_from_a_preview(self):
+        text = (PLUGIN / "project" / "Dashboard.html").read_text(encoding="utf-8")
+        body = re.sub(r"<script>.*?</script>", "", text, flags=re.S)
+        # Without any script (some app previews run none, or show hidden text), what shows is the advice
+        # to open it in a browser, and no link that can't work there.
+        self.assertIn("Open this page in your web browser", body)
+        self.assertNotIn("<a ", body)
+        self.assertNotRegex(body, r"<[^>!]* hidden[ >]")
+        self.assertNotIn("http-equiv=\"refresh\"", body)
+        self.assertNotIn("haven't been built", body)
+        # From disk, the script still says when the pages aren't built.
+        self.assertIn('location.protocol !== "file:"', text)
+        self.assertIn("haven't been built", text)
+
     def test_masthead_has_a_logo_slot_the_theme_fills(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         self.assertRegex(js, r'HP\.el\("span", \{ "class": "masthead-logo", "aria-hidden": "true" \}\)')
@@ -183,6 +209,16 @@ class PagesTest(unittest.TestCase):
         self.assertEqual(where("../.imagineering/viewer/holon-pages.js"),
                          ["../.imagineering/viewer/../../", "../.imagineering/viewer/",
                           "../.imagineering/viewer/run.html?id=demo%3Arun%2Fa"])
+
+    def test_todos_have_their_own_page_and_are_not_mixed_into_records(self):
+        js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
+        self.assertIn('"to-do": "todos.html"', js)
+        records = (PAGES / "records.html").read_text(encoding="utf-8")
+        self.assertIn("!HP.PAGE_OF_TYPE[d.type]", records)
+        self.assertIn('"todos.html"]', (PAGES / "index.html").read_text(encoding="utf-8"))
+        todos = (PAGES / "todos.html").read_text(encoding="utf-8")
+        for part in ('HP.artifacts("to-do")', 'HP.masthead("todos.html")', 'id="owner"', "Overdue"):
+            self.assertIn(part, todos)
 
     def test_menu_draws_itself_on_pages_that_ask(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")

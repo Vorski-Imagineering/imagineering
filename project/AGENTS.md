@@ -6,7 +6,7 @@ This repository is the working home of a project, kept with the Imagineering plu
 
 **Someone new:** when a person says who they are ("I'm Pavel Luksha. Set me up in this project, show the dashboard, and tell me what's waiting on me."), run `python3 .imagineering/holon doctor --fix --quiet`, then `python3 .imagineering/holon whoami "<their name>"` (it finds them among the project's people by name), open the dashboard (the `show-dashboard` skill) and walk them through what is waiting on them (the `my-part` skill). If they aren't among the people yet, the `my-part` skill adds them.
 
-**Changing data:** only through `python3 .imagineering/holon`, always with `--why`. Never edit the `.js` data files by hand unless Python is missing; then run `holon.py check` as soon as it is back.
+**Changing data:** only through `python3 .imagineering/holon`, always with `--why`. A record added by mistake (or a decision that turned out to be only a detail) is taken out with `holon remove <id> --why "..."`; it refuses while anything refers to it, and the log keeps the record. Never edit the `.js` data files by hand unless Python is missing; then run `holon.py check` as soon as it is back.
 
 **Upgrades:** when `doctor` says an Imagineering update is available, tell the person in a line what it brings and ask before upgrading; never upgrade without their say-so. `python3 .imagineering/holon version` shows the release this project needs and the installed plugin's. Upgrade with `python3 .imagineering/holon upgrade --why "..."`; never edit version or migration fields by hand, nor `.imagineering/release.json`.
 
@@ -14,7 +14,7 @@ This repository is the working home of a project, kept with the Imagineering plu
 
 **Words people see:** use METIS's words, as the pages do (Flows, Documents, History, About): a process definition is a **journey**, each time one is started (a run) is a **flow**, its participants are **members**, the person who leads it is its **lead (responsible)**, and an artifact is a **document**. The data, the tools and the command names keep `process`, `run`, `participants` and `artifact`.
 
-**Shared prompts:** `python3 .imagineering/holon prompt` lists the plugin's standard prompts (`team-emails`: how we write emails to teammates; `start`: the prompts a member pastes to start and to follow up). Read `python3 .imagineering/holon prompt team-emails` before drafting any email to a teammate. A project's own copy in `.imagineering/project/prompts/<name>.md` wins over the plugin's.
+**Shared prompts:** `python3 .imagineering/holon prompt` lists the plugin's standard prompts (`team-emails`: how we write emails to teammates; `start`: the prompts a member pastes to start and to follow up). Read `python3 .imagineering/holon prompt team-emails` before drafting any email to a teammate. Each lives in this project, in `.imagineering/project/prompts/<name>.md`, copied from the plugin when the project is set up or upgraded; edit it there. When the plugin has a newer version, `doctor` says so; take it only on the person's yes (`python3 .imagineering/holon prompt <name> --update`).
 
 **Bringing someone in:** the `invite-member` skill records them, invites them to the GitHub repository on the sender's yes, and drafts their welcome email.
 

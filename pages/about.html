@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About</title>
 <link rel="stylesheet" href="theme.css">
-<script src="holon-pages.js"></script>
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
 </head>
 <body>
 <main class="page" id="main">
@@ -21,7 +21,10 @@
     <ul class="list">
       <li class="item"><a href="index.html">Home</a>: what is waiting on you, the flows under way, and what changed since your last visit.</li>
       <li class="item"><a href="run.html">Flows</a>: every flow in this project, under way and finished, with its steps and who has given their part.</li>
-      <li class="item"><a href="documents.html">Documents</a>: the files we write and read, what each is for and the flows that worked on it. The other records (to-dos, decisions, agendas, notes) are on <a href="records.html">Records</a>.</li>
+      <li class="item"><a href="documents.html">Documents</a>: the files we write and read, what each is for and the flows that worked on it. Meetings, decisions and to-dos each have their own page; the other records (agendas, summaries, answers) are on <a href="records.html">Records</a>.</li>
+      <li class="item"><a href="conversations.html">Conversations</a>: the project's meetings, newest first, with who came, the transcript and what was decided.</li>
+      <li class="item"><a href="decisions.html">Decisions</a>: the decision log: what was decided, when, who agreed, and whether it still stands.</li>
+      <li class="item"><a href="todos.html">To-dos</a>: who has taken on what, and by when; open ones first.</li>
       <li class="item"><a href="activity.html">History</a>: every change, with who made it and why, and everyone's check-ins.</li>
       <li class="item">About: this page, with what you can ask for and the journeys you can start.</li>
     </ul>
@@ -143,8 +146,8 @@ HP.load(function () {
     }))
   ])));
 
-  if (window.location.hash) {
-    var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+  if (HP.hash()) {
+    var target = document.getElementById(decodeURIComponent(HP.hash().slice(1)));
     if (target) target.scrollIntoView();
   }
 });

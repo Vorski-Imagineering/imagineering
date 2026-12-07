@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Records</title>
 <link rel="stylesheet" href="theme.css">
-<script src="holon-pages.js"></script>
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
 </head>
 <body>
 <main class="page" id="main">
   <h1>Records</h1>
-  <p class="lede">What the flows have made besides documents: to-dos, decisions, agendas, notes and answers. By kind. The documents themselves are on <a href="documents.html">Documents</a>.</p>
+  <p class="lede">What the flows have made besides documents: agendas, summaries, answers and the like. By kind. Documents, meetings, decisions and to-dos have their own pages: <a href="documents.html">Documents</a>, <a href="conversations.html">Conversations</a>, <a href="decisions.html">Decisions</a> and <a href="todos.html">To-dos</a>.</p>
   <p>
     <label class="picker">Show <select id="kind"><option value="">every kind</option></select></label>
     &nbsp;
@@ -26,7 +26,8 @@
 HP.load(function () {
   var E = HP.el;
   HP.masthead("documents.html");
-  var docs = HP.artifacts().filter(function (d) { return !HP.isDocument(d); });
+  /* Meeting notes, decisions and to-dos have their own pages, so they are not mixed in here. */
+  var docs = HP.artifacts().filter(function (d) { return !HP.isDocument(d) && !HP.PAGE_OF_TYPE[d.type]; });
   var names = {};
   HP.catalogue().forEach(function (e) { if (e.kind === "type") names[e.id] = e.name; });
   function kindName(id) { return names[id] || (id ? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ") : "Other"); }
@@ -85,7 +86,7 @@ HP.load(function () {
     document.getElementById("shown").textContent = shown.length === docs.length ? docs.length + " records" :
       shown.length + " of " + docs.length + " records";
     if (!docs.length) {
-      box.appendChild(E("p", { "class": "empty" }, "No records yet. They appear here as flows make them."));
+      box.appendChild(E("p", { "class": "empty" }, "Nothing else yet. Agendas, summaries and answers appear here as flows make them; meetings, decisions and to-dos are on their own pages."));
       return;
     }
     if (!shown.length) { box.appendChild(E("p", { "class": "empty" }, "Nothing matches.")); return; }
