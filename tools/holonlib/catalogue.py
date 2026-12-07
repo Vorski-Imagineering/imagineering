@@ -30,7 +30,10 @@ def front_matter(path):
             break
         if ":" in line:
             key, value = line.split(":", 1)
-            found[key.strip()] = value.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] == "'":
+                value = value[1:-1].replace("''", "'")
+            found[key.strip()] = value
     return found
 
 

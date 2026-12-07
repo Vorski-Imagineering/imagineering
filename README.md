@@ -20,9 +20,19 @@ Releases are named as gogogo names them: version `1.0.<build>`, the build being 
   ```
 
   On Claude Code 2.1.275 or later, one line does both: `/plugin install imagineering --marketplace Vorski-Imagineering/imagineering`. Then open your project and say "start a project here".
-- **Codex:** clone this repository and add `- Plugin path: <that folder>` to the project's `.imagineering/settings/my_preferences.md`. The tools and `AGENTS.md` then work as in Claude Code. Packaging the skills as a Codex plugin is not done yet.
+- **Codex:** install the plugin from this repository, then start a new task in the project:
 
-A project keeps no copy of the plugin. It holds its own data, its own journeys and pages, the release it needs (`.imagineering/release.json`) and a small `.imagineering/holon` that finds the installed plugin and runs it, for assistants, Git hooks and the data merge driver alike. The standard pages are built on each computer and ignored by Git. Everyone who works in a project installs the plugin; `.claude/settings.json` in the project offers it.
+  ```sh
+  codex plugin marketplace add Vorski-Imagineering/imagineering
+  codex plugin add imagineering@vorski-imagineering
+  ```
+
+  A project made or synced by Imagineering also declares the marketplace in
+  `.agents/plugins/marketplace.json` and enables the plugin in `.codex/config.toml`, so Codex can
+  offer it when the folder is trusted. The installed plugin supplies all core and journey skills;
+  `.imagineering/holon` finds its tools in Codex's plugin cache without a `Plugin path` setting.
+
+A project keeps no copy of the plugin. It holds its own data, its own journeys and pages, the release it needs (`.imagineering/release.json`) and a small `.imagineering/holon` that finds the installed plugin and runs it, for assistants, Git hooks and the data merge driver alike. The standard pages are built on each computer and ignored by Git. Everyone who works in a project installs the plugin; `.claude/settings.json` offers it in Claude Code, and `.agents/plugins/marketplace.json` plus `.codex/config.toml` do the same in Codex.
 
 ## Inside
 

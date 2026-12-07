@@ -43,7 +43,7 @@ class SyncTest(unittest.TestCase):
         for path in (".imagineering/holon", ".imagineering/hooks/pre-commit", ".imagineering/release.json",
                      ".imagineering/guard-allow.txt", ".imagineering/viewer/theme.css",
                      ".imagineering/settings/README.md", "Dashboard.html", "AGENTS.md", ".gitignore", ".gitattributes",
-                     ".claude/settings.json"):
+                     ".claude/settings.json", ".agents/plugins/marketplace.json", ".codex/config.toml"):
             self.assertTrue((self.root / path).is_file(), path)
         for path in (".imagineering/holon", ".imagineering/hooks/pre-commit"):
             self.assertTrue(os.access(self.root / path, os.X_OK), path)
@@ -51,7 +51,7 @@ class SyncTest(unittest.TestCase):
         for path in (".imagineering/holon.py", ".imagineering/holonlib", ".imagineering/guard.py", ".imagineering/settings.py",
                      ".imagineering/VERSION", ".imagineering/migrations.json", ".imagineering/CHANGELOG.md",
                      ".imagineering/plugin-catalogue.js", ".imagineering/page-template.html", ".imagineering/templates",
-                     ".agents"):
+                     ".agents/skills"):
             self.assertFalse((self.root / path).exists(), path)
         self.assertIn(".imagineering/settings/*", (self.root / ".gitignore").read_text(encoding="utf-8"))
         self.assertIn("merge=holon", (self.root / ".gitattributes").read_text(encoding="utf-8"))
@@ -59,6 +59,14 @@ class SyncTest(unittest.TestCase):
         self.assertTrue(declared["enabledPlugins"]["imagineering@vorski-imagineering"])
         self.assertEqual(declared["extraKnownMarketplaces"]["vorski-imagineering"]["source"]["repo"],
                          "Vorski-Imagineering/imagineering")
+        marketplace = json.loads((self.root / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(marketplace["name"], "vorski-imagineering")
+        imagineering = next(plugin for plugin in marketplace["plugins"] if plugin["name"] == "imagineering")
+        self.assertEqual(imagineering["source"], {
+            "source": "url", "url": "https://github.com/Vorski-Imagineering/imagineering.git"})
+        self.assertEqual(imagineering["policy"]["installation"], "INSTALLED_BY_DEFAULT")
+        codex = (self.root / ".codex" / "config.toml").read_text(encoding="utf-8")
+        self.assertIn('[plugins."imagineering@vorski-imagineering"]\nenabled = true', codex)
 
     def test_the_standard_pages_are_built_here_and_kept_out_of_git(self):
         self.init()
@@ -96,6 +104,29 @@ class SyncTest(unittest.TestCase):
         self.assertTrue(value["extraKnownMarketplaces"]["vorski-imagineering"]["autoUpdate"])
         self.assertTrue(value["enabledPlugins"]["imagineering@vorski-imagineering"])
 
+    def test_codex_declaration_keeps_other_plugins_settings_and_its_marketplace_name(self):
+        marketplace = self.root / ".agents" / "plugins" / "marketplace.json"
+        marketplace.parent.mkdir(parents=True)
+        marketplace.write_text(json.dumps({
+            "name": "team-tools", "interface": {"displayName": "Team tools"},
+            "plugins": [{"name": "other", "source": {"source": "url", "url": "https://example.invalid/other"},
+                         "policy": {"installation": "AVAILABLE", "authentication": "ON_USE"},
+                         "category": "Productivity"}]}), encoding="utf-8")
+        config = self.root / ".codex" / "config.toml"
+        config.parent.mkdir()
+        config.write_text('model = "keep-me"\n\n[plugins."imagineering@team-tools"]\n'
+                          'enabled = false\nnote = "keep-me-too"\n\n[plugins."other@team-tools"]\nenabled = true\n',
+                          encoding="utf-8")
+        self.init()
+        value = json.loads(marketplace.read_text(encoding="utf-8"))
+        self.assertEqual(value["name"], "team-tools")
+        self.assertEqual(value["interface"], {"displayName": "Team tools"})
+        self.assertEqual([plugin["name"] for plugin in value["plugins"]], ["other", "imagineering"])
+        text = config.read_text(encoding="utf-8")
+        self.assertIn('model = "keep-me"', text)
+        self.assertIn('[plugins."imagineering@team-tools"]\nenabled = true\nnote = "keep-me-too"', text)
+        self.assertIn('[plugins."other@team-tools"]\nenabled = true', text)
+
     def shim(self, *args, env=None):
         return subprocess.run([sys.executable, str(self.root / ".imagineering" / "holon"), *args], cwd=self.root,
                               capture_output=True, text=True, env=env or ENV)
@@ -128,6 +159,17 @@ class SyncTest(unittest.TestCase):
             prefs = self.root / ".imagineering" / "settings" / "my_preferences.md"
             prefs.write_text(f"- Plugin path: {PLUGIN}\n", encoding="utf-8")
             self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), PLUGIN)
+
+    def test_the_shim_finds_a_codex_marketplace_install(self):
+        self.init()
+        bare = dict(ENV)
+        bare.pop("IMAGINEERING_PLUGIN")
+        with tempfile.TemporaryDirectory() as home:
+            bare.update(CLAUDE_CONFIG_DIR=str(Path(home) / "claude"), CODEX_HOME=home)
+            install = Path(home) / "plugins" / "cache" / "vorski-imagineering" / "imagineering" / "1.0.5"
+            (install / "tools").mkdir(parents=True)
+            (install / "tools" / "holon.py").write_text("", encoding="utf-8")
+            self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), install)
 
     def test_a_commit_without_the_plugin_is_refused(self):
         self.init()

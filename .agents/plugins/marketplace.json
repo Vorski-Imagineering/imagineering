@@ -1,0 +1,20 @@
+{
+  "name": "vorski-imagineering",
+  "interface": {
+    "displayName": "Vorski Imagineering"
+  },
+  "plugins": [
+    {
+      "name": "imagineering",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Vorski-Imagineering/imagineering.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

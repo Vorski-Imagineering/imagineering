@@ -1,6 +1,6 @@
 ---
 name: run-status
-description: Say where a flow stands: its lead, its steps, who has and hasn't given their part, what's overdue, its documents and the flows it set off. Use when someone asks "where are we with …?", "who hasn't answered?", "what's the status of Chapter 3?", "what's left on the questionnaire?".
+description: 'Say where a flow stands: its lead, its steps, who has and hasn''t given their part, what''s overdue, its documents and the flows it set off. Use when someone asks "where are we with …?", "who hasn''t answered?", "what''s the status of Chapter 3?", "what''s left on the questionnaire?".'
 ---
 
 # Run status

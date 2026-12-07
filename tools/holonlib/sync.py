@@ -4,7 +4,7 @@ A project keeps no copy of the plugin. sync writes only what the project itself 
 .imagineering/holon (which finds the installed plugin and runs it, for assistants, Git hooks and the
 merge driver alike), the pre-commit hook that calls it, the release the project needs
 (.imagineering/release.json), the Imagineering part of AGENTS.md, the Git settings files and the
-declaration that offers the plugin to whoever opens the project in Claude Code.
+declarations that offer the plugin to whoever opens the project in Claude Code or Codex.
 
 build_pages builds the standard pages, the catalogue and the list of the project's own pages from the
 installed plugin on each computer, beside the project's own pages and theme, and keeps them out of Git.
@@ -81,6 +81,10 @@ DRIVER = "python3 .imagineering/holon merge-driver %O %A %B %P"
 COPY_DRIVER = "python3 .imagineering/holon.py merge-driver %O %A %B %P"  # a project that still has the copy
 MARKETPLACE = "vorski-imagineering"
 MARKETPLACE_SOURCE = {"source": "github", "repo": "Vorski-Imagineering/imagineering"}
+CODEX_SOURCE = {"source": "url", "url": "https://github.com/Vorski-Imagineering/imagineering.git"}
+CODEX_PLUGIN = {"name": release.NAME, "source": CODEX_SOURCE,
+                "policy": {"installation": "INSTALLED_BY_DEFAULT", "authentication": "ON_INSTALL"},
+                "category": "Productivity"}
 
 # What earlier releases copied into .imagineering/, removed by the plugin-only-install migration.
 COPIED_FILES = ("holon.py", "guard.py", "settings.py", "VERSION", "migrations.json", "CHANGELOG.md",
@@ -199,9 +203,8 @@ def page_problems(root):
     return problems
 
 
-def _declare_plugin(root, changed):
-    """Offer the plugin to whoever opens the project in Claude Code (.claude/settings.json), leaving the
-    project's other settings, and any update policy it chose, as they are."""
+def _declare_claude_plugin(root, changed):
+    """Offer the plugin in Claude Code, leaving other settings and its chosen update policy alone."""
     path = root / ".claude" / "settings.json"
     try:
         value = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -216,6 +219,61 @@ def _declare_plugin(root, changed):
     markets.setdefault(MARKETPLACE, {"source": dict(MARKETPLACE_SOURCE)})
     plugins[f"{release.NAME}@{MARKETPLACE}"] = True
     _write(path, json.dumps(value, indent=2) + "\n", changed, root)
+
+
+def _enable_codex_plugin(root, marketplace, changed):
+    """Enable Imagineering in this trusted project without disturbing its other Codex settings."""
+    path = root / ".codex" / "config.toml"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    heading = f'[plugins."{release.NAME}@{marketplace}"]'
+    match = re.search(rf"(?m)^\s*{re.escape(heading)}\s*(?:#.*)?$", text)
+    if not match:
+        new = text
+        if new and not new.endswith("\n"):
+            new += "\n"
+        if new and new.strip():
+            new += "\n"
+        new += heading + "\nenabled = true\n"
+    else:
+        end_match = re.search(r"(?m)^\s*\[", text[match.end():])
+        end = match.end() + end_match.start() if end_match else len(text)
+        body = text[match.end():end]
+        enabled = re.search(r"(?m)^(\s*)enabled\s*=.*$", body)
+        if enabled:
+            body = body[:enabled.start()] + enabled.group(1) + "enabled = true" + body[enabled.end():]
+        else:
+            body = "\nenabled = true" + body
+        new = text[:match.end()] + body + text[end:]
+        if new and not new.endswith("\n"):
+            new += "\n"
+    _write(path, new, changed, root)
+
+
+def _declare_codex_plugin(root, changed):
+    """Make Imagineering discoverable and enabled in Codex, preserving a project's other plugins."""
+    path = root / ".agents" / "plugins" / "marketplace.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        return  # do not replace a marketplace the project needs to repair
+    if not isinstance(value, dict):
+        return
+    marketplace = value.setdefault("name", MARKETPLACE)
+    if not isinstance(marketplace, str) or not marketplace:
+        return
+    interface = value.setdefault("interface", {"displayName": "Vorski Imagineering"})
+    plugins = value.setdefault("plugins", [])
+    if not isinstance(interface, dict) or not isinstance(plugins, list):
+        return
+    if not any(isinstance(plugin, dict) and plugin.get("name") == release.NAME for plugin in plugins):
+        plugins.append(CODEX_PLUGIN)
+    _write(path, json.dumps(value, indent=2) + "\n", changed, root)
+    _enable_codex_plugin(root, marketplace, changed)
+
+
+def _declare_plugin(root, changed):
+    _declare_claude_plugin(root, changed)
+    _declare_codex_plugin(root, changed)
 
 
 def sync(root, plugin, force=False):

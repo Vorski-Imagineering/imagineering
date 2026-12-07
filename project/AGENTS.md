@@ -1,6 +1,6 @@
 ## Imagineering
 
-This repository is the working home of a project, kept with the Imagineering plugin. Its records are plain data. The plugin itself is installed on each person's computer, not kept here: `.imagineering/holon` finds it and runs its tools, and its skills come with it. If `.imagineering/holon` says the plugin isn't installed, help the person install it (in Claude Code: `/plugin`, marketplace `Vorski-Imagineering/imagineering`, plugin `imagineering`).
+This repository is the working home of a project, kept with the Imagineering plugin. Its records are plain data. The plugin itself is installed on each person's computer, not kept here: `.imagineering/holon` finds it and runs its tools, and its skills come with it. If `.imagineering/holon` says the plugin isn't installed, help the person install it (Claude Code: `/plugin`, marketplace `Vorski-Imagineering/imagineering`, plugin `imagineering`; Codex: `codex plugin marketplace add Vorski-Imagineering/imagineering`, then `codex plugin add imagineering@vorski-imagineering` and start a new task).
 
 **At the start of a session:** run `python3 .imagineering/holon doctor --fix --quiet`, then `python3 .imagineering/holon waiting --person <me>` (who "me" is: `python3 .imagineering/holon whoami`). Tell the person in a line what is waiting on them, if anything.
 

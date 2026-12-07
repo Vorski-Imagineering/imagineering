@@ -2,6 +2,7 @@
 
 import re
 import unittest
+import json
 
 from tests.support import PLUGIN
 from holonlib import catalogue
@@ -19,6 +20,14 @@ DATA_FILES = re.compile(r"\b(runs\.js|people\.js|actions\.js|records\.js|holon\.
 
 def skill_files():
     return sorted(PLUGIN.glob("skills/*/SKILL.md")) + sorted(PLUGIN.glob("processes/*/skills/*/SKILL.md"))
+
+
+def _inside(path, folder):
+    try:
+        path.relative_to(folder)
+        return True
+    except ValueError:
+        return False
 
 
 def commands():
@@ -46,12 +55,37 @@ class SkillsTest(unittest.TestCase):
                     self.assertIn(step["skill"], names, f"{path.parent.name}.{step['id']}")
 
     def test_manifest_lists_process_skill_folders(self):
-        import json
-
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         listed = set(manifest.get("skills", []))
         for process in PROCESS_SKILLS:
             self.assertIn(f"./processes/{process}/skills/", listed)
+
+    def test_codex_manifest_is_valid_and_reaches_every_skill(self):
+        manifest = json.loads((PLUGIN / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "imagineering")
+        self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
+        for field in ("description", "author", "interface"):
+            self.assertIn(field, manifest)
+        roots = manifest["skills"] if isinstance(manifest["skills"], list) else [manifest["skills"]]
+        self.assertIn("./skills/", roots)
+        folders = []
+        for relative in roots:
+            self.assertTrue(relative.startswith("./"), relative)
+            folder = (PLUGIN / relative).resolve()
+            self.assertTrue(folder.is_dir(), relative)
+            self.assertTrue(_inside(folder, PLUGIN.resolve()), relative)
+            folders.append(folder)
+        for skill in skill_files():
+            self.assertTrue(any(_inside(skill.resolve(), folder) for folder in folders), skill)
+
+    def test_codex_marketplace_points_at_the_repository_root(self):
+        market = json.loads((PLUGIN / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(market["name"], "vorski-imagineering")
+        plugin = next(entry for entry in market["plugins"] if entry["name"] == "imagineering")
+        self.assertEqual(plugin["source"], {
+            "source": "url", "url": "https://github.com/Vorski-Imagineering/imagineering.git"})
+        self.assertIn(plugin["policy"]["installation"], {"AVAILABLE", "INSTALLED_BY_DEFAULT", "NOT_AVAILABLE"})
+        self.assertIn(plugin["policy"]["authentication"], {"ON_INSTALL", "ON_USE"})
 
     def test_create_theme_covers_the_brief(self):
         text = (PLUGIN / "skills" / "create-theme" / "SKILL.md").read_text(encoding="utf-8")

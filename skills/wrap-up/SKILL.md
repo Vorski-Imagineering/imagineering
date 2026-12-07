@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: Close a working session in an Imagineering project so nothing is lost: find what was said or made but not recorded, keep what was learned, commit and push, then check in, and say whether it is safe to close. Use when someone says "wrap up", "I'm done for today", "that's it for now", "let's stop here", "are we OK to close?", "anything outstanding?", or when the session-start note says their last session ended without a check-in.
+description: 'Close a working session in an Imagineering project so nothing is lost: find what was said or made but not recorded, keep what was learned, commit and push, then check in, and say whether it is safe to close. Use when someone says "wrap up", "I''m done for today", "that''s it for now", "let''s stop here", "are we OK to close?", "anything outstanding?", or when the session-start note says their last session ended without a check-in.'
 ---
 
 # Wrap up

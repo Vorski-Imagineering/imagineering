@@ -83,8 +83,11 @@ def main(argv):
     if not found:
         print("The Imagineering plugin isn't installed on this computer, and this project needs it.\n"
               "In Claude Code: /plugin, add the marketplace Vorski-Imagineering/imagineering, install "
-              "imagineering, then restart.\nOr clone https://github.com/Vorski-Imagineering/imagineering "
-              "and add the line '- Plugin path: <that folder>' to .imagineering/settings/my_preferences.md.",
+              "imagineering, then restart.\n"
+              "In Codex: codex plugin marketplace add Vorski-Imagineering/imagineering, then "
+              "codex plugin add imagineering@vorski-imagineering and start a new task.\n"
+              "Or clone https://github.com/Vorski-Imagineering/imagineering and add the line "
+              "'- Plugin path: <that folder>' to .imagineering/settings/my_preferences.md.",
               file=sys.stderr)
         return 3
     if argv[:1] == ["where"]:
