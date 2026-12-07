@@ -11,7 +11,7 @@ description: Show what is waiting on the person at the keyboard and walk them th
 
 ## What is waiting
 
-`python3 .imagineering/holon waiting --person <me> --json`. Tell them plainly, overdue things first:
+`python3 .imagineering/holon waiting --person <me> --json`: their parts in flow steps, and their open to-dos (items with `"kind": "to-do"`, such as ones taken on at a meeting logged with no flow). Tell them plainly, overdue things first:
 
 > Two things are waiting on you: your answers to the Chapter 3 goals questionnaire (due Friday), and your view on the team in Chapter 3.
 

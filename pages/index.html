@@ -79,7 +79,7 @@ HP.load(function () {
   var todosOpen = HP.artifacts("to-do").filter(function (t) { return t.band !== "finished"; });
   var glance = document.getElementById("glance");
   [[runsOpen.length, runsOpen.length === 1 ? "flow under way" : "flows under way", "run.html"],
-   [todosOpen.length, todosOpen.length === 1 ? "open to-do" : "open to-dos", "records.html"],
+   [todosOpen.length, todosOpen.length === 1 ? "open to-do" : "open to-dos", "todos.html"],
    [HP.documents().length, HP.documents().length === 1 ? "document" : "documents", "documents.html"],
    [HP.artifacts("decision").length, HP.artifacts("decision").length === 1 ? "decision" : "decisions", "records.html"]
   ].forEach(function (s) {

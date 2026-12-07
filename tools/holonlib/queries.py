@@ -34,6 +34,21 @@ def waiting(project, person=None):
     return items
 
 
+def todos(project, person=None):
+    """Open to-dos (not finished), with their owner: what someone has taken on outside any flow step, as from
+    a meeting logged with no flow. Overdue first, then by due date."""
+    today = model.today()
+    items = []
+    for todo in project.artifacts.get("to-do", []):
+        if todo.get("band") == "finished" or (person and todo.get("owner") != person):
+            continue
+        due = todo.get("due")
+        items.append({"kind": "to-do", "id": todo["id"], "title": todo.get("title") or todo["id"],
+                      "person": todo.get("owner"), "due": due, "overdue": bool(due) and due < today})
+    items.sort(key=lambda i: (not i["overdue"], i["due"] or "9999", i["title"]))
+    return items
+
+
 def status(project, run_id):
     run = project.require(run_id, "run")
     today = model.today()
