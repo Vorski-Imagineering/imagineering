@@ -14,7 +14,7 @@ This repository is the working home of a project, kept with the Imagineering plu
 
 **Words people see:** use METIS's words, as the pages do (Flows, Documents, History, About): a process definition is a **journey**, each time one is started (a run) is a **flow**, its participants are **members**, the person who leads it is its **lead (responsible)**, and an artifact is a **document**. The data, the tools and the command names keep `process`, `run`, `participants` and `artifact`.
 
-**Shared prompts:** `python3 .imagineering/holon prompt` lists the plugin's standard prompts (`team-emails`: how we write emails to teammates; `start`: the prompts a member pastes to start and to follow up). Read `python3 .imagineering/holon prompt team-emails` before drafting any email to a teammate. A project's own copy in `.imagineering/project/prompts/<name>.md` wins over the plugin's.
+**Shared prompts:** `python3 .imagineering/holon prompt` lists the plugin's standard prompts (`team-emails`: how we write emails to teammates; `start`: the prompts a member pastes to start and to follow up). Read `python3 .imagineering/holon prompt team-emails` before drafting any email to a teammate. Each lives in this project, in `.imagineering/project/prompts/<name>.md`, copied from the plugin when the project is set up or upgraded; edit it there. When the plugin has a newer version, `doctor` says so; take it only on the person's yes (`python3 .imagineering/holon prompt <name> --update`).
 
 **Bringing someone in:** the `invite-member` skill records them, invites them to the GitHub repository on the sender's yes, and drafts their welcome email.
 

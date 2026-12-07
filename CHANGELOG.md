@@ -31,6 +31,17 @@ change it makes, and `migrations.json` lists them in order.
   taken as newer, so `upgrade` runs without `--force`. When the plugin is older, the message says the
   history may have been replaced and gives the exact marketplace and plugin update commands.
 
+## 7 December 2026: the shared prompts live in each project
+
+- `holon.py sync` (run by set-up and upgrade) copies each of the plugin's prompts into the project's
+  `.imagineering/project/prompts/` when the project has none of that name. It never overwrites one. The
+  copy's front matter carries a `from plugin:` fingerprint of the text it was made from.
+- `holon.py doctor` says when the plugin has a newer version of a prompt than the project's copy, and
+  whether the copy has been edited here. `holon.py prompt <name> --update` takes the plugin's version
+  (refused over changes made in the project, unless `--force`); `--plugin` prints the plugin's version.
+  `holon.py prompt` with no name lists each prompt with its state.
+- A copy made by hand (no fingerprint) is the project's own: doctor leaves it alone.
+
 ## 7 December 2026: bringing a new member in
 
 - A new **`invite-member`** skill brings someone into a project: it records them (with their GitHub

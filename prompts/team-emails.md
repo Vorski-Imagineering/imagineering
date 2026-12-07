@@ -2,7 +2,7 @@
 name: How we write team emails
 for: any email from one of us to a teammate or close collaborator (a welcome, feedback, a handover, an ask, news)
 agreed: Victor Vorski, 7 Dec 2026
-override: a project keeps its own version in .imagineering/project/prompts/team-emails.md, which wins over this one
+kept: each project has its own copy in .imagineering/project/prompts/team-emails.md, made from this one when the project is set up or upgraded; edit the copy there
 ---
 
 # How we write team emails

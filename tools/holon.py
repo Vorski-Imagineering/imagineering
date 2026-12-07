@@ -292,7 +292,7 @@ def cmd_whoami(args):
     print(log.who_am_i(root))
 
 
-PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
 def repository_url(root):
@@ -316,26 +316,39 @@ def repository_url(root):
 
 
 def cmd_prompt(args):
-    """Print one of the shared prompts: the project's own (.imagineering/project/prompts/<name>.md) if it has
-    one, else the plugin's. {repository}, {project} and {name} are filled in where known."""
+    """Print one of the shared prompts: the project's copy (.imagineering/project/prompts/<name>.md), else the
+    plugin's. {repository}, {project} and {name} are filled in where known. --update takes the plugin's version."""
+    from holonlib import prompts
+
     try:
         root = find_root(args.root)
     except (FileNotFoundError, NotAProject):
         root = None
-    names = sorted(p.stem for p in PROMPTS.glob("*.md"))
+    names = set(prompts.names(PLUGIN_ROOT))
     if root is not None:
-        names = sorted(set(names) | {p.stem for p in (root / layout.project_definitions(root) / "prompts").glob("*.md")})
+        names |= {p.stem for p in prompts.project_folder(root).glob("*.md")}
+    names = sorted(names)
     if not args.name:
-        print("\n".join(names))
+        for name in names:
+            print(name + (f"  ({prompts.state(root, PLUGIN_ROOT, name)})" if root is not None else ""))
         return
-    own = root / layout.project_definitions(root) / "prompts" / f"{args.name}.md" if root is not None else None
-    path = own if own is not None and own.is_file() else PROMPTS / f"{args.name}.md"
+    if args.update:
+        if root is None:
+            raise Refused("--update needs a project")
+        try:
+            path = prompts.update(root, PLUGIN_ROOT, args.name, force=args.force)
+        except ValueError as problem:
+            raise Refused(str(problem))
+        print(f"Took the plugin's {args.name} prompt: {path.relative_to(root)}. Commit it.")
+        return
+    own = prompts.project_folder(root) / f"{args.name}.md" if root is not None else None
+    path = own if own is not None and own.is_file() and not args.plugin else prompts.plugin_folder(PLUGIN_ROOT) / f"{args.name}.md"
     if not path.is_file():
         raise Refused(f"No prompt called {args.name!r}. Prompts: {', '.join(names)}")
-    text = path.read_text(encoding="utf-8")
     if args.where:
         print(path)
         return
+    text = path.read_text(encoding="utf-8")
     fill = {}
     if root is not None:
         fill["repository"] = repository_url(root)
@@ -710,10 +723,13 @@ def build_parser():
     p.set_defaults(func=cmd_whoami)
 
     p = sub.add_parser("prompt", parents=[common],
-                       help="print a shared prompt (the project's own copy wins); no name lists them")
+                       help="print a shared prompt (the project's copy, else the plugin's); no name lists them")
     p.add_argument("name", nargs="?")
     p.add_argument("--person", help="the name to fill in for {name}")
     p.add_argument("--where", action="store_true", help="print which file is used, not the prompt")
+    p.add_argument("--plugin", action="store_true", help="the plugin's version, not the project's copy")
+    p.add_argument("--update", action="store_true", help="replace the project's copy with the plugin's version")
+    p.add_argument("--force", action="store_true", help="with --update: even over changes made in the project")
     p.set_defaults(func=cmd_prompt)
 
     p = sub.add_parser("checkin", parents=[common], help="record what you did, what's next, what you need")
