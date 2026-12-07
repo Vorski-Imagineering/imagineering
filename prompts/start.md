@@ -8,25 +8,41 @@ fill: "python3 .imagineering/holon prompt start --person '<Full name>'" fills in
 
 ## Start (once)
 
-Open Claude Code or Codex, whichever you use (if you have neither yet: [Claude Code](https://claude.com/claude-code) or [Codex](https://openai.com/codex)). First accept the invitation to the repository, from GitHub's email or at github.com/notifications. Then paste:
+Do this in **Claude Code**, step by step. Not in a claude.ai chat, a Claude Project or Cowork: those can
+read the repository but don't have the plugin, so they make up pages instead of showing the real dashboard.
+(If you use Codex instead, the same prompts work there, in the project folder. The steps below are for
+Claude Code or Codex users alike from step 4.)
 
-```
-Clone the private GitHub repository {repository} into a folder on my computer. If I'm not signed in to GitHub yet, help me sign in first. Then tell me how to open that folder here.
-```
+1. **Install the Claude desktop app** from [claude.com/download](https://claude.com/download) and sign in.
+   Claude Code is its **Code** tab. (Or use [Claude Code](https://claude.com/claude-code) in a terminal.)
+2. **Accept the invitation** to the repository, from GitHub's email or at github.com/notifications.
+3. **Open the Code tab** (not Chat, not Cowork), start a new session in any folder, such as your home
+   folder, and paste:
 
-Open the folder as it tells you. When it offers the Imagineering plugin, say yes. If it doesn't offer it, paste:
+   ```
+   Clone the private GitHub repository {repository} into a folder on my computer. If I'm not signed in to GitHub yet, help me sign in first. Then tell me how to open that folder here.
+   ```
 
-```
-Install the Imagineering plugin from the Vorski-Imagineering/imagineering marketplace, then tell me if I need to restart.
-```
+4. **Open the project folder.** In the Code tab, start a **new session** and choose the folder it just
+   cloned (in a terminal: `cd` into it and run `claude`). Every session for this project starts in that
+   folder.
+5. **Add the plugin.** When it offers the Imagineering plugin, say yes. If it doesn't offer it, paste:
 
-Then paste:
+   ```
+   Install the Imagineering plugin from the Vorski-Imagineering/imagineering marketplace, then tell me if I need to restart.
+   ```
 
-```
-I'm {name}. Set me up in this project, show the dashboard, and tell me what's waiting on me.
-```
+6. **Set yourself up.** Paste:
 
-It takes you through what's yours, one thing at a time, and records your answers.
+   ```
+   I'm {name}. Set me up in this project, show the dashboard, and tell me what's waiting on me.
+   ```
+
+7. **Check you're in the right place.** Its answer names the project, and the dashboard opens within
+   seconds, beside the chat or in your browser. If it starts writing a page, "puts it online" or makes an
+   artifact, you're in the wrong place: go back to step 4.
+
+From there it takes you through what's yours, one thing at a time, and records your answers.
 
 ## Every time
 

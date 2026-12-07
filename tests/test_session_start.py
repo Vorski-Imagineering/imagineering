@@ -29,6 +29,18 @@ class OutsideAProjectTest(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
 
+class OneFolderTooHighTest(unittest.TestCase):
+    def test_points_to_the_project_folder_below(self):
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder) / "Team" / "Pop-Up Village"
+            (project / ".imagineering" / "data").mkdir(parents=True)
+            (project / ".imagineering" / "data" / "holon.js").write_text("", encoding="utf-8")
+            result = run_hook("session-start", folder)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("outside an Imagineering project", result.stdout)
+        self.assertIn("Pop-Up Village", result.stdout)
+
+
 class SessionStartTest(RunCase, unittest.TestCase):
     def setUp(self):
         super().setUp()

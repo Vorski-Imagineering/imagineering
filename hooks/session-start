@@ -25,10 +25,37 @@ def session_source():
         return ""
 
 
+def is_project(folder):
+    return (folder / ".imagineering" / "data" / "holon.js").is_file() or (folder / "holon.js").is_file()
+
+
+def projects_below(folder, depth=2):
+    """Imagineering projects in the folders just below this one, for a session opened one level too high."""
+    found, level = [], [folder]
+    for _ in range(depth):
+        nxt = []
+        for parent in level:
+            try:
+                children = [c for c in parent.iterdir() if c.is_dir() and not c.name.startswith(".")]
+            except OSError:
+                continue
+            for child in children[:200]:
+                (found if is_project(child) else nxt).append(child)
+        level = nxt
+    return found
+
+
 def main():
     offer = session_source() in ("", "startup", "clear")
     project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-    if not ((project / ".imagineering" / "data" / "holon.js").is_file() or (project / "holon.js").is_file()):
+    if not is_project(project):
+        below = projects_below(project) if project != Path.home() else []
+        if below:
+            names = ", ".join(str(p) for p in below[:5])
+            print(f"This session is open outside an Imagineering project; the project folder is below it: {names}. "
+                  "The plugin's pages and skills work only in a session opened in that folder. Tell them in one "
+                  "line to start a new session there (in the desktop app, a new Code session with that folder; "
+                  "in a terminal, cd into it and run claude), and don't make a dashboard or page here meanwhile.")
         return
     plugin = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
     sys.path.insert(0, str(plugin / "tools"))
