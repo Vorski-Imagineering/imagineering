@@ -13,8 +13,10 @@ project's .imagineering/holon, which finds the installed plugin:
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,17 +65,81 @@ def need_why(args):
 # ---- commands -------------------------------------------------------------------------------
 
 
+def _init(root, args, who, why):
+    """What init does, in root; returns the lines it says."""
+    notes = []
+    made = init(root, args.name, args.short, args.kind, who, why, description=args.description, parent=args.parent,
+                notes=notes)
+    lines = notes + ["Started the project." if made else "The project is already set up; nothing changed."]
+    if args.plugin:
+        changed = sync.sync(root, args.plugin)
+        migrations.upgrade(root, args.plugin, who, why)
+        _, fixed = sync.doctor(root, fix=True)
+        lines.append(f"Set the project up to run from the plugin ({len(changed)} files).")
+        lines += fixed
+    if made:
+        import guard
+
+        try:
+            flagged = guard.scan_all(root)
+        except (OSError, subprocess.CalledProcessError):  # not a Git repository yet: doctor says so
+            flagged = []
+        if flagged:
+            lines.append(f"The guard flags {len(flagged)} thing{'s' if len(flagged) != 1 else ''} already in the repository (python3 .imagineering/holon "
+                         f"guard scan-all says where). What isn't sensitive can be allowed, one pattern a line, in "
+                         f"{guard.ALLOW_FILE}.")
+    return lines
+
+
+def _tree(root):
+    found = {}
+    for path in Path(root).rglob("*"):
+        rel = path.relative_to(root)
+        if rel.parts[0] == ".git" or path.is_dir() and not path.is_symlink():
+            continue
+        found[rel.as_posix()] = os.readlink(path) if path.is_symlink() else path.read_bytes()
+    return found
+
+
+def _git_config(root):
+    result = subprocess.run(["git", "-C", str(root), "config", "--local", "--list"], capture_output=True, text=True)
+    return set(result.stdout.splitlines()) if result.returncode == 0 else set()
+
+
+def init_dry_run(args, who, why):
+    """Run init on a copy of the repository and say what it would add, change and remove, and the Git
+    settings it would make. Nothing in the repository is touched."""
+    root = Path(args.root).resolve()
+    if (root / ".git").exists() and not (root / ".git").is_dir():
+        # a worktree or submodule: its Git settings live elsewhere, and a copy would still change them
+        raise Refused("A dry run needs the repository's main clone, not a worktree or submodule.")
+    with tempfile.TemporaryDirectory() as scratch:
+        copy = Path(scratch) / root.name
+        shutil.copytree(root, copy, symlinks=True, ignore_dangling_symlinks=True)
+        before, config = _tree(copy), _git_config(copy)
+        said = _init(copy, args, who, why)
+        after, config_after = _tree(copy), _git_config(copy)
+    lines = ["A dry run: nothing in this repository was changed. Init would say:"] + ["  " + l for l in said]
+    for label, names in (("add", sorted(set(after) - set(before))),
+                         ("change", sorted(n for n in set(after) & set(before) if after[n] != before[n])),
+                         ("remove", sorted(set(before) - set(after)))):
+        if names:
+            lines.append(f"It would {label} {len(names)} files:")
+            lines += ["  " + n for n in names]
+    settings = sorted(config_after - config)
+    if settings:
+        lines.append("It would set, in this clone's Git settings:")
+        lines += ["  " + s for s in settings]
+    return lines
+
+
 def cmd_init(args):
     who = log.who_am_i(args.root, args.who)
-    made = init(args.root, args.name, args.short, args.kind, who, need_why(args),
-                description=args.description, parent=args.parent)
-    print("Started the project." if made else "The project is already set up; nothing changed.")
-    if args.plugin:
-        changed = sync.sync(args.root, args.plugin)
-        migrations.upgrade(args.root, args.plugin, who, args.why)
-        _, fixed = sync.doctor(args.root, fix=True)
-        print(f"Set the project up to run from the plugin ({len(changed)} files)." +
-              ("".join("\n" + f for f in fixed)))
+    why = need_why(args)
+    if args.dry_run:
+        print("\n".join(init_dry_run(args, who, why)))
+        return
+    print("\n".join(_init(Path(args.root), args, who, why)))
 
 
 def cmd_add(args):
@@ -698,6 +764,8 @@ def build_parser():
     p.add_argument("--description")
     p.add_argument("--parent", help="short name of the parent repo, if any")
     p.add_argument("--plugin", help="the plugin folder: bring in its tools, pages and skills, then set up Git")
+    p.add_argument("--dry-run", action="store_true",
+                   help="say every file init would add or change, and the Git settings, without writing anything")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("add", parents=[common], help="add a person or an artifact")

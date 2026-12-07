@@ -10,6 +10,25 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: bringing in a repository that already has history
+
+- **Its own folders are used:** `init` uses a repository's own `research/`, `docs/` (or `documents/`,
+  `doc/`), `transcripts/` and legacy `plan/`, whatever their case, instead of adding `Research/` or
+  `Documents/` beside them, records them in the project's `document_folders`, and says so.
+- **`holon.py init --dry-run`** runs init on a copy and lists every file it would add, change or remove
+  and the Git settings it would make, without touching the repository.
+- **Its own Git hooks keep running:** when hooks move to `.imagineering/hooks`, the repository's earlier
+  hooks (an earlier `core.hooksPath`, `.githooks/`, `.husky/` or `.git/hooks/`) are chained: its
+  pre-commit from `pre-commit.local` (run after the guard), each other hook from a file of its name. Never
+  overwritten once there.
+- **`.gitignore`:** the project's own lines are never moved or removed; the plugin's block leaves out a
+  rule the project already has.
+- **`doctor`** reports five or more unrecorded files in one folder as one line, suggesting one record for
+  the folder, and `doctor --fix` removes the empty `.gitkeep` from a document folder that now holds files.
+- `init` says when the guard flags something already in the repository, and points to
+  `.imagineering/guard-allow.txt`. The `start-project` skill covers all of this, and says to have a
+  repository's own copy-and-paste checks skip `.imagineering/**`.
+
 ## 7 December 2026: a page for a document
 
 - A new **`doc-page`** skill and `holon.py doc-page <document>.md` command make a styled web page from one of a

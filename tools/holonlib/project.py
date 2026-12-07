@@ -10,6 +10,39 @@ PEOPLE = layout.PEOPLE
 FOLDERS = (layout.CHECKINS, layout.ARTIFACTS, layout.PROJECT / "processes",
            layout.PROJECT / "types", layout.PROJECT / "prompts")
 HUMAN_FOLDERS = (Path("Documents"), Path("Transcripts"), Path("Research"))
+# Names a repository may already use for each of them, matched without regard to case.
+FOLDER_ALIASES = {"Documents": ("documents", "docs", "doc"), "Transcripts": ("transcripts",),
+                  "Research": ("research",)}
+LEGACY_DOCUMENT_FOLDERS = ("plan",)
+
+
+def existing_folder(root, aliases):
+    """The repository's own folder with one of these names, whatever its case (an exact match first)."""
+    folders = [p.name for p in Path(root).iterdir() if p.is_dir() and not p.name.startswith(".")]
+    for alias in aliases:
+        exact = [f for f in folders if f == alias]
+        loose = [f for f in folders if f.lower() == alias.lower()]
+        if exact or loose:
+            return (exact or loose)[0]
+    return None
+
+
+def document_folders(root):
+    """The folders a new project's documents go in: the repository's own where it has them, else the standard
+    ones. Returns (folders, notes on which of the repository's folders are used)."""
+    folders, notes = [], []
+    for standard in HUMAN_FOLDERS:
+        name = standard.name
+        found = existing_folder(root, (name,) + FOLDER_ALIASES[name])
+        folders.append(found or name)
+        if found and found != name:
+            notes.append(f"Using your {found}/ for {name.lower()}.")
+    for legacy in LEGACY_DOCUMENT_FOLDERS:
+        found = existing_folder(root, (legacy,))
+        if found and found not in folders:
+            folders.append(found)
+            notes.append(f"Using your {found}/ for documents too.")
+    return folders, notes
 
 
 class NotAProject(Exception):
@@ -134,8 +167,10 @@ class Project:
         return log.append_action(self.root, who, did, on, why, change=change, checkin=checkin)
 
 
-def init(root, name, short, kind, who, why, description=None, parent=None):
-    """Create a project's records and folders. Never overwrites; returns True if anything was made."""
+def init(root, name, short, kind, who, why, description=None, parent=None, notes=None):
+    """Create a project's records and folders. Never overwrites; returns True if anything was made. A
+    repository's own document folders (research/, docs/ ...) are used rather than added beside, and notes (a
+    list) gets a line for each."""
     root = Path(root)
     model.slugify(short)  # a short name must be usable in ids
     if model.ID_RE.match(f"{short}:x/x") is None:
@@ -147,17 +182,24 @@ def init(root, name, short, kind, who, why, description=None, parent=None):
         if existing[0].get("short") != short:
             raise Refused(f"This folder is already the project {existing[0].get('short')!r}.")
         made = False
+        human = [Path(f) for f in existing[0].get("document_folders") or []] or list(HUMAN_FOLDERS)
     else:
+        folders, found = document_folders(root)
+        human = [Path(f) for f in folders]
+        if notes is not None:
+            notes += found
         holon = {"name": name, "short": short, "kind": kind, "description": description, "parent": parent,
                  "children": [], "github": None, "types": [], "plugin_version": None,
                  "schema_version": None, "migrations": []}
+        if folders != [f.name for f in HUMAN_FOLDERS]:
+            holon["document_folders"] = folders
         datafile.write(root / layout.HOLON, "holon", [holon], order=model.ORDER["holon"])
         made = True
     for path, data_name in ((layout.RUNS, "runs"), (layout.PEOPLE, "people"), (layout.ACTIONS, "actions")):
         if not (root / path).exists():
             datafile.write(root / path, data_name, [])
             made = True
-    for folder in FOLDERS + HUMAN_FOLDERS:
+    for folder in list(FOLDERS) + human:
         target = root / folder
         if not target.exists():
             target.mkdir(parents=True)

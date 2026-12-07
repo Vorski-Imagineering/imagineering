@@ -52,9 +52,13 @@ def gitignore_block(root):
             GITIGNORE_END]
 
 
+OLD_GITIGNORE_MARK = "# Imagineering: personal settings stay on each person's computer"
+
+
 def _write_gitignore(root, changed):
     """Keep the plugin's rules in one marked block at the end of .gitignore, and tidy away the loose
-    lines older versions appended (the project's own rules are kept as they are, in order)."""
+    lines older versions appended, from their marker on. The project's own rules are kept as they are, in
+    order, and the block leaves out a rule the project already has, so the project never loses one."""
     path = root / ".gitignore"
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     lines = text.splitlines()
@@ -65,14 +69,20 @@ def _write_gitignore(root, changed):
     loose = set(OLD_GITIGNORE_LINES)
     if layout.compact(root):
         loose |= LEGACY_SETTINGS_LINES
-    own = [l for l in lines if l not in loose]
+    mark = next((i for i, l in enumerate(lines) if l == OLD_GITIGNORE_MARK), None)
+    if mark is None:
+        own = list(lines)
+    else:  # what older versions appended comes after their marker; the lines above it are the project's own
+        own = lines[:mark] + [l for l in lines[mark:] if l not in loose]
     tidy = []
     for line in own:
         if line.strip() or (tidy and tidy[-1].strip()):
             tidy.append(line)
     while tidy and not tidy[-1].strip():
         tidy.pop()
-    new = ("\n".join(tidy) + "\n\n" if tidy else "") + "\n".join(gitignore_block(root)) + "\n"
+    theirs = {l.strip() for l in tidy if l.strip() and not l.startswith("#")}
+    block = [l for l in gitignore_block(root) if l.startswith(("#", "!")) or l not in theirs]
+    new = ("\n".join(tidy) + "\n\n" if tidy else "") + "\n".join(block) + "\n"
     _write(path, new, changed, root)
 
 
@@ -81,6 +91,17 @@ ALLOW_HEADER = ("# Patterns (regular expressions, one per line) for things the g
 HOOKS_PATH = ".imagineering/hooks"
 LOCAL_HOOK = HOOKS_PATH + "/pre-commit.local"  # the project's own extra check: sync never writes it
 SHIM = ".imagineering/holon"
+GIT_HOOKS = ("applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
+             "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout", "post-merge",
+             "pre-push", "post-rewrite", "pre-auto-gc", "reference-transaction")
+CHAIN = """#!/bin/sh
+# Written by Imagineering when this repository's hooks moved to .imagineering/hooks: runs the {name} hook
+# the repository had before, when it is there. Edit or delete this file as you like; sync leaves it alone.
+hook="{path}"
+[ -f "$hook" ] || exit 0
+if [ -x "$hook" ]; then exec "$hook" "$@"; fi
+exec sh "$hook" "$@"
+"""
 DRIVER = "python3 .imagineering/holon merge-driver %O %A %B %P"
 COPY_DRIVER = "python3 .imagineering/holon.py merge-driver %O %A %B %P"  # a project that still has the copy
 MARKETPLACE = "vorski-imagineering"
@@ -467,6 +488,58 @@ def stray_theme_classes(root):
             if n not in shared and not re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text)]
 
 
+def _old_hooks(root, previous):
+    """(folder, hook files) of the hooks the repository ran before .imagineering/hooks: the earlier
+    core.hooksPath, .githooks/, .husky/ or Git's own hooks folder, whichever has any first."""
+    common = Path(_git(root, "rev-parse", "--git-common-dir").stdout.strip() or ".git")
+    own = common if common.is_absolute() else root / common
+    places = ([previous] if previous and previous != HOOKS_PATH else []) + [".githooks", ".husky", own / "hooks"]
+    for place in places:
+        folder = Path(place) if Path(place).is_absolute() else root / place
+        if folder.resolve() == (root / HOOKS_PATH).resolve() or not folder.is_dir():
+            continue
+        husky = ".husky" in folder.parts  # husky runs its hook files through sh, executable or not
+        hooks = sorted(p for p in folder.iterdir()
+                       if p.is_file() and p.name in GIT_HOOKS and (husky or os.access(p, os.X_OK)))
+        if hooks:
+            return folder, hooks
+    return None, []
+
+
+def chain_hooks(root, previous=None):
+    """Keep running the repository's own hooks once hooks come from .imagineering/hooks: its pre-commit from
+    pre-commit.local (which the plugin's pre-commit runs after the guard), each other hook from a file of
+    that name. Never overwrites one. Returns plain sentences on what it wrote."""
+    root = Path(root)
+    folder, hooks = _old_hooks(root, previous)
+    written = []
+    for hook in hooks:
+        target = root / (LOCAL_HOOK if hook.name == "pre-commit" else f"{HOOKS_PATH}/{hook.name}")
+        if target.exists():
+            continue
+        try:
+            path = hook.relative_to(root).as_posix()
+        except ValueError:
+            path = str(hook)
+        _write(target, CHAIN.format(name=hook.name, path=path), [], root, executable=True)
+        written.append(f"{target.relative_to(root).as_posix()} runs your {path}")
+    if not written:
+        return []
+    return ["Kept your own Git hooks running: " + "; ".join(written) + "."]
+
+
+def remove_placeholders(root):
+    """Delete the .gitkeep that init put in each document folder once the folder holds something else.
+    Returns the folders it was taken from."""
+    gone = []
+    for folder in directory._folders(root):
+        keep = Path(root) / folder / ".gitkeep"
+        if keep.is_file() and keep.stat().st_size == 0 and any(p.name != ".gitkeep" for p in keep.parent.iterdir()):
+            keep.unlink()
+            gone.append(folder + "/")
+    return gone
+
+
 def doctor(root, fix=False, plugin=None):
     """Return (problems still open, things fixed), both as plain sentences.
 
@@ -478,8 +551,10 @@ def doctor(root, fix=False, plugin=None):
     if _git(root, "rev-parse", "--git-dir").returncode != 0:
         return ["This folder is not a Git repository, so history and the guard can't work. Run git init."], fixed
 
-    if _git(root, "config", "core.hooksPath").stdout.strip() != HOOKS_PATH:
+    previous = _git(root, "config", "core.hooksPath").stdout.strip()
+    if previous != HOOKS_PATH:
         if fix and (root / HOOKS_PATH / "pre-commit").exists():
+            fixed += chain_hooks(root, previous)
             _git(root, "config", "core.hooksPath", HOOKS_PATH)
             fixed.append("Turned on the check that keeps sensitive information out of commits (git hooks).")
         else:
@@ -496,8 +571,13 @@ def doctor(root, fix=False, plugin=None):
     # --git-path follows core.hooksPath, so ask for Git's own folder and look in its hooks/.
     common = Path(_git(root, "rev-parse", "--git-common-dir").stdout.strip() or ".git")
     own_hook = (common if common.is_absolute() else root / common) / "hooks" / "pre-commit"
-    if own_hook.exists():
-        problems.append(f"This clone has its own pre-commit hook ({own_hook.relative_to(root)}), which no longer "
+    local_text = (root / LOCAL_HOOK).read_text(encoding="utf-8", errors="replace") if (root / LOCAL_HOOK).is_file() else ""
+    try:
+        own_rel = own_hook.relative_to(root).as_posix()
+    except ValueError:
+        own_rel = str(own_hook)
+    if own_hook.exists() and own_rel not in local_text:
+        problems.append(f"This clone has its own pre-commit hook ({own_rel}), which no longer "
                         "runs now that hooks come from .imagineering/hooks. If it matters, move it to "
                         f"{LOCAL_HOOK} (executable), which runs after the guard and which sync leaves alone.")
     local_hook = root / LOCAL_HOOK
@@ -558,6 +638,11 @@ def doctor(root, fix=False, plugin=None):
             problems.append("The document index doesn't match the records (edited by hand, or mixed in a pull). "
                             "Run holon.py doctor --fix to write it again.")
         problems += directory.file_problems(root)
+        if fix:
+            gone = remove_placeholders(root)
+            if gone:
+                fixed.append(f"Removed the empty-folder placeholder (.gitkeep) from {', '.join(gone)}, which now "
+                             "hold files.")
 
     try:
         problems += release.problems(root, plugin)
