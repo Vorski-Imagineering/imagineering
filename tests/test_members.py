@@ -104,9 +104,9 @@ class StartBlockTest(unittest.TestCase):
         for needed in ("Claude Code or Codex", "Clone the private GitHub repository {repository}",
                        "help me sign in first", "Imagineering plugin",
                        "I'm {name}. Set me up in this project, show the dashboard, and tell me what's waiting on me.",
-                       "Pull the latest", "What's my work?", "Follow our team-email prompt", "Check in."):
+                       "Pull the latest", "What's my work?", "Follow our team-update and team-emails prompts", "Check in."):
             self.assertIn(needed, text)
-        self.assertLess(text.index("Follow our team-email prompt"), text.index("Check in."))
+        self.assertLess(text.index("Follow our team-update and team-emails prompts"), text.index("Check in."))
 
     def test_first_run_is_the_same_in_codex(self):
         # Codex has no session-start hook: the project's AGENTS.md carries the first run.

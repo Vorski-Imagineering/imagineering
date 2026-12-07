@@ -66,13 +66,13 @@ What's my work?
 Help me with my work in {project}, one thing at a time, and record what I did.
 ```
 
-**4. Send an update:**
+**4. Send an update** (as an email; or say "as a Slack post" or "as a short message" instead):
 
 ```
-Draft an update email to the team: what I did and decided, and what is still open. Follow our team-email prompt.
+Draft my team update for {project} as an email: what I did and decided, and what is still open. Follow our team-update and team-emails prompts.
 ```
 
-The assistant drafts the email for you to check. Send it yourself, or tell it "send it" if your email is connected.
+The assistant drafts it for you to check. Send it yourself, or tell it "send it" if your email or Slack is connected.
 
 **5. Check in, last** (what you did, what's next, what you need; it also saves and shares your work):
 

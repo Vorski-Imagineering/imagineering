@@ -27,7 +27,7 @@ class PromptsTest(ProjectCase, unittest.TestCase):
 
     def test_seed_copies_what_is_missing_with_a_fingerprint(self):
         written = prompts.seed(self.root, self.plugin)
-        self.assertEqual(sorted(p.name for p in written), ["start.md", "team-emails.md"])
+        self.assertEqual(sorted(p.name for p in written), ["build-in-public.md", "start.md", "team-emails.md", "team-update.md", "transcript-summary.md"])
         self.assertRegex(self.copy.read_text(), r"\nfrom plugin: [0-9a-f]{12}\n---\n")
         self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "current")
         self.assertEqual(prompts.seed(self.root, self.plugin), [])

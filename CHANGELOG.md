@@ -10,6 +10,21 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: prompts for team updates, transcript summaries and building in public
+
+- Three new shared prompts, copied into each project like `start` and `team-emails` (edit the copy in
+  `.imagineering/project/prompts/`):
+  - `team-update`: a member's update to the team as an email, a Slack post or a short message (WhatsApp,
+    Signal, a text), each a draft for the sender to check.
+  - `transcript-summary`: six ways to sum up a transcript: a quick recap, a meeting summary, decisions and
+    actions, what's mine, interview notes, and themes across several. Recording still goes through
+    `log-meeting`.
+  - `build-in-public`: LinkedIn, X or Bluesky, blog and milestone posts about the project, with what never
+    goes in a public post (people who haven't agreed, private project material, undecided things). The
+    author posts them; nothing is posted from here.
+- The `start` prompt's "Send an update" step now uses `team-update`, and offers Slack or a message instead
+  of email.
+
 ## 7 December 2026: documents open formatted; presentation pages are their own source
 
 - A Markdown document opens formatted on a new standard page, `document.html?id=…`: headings, lists, tables,
