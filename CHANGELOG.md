@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: a page for a document
+
+- A new **`doc-page`** skill and `holon.py doc-page <document>.md` command make a styled web page from one of a
+  project's Markdown documents (a concept, a proposal, a brief), written beside it. It takes the title,
+  the details before the first `---` and every section from the document, shows **Decided**, **Proposed**,
+  **Open** and **Gap** as coloured tags, and opens by double-click and in the app's panes with no server.
+- Optional `<document>.page.json` settings beside the document add colours, fact cards, a hero photo and a
+  place block: OpenStreetMap maps with marked points, distances, and photos from Wikimedia Commons, each
+  credited. `--fetch` downloads them once into a media folder beside the page; later builds need no network.
+  `holon.py doc-page --example-settings` prints every field. No data change and nothing new is synced.
+
 ## 7 December 2026: bringing a new member in
 
 - A new **`invite-member`** skill brings someone into a project: it records them (with their GitHub

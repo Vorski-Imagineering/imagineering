@@ -577,6 +577,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "doc-page",
+  "name": "doc-page",
+  "purpose": "Make a styled web page from one of the project's Markdown documents (a concept, a proposal, a brief), optionally with maps of the place and photos, that opens by double-click with no server."
+},
+{
+  "kind": "skill",
   "id": "draw-page",
   "name": "draw-page",
   "purpose": "Make a new page for the project from its data (a team page, a timeline of a flow, a board of to-dos), opening by double-click like the standard pages."

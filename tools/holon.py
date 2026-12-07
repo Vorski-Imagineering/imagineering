@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import catalogue, check, decisions, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
+from holonlib import catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -605,6 +605,22 @@ def cmd_doctor(args):
         print("All set.")
 
 
+def cmd_doc_page(args):
+    if args.example_settings:
+        print(json.dumps(docpage.example_settings(), ensure_ascii=False, indent=2))
+        return
+    if not args.files:
+        raise Usage("doc-page: name the Markdown document(s) to make pages from")
+    for name in args.files:
+        source = Path(name)
+        if not source.is_file() or source.suffix.lower() != ".md":
+            raise Usage(f"doc-page: {name} isn't a Markdown (.md) file")
+        try:
+            print(docpage.build(source, fetch=args.fetch))
+        except FileNotFoundError as problem:
+            raise Refused(str(problem))
+
+
 # ---- parser ---------------------------------------------------------------------------------
 
 
@@ -772,6 +788,12 @@ def build_parser():
     p.add_argument("name", help="<process>/<file> (for example workshop/workshop.html), or page")
     p.add_argument("to", nargs="?", help="where to copy it (a new file, or a folder)")
     p.set_defaults(func=cmd_template)
+
+    p = sub.add_parser("doc-page", parents=[common], help="make a styled web page from a Markdown document")
+    p.add_argument("files", nargs="*", help="the Markdown document(s); each page is written beside its document")
+    p.add_argument("--fetch", action="store_true", help="download the photos and map tiles its .page.json names")
+    p.add_argument("--example-settings", action="store_true", help="print an example <document>.page.json")
+    p.set_defaults(func=cmd_doc_page)
 
     p = sub.add_parser("pre-commit", help="(called by the Git hook) refuse commits with sensitive information")
     p.add_argument("rest", nargs=argparse.REMAINDER)
