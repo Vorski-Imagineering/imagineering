@@ -104,6 +104,37 @@ class HistoryTest(unittest.TestCase):
         self.assertIsNone(release._counted_on(clone, self.c, {"build": None, "sha": self.b}))
         self.assertIsNone(release._counted_on(clone, self.c, None))
 
+    def project(self, *releases):
+        """A project whose history records these release.json values, one commit each, the last one current."""
+        root = Path(self.tmp.name) / "project"
+        (root / ".imagineering").mkdir(parents=True)
+        git(root, "init", "-q", "-b", "main")
+        for value in releases:
+            (root / ".imagineering" / "release.json").write_text(json.dumps(value), encoding="utf-8")
+            git(root, "add", ".imagineering")
+            git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "Upgrade")
+        return root
+
+    def test_a_null_release_heals_from_the_last_named_one_in_the_projects_history(self):
+        # CyberFans 2027 and GEF Pop-Up Village, 2026-12-07: an upgrade from the shallow copy wrote null, and the
+        # next upgrade counted on from that null release, so it wrote null again.
+        clone = self.shallow()
+        named = {"version": "1.0.2", "build": 2, "sha": self.b, "date": None}
+        root = self.project(named, {"version": None, "build": None, "sha": self.c, "date": None})
+        self.assertIsNone(release.record(clone, release.project_release(root))["build"])
+        self.assertEqual(release.previous_release(root), named)
+        self.assertEqual(release.record(clone, release.previous_release(root))["version"], "1.0.3")
+
+    def test_a_named_release_is_counted_on_as_it_is(self):
+        current = {"version": "1.0.2", "build": 2, "sha": self.b, "date": None}
+        root = self.project({"version": "1.0.1", "build": 1, "sha": self.a, "date": None}, current)
+        self.assertEqual(release.previous_release(root), current)
+
+    def test_a_history_without_a_named_release_gives_the_current_one(self):
+        null = {"version": None, "build": None, "sha": self.c, "date": None}
+        self.assertEqual(release.previous_release(self.project(null)), null)
+        self.assertEqual(release.previous_release(self.tmp.name), release.project_release(self.tmp.name))
+
     def test_changes_lists_what_the_newer_release_brings(self):
         self.assertEqual(release.changes(self.at(self.a), self.at(self.c)), ["Add c", "Add b"])
 

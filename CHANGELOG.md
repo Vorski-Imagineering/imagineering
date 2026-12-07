@@ -36,6 +36,13 @@ change it makes, and `migrations.json` lists them in order.
     author posts them; nothing is posted from here.
 - The `start` prompt's "Send an update" step now uses `team-update`, and offers Slack or a message instead
   of email.
+## 7 December 2026: a null release.json heals on the next upgrade
+
+- When `.imagineering/release.json` already says `version: null` and `build: null` (written by an upgrade from
+  Claude Code's one-commit copy of the plugin before the fix below), `holon upgrade` and `sync` now count on
+  from the newest earlier `release.json` in the project's Git history that names a build, instead of from the
+  null one. A project whose history never named a build still needs its release written by hand, or an
+  upgrade from a full checkout of the plugin.
 
 ## 7 December 2026: documents open formatted; presentation pages are their own source
 

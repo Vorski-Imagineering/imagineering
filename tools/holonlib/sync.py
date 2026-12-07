@@ -333,7 +333,7 @@ def sync(root, plugin, force=False):
     _write(root / SHIM, (plugin / "project" / "holon").read_bytes(), changed, root, executable=True)
     _write(target / "hooks" / "pre-commit", (plugin / "tools" / "hooks" / "pre-commit").read_bytes(), changed, root,
            executable=True)
-    _write(target / release.RELEASE_FILE, json.dumps(release.record(plugin, release.project_release(root)), indent=2)
+    _write(target / release.RELEASE_FILE, json.dumps(release.record(plugin, release.previous_release(root)), indent=2)
            + "\n", changed, root)
     if not (target / "guard-allow.txt").exists():
         _write(target / "guard-allow.txt", ALLOW_HEADER, changed, root)
