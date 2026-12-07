@@ -115,6 +115,34 @@ class RecordsTest(ProjectCase, unittest.TestCase):
         self.assertEqual(last["change"]["band"], ["active", "finished"])  # the band goes with the state
         self.assertEqual(last["why"], "meeting agreed")
 
+    def test_remove_takes_a_record_out_and_logs_it(self):
+        cli(self.root, "add", "artifact", "--type", "decision", "--title", "Detail", "--why", "x")
+        code, out, err = cli(self.root, "remove", "demo:decision/detail", "--why", "only a detail")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Removed demo:decision/detail", out)
+        self.assertIsNone(Project(self.root).get("demo:decision/detail"))
+        last = actions(self.root)[-1]
+        self.assertEqual((last["did"], last["on"], last["why"]), ("removed decision", ["demo:decision/detail"],
+                                                                  "only a detail"))
+        self.assertEqual(last["change"]["record"][0]["title"], "Detail")
+        code, _, err = cli(self.root, "check")
+        self.assertEqual(code, 0, err)
+
+    def test_remove_refuses_a_record_something_refers_to(self):
+        cli(self.root, "add", "artifact", "--type", "decision", "--title", "Old", "--why", "x")
+        cli(self.root, "add", "artifact", "--type", "decision", "--title", "New", "--set",
+            'replaces="demo:decision/old"', "--why", "x")
+        code, _, err = cli(self.root, "remove", "demo:decision/old", "--why", "tidy")
+        self.assertNotEqual(code, 0)
+        self.assertIn("demo:decision/new", err)
+        self.assertIsNotNone(Project(self.root).get("demo:decision/old"))
+        code, _, err = cli(self.root, "remove", "ana", "--why", "tidy")
+        self.assertEqual(code, 0, err)  # nobody refers to Ana yet
+        code, _, err = cli(self.root, "remove", "demo:nothing/here", "--why", "tidy")
+        self.assertNotEqual(code, 0)
+        code, _, err = cli(self.root, "remove", "demo:decision/new")
+        self.assertNotEqual(code, 0)  # every change needs a reason
+
     def test_set_parses_json_values(self):
         cli(self.root, "add", "artifact", "--type", "decision", "--title", "Go", "--why", "x")
         cli(self.root, "set", "demo:decision/go", "approved=null", 'by=["ana","ben"]', "--why", "x")

@@ -75,8 +75,12 @@ def _has(repo, sha):
     return bool(repo and sha) and _git(repo, "cat-file", "-e", sha + "^{commit}") is not None
 
 
+def _shallow(repo):
+    return _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+
+
 def _count(repo, sha):
-    if not _has(repo, sha) or _git(repo, "rev-parse", "--is-shallow-repository") == "true":
+    if not _has(repo, sha) or _shallow(repo):
         return None  # a shallow clone counts only what it has, and would give a wrong build
     count = _git(repo, "rev-list", "--count", sha)
     return int(count) if count and count.isdigit() else None
@@ -140,7 +144,11 @@ def project_release(root):
 
 
 def relation(project, plugin):
-    """How the plugin stands to the project: same, newer, older, diverged or unknown."""
+    """How the plugin stands to the project: same, newer, older, diverged or unknown.
+
+    When the plugin's full history doesn't hold the project's release at all (the plugin's history was
+    replaced, as when it was made public with a new one), builds counted on two histories can't be trusted:
+    a plugin release made after the project's is newer, and upgrade takes it without --force."""
     mine, theirs = project.get("sha"), plugin.get("sha")
     if mine and theirs and (mine.startswith(theirs) or theirs.startswith(mine)):
         return "same"
@@ -151,6 +159,10 @@ def relation(project, plugin):
         if _git(repo, "merge-base", "--is-ancestor", theirs, mine) is not None:
             return "older"
         return "diverged"
+    if foreign(project, plugin):
+        a, b = _when(project.get("date")), _when(plugin.get("date"))
+        if a and b and b > a:
+            return "newer"
     a, b = project.get("build"), plugin.get("build")
     if isinstance(a, int) and isinstance(b, int):
         if a == b:
@@ -160,6 +172,14 @@ def relation(project, plugin):
     if a and b and a != b:  # main is one line of squashed commits, so later means newer
         return "newer" if b > a else "older"
     return "unknown"
+
+
+def foreign(project, plugin):
+    """True when the plugin's full history has its own release but not the project's: its history was replaced,
+    or the project was upgraded from a release this copy hasn't fetched."""
+    repo = plugin.get("repo")
+    return bool(project.get("sha")) and _has(repo, plugin.get("sha")) and not _has(repo, project["sha"]) \
+        and not _shallow(repo)
 
 
 def _when(text):
@@ -212,18 +232,57 @@ def installed(root):
         path = None
     if path and (Path(path) / "tools" / "holon.py").is_file():
         return Path(path)
-    best = None
-    for entry in _installs():
-        folder = Path(entry["installPath"])
-        if not (folder / "tools" / "holon.py").is_file():
-            continue
-        if entry.get("scope") == "project":
-            if entry.get("projectPath") and Path(entry["projectPath"]).resolve() == root:
-                return folder
-            continue
-        best = best or folder
+    ours = [Path(e["installPath"]) for e in claude_code_installs(root)]
+    ours = [folder for folder in ours if (folder / "tools" / "holon.py").is_file()]
     codex = _codex_installs()
-    return best or (codex[0] if codex else None)
+    return ours[0] if ours else codex[0] if codex else None
+
+
+def _stamp(entry):
+    return str(entry.get("lastUpdated") or entry.get("installedAt") or "")
+
+
+def _for_project(entry, root):
+    return bool(entry.get("projectPath")) and Path(entry["projectPath"]).resolve() == Path(root).resolve()
+
+
+def claude_code_installs(root):
+    """Claude Code's installs that serve this project (its own project-scope ones and the person's), the most
+    recently installed or updated first; this project's own first when two are equally recent. `claude plugin
+    update` updates one scope only, so after an update the other may still point at the old release."""
+    found = [e for e in _installs() if e.get("scope") != "project" or _for_project(e, root)]
+    found.sort(key=lambda e: e.get("scope") != "project")
+    return sorted(found, key=_stamp, reverse=True)
+
+
+def update_steps(root):
+    """The commands that bring the installed plugin up to date, as one sentence."""
+    entries = claude_code_installs(root)
+    if not entries and _codex_installs():
+        return ("In Codex, update the vorski-imagineering marketplace and the imagineering plugin, then start a "
+                "new task.")
+    market = next((e["marketplace"] for e in entries if e.get("marketplace")), "vorski-imagineering")
+    steps = [f"claude plugin marketplace update {market}", f"claude plugin update {NAME}@{market}"]
+    if any(e.get("scope") == "project" for e in entries):
+        steps.append(f"claude plugin update {NAME}@{market} --scope project (in the project folder)")
+    return "In a terminal: " + "; then ".join(steps) + ". Then restart Claude Code."
+
+
+def stale_installs(root, plugin):
+    """Plain sentences: this project's own Claude Code install points at an older release than the one used."""
+    found, used = [], identify(plugin)
+    for entry in claude_code_installs(root):
+        folder = Path(entry["installPath"])
+        if entry.get("scope") != "project" or folder.resolve() == Path(plugin).resolve():
+            continue
+        if relation(identify(folder), used) != "newer":
+            continue
+        market = entry.get("marketplace") or "vorski-imagineering"
+        found.append(f"Claude Code's install of the plugin for this project is {label(identify(folder))}, older "
+                     f"than {label(used)} installed on this computer, so this project's skills may still come "
+                     f"from the old release. In the project folder run: claude plugin update {NAME}@{market} "
+                     "--scope project, then restart Claude Code.")
+    return found
 
 
 def _pending(root, plugin):
@@ -258,15 +317,24 @@ def problems(root, plugin=None):
         if notes:
             text += " What's new: " + "; ".join(notes) + "."
         return [text]
+    found = stale_installs(root, plugin)
     if how == "older":
         return [f"This project needs Imagineering {label(mine)}, newer than the plugin installed here, "
-                f"{label(theirs)}. Update the installed plugin first (in Claude Code: /plugin, then update the "
-                "vorski-imagineering marketplace and the plugin). Until then the tools won't change the project."]
+                f"{label(theirs)}.{_replaced_note(mine, theirs)} Update the installed plugin first. "
+                f"{update_steps(root)} Until then the tools won't change the project."] + found
     if how == "diverged":
         return [f"This project was last upgraded to Imagineering {label(mine)}, which is not in the history of the "
-                f"installed plugin, {label(theirs)}: one of them is from another branch. Sync and upgrade refuse "
-                "to run from it without --force."]
-    return []
+                f"installed plugin, {label(theirs)}: one of them is from another branch. Update the installed "
+                f"plugin first ({update_steps(root)}); if they still differ, sync and upgrade run from it only "
+                "with --force."] + found
+    return found
+
+
+def _replaced_note(mine, theirs):
+    if not foreign(mine, theirs):
+        return ""
+    return (" The project's release isn't in the installed plugin's history at all: the plugin's history may have "
+            "been replaced, or this copy hasn't fetched the project's release.")
 
 
 def refuse_backwards(root, plugin, force=False):
@@ -277,8 +345,10 @@ def refuse_backwards(root, plugin, force=False):
     mine = filled(project_release(root), theirs)
     how = relation(mine, theirs)
     if how == "older":
-        raise Backwards(f"the plugin at {plugin} is {label(theirs)}, older than this project's {label(mine)}; "
-                        "update the plugin first (or pass --force to go back on purpose)")
+        raise Backwards(f"the plugin at {plugin} is {label(theirs)}, older than this project's {label(mine)}."
+                        f"{_replaced_note(mine, theirs)} Update the plugin first ({update_steps(root)}), or pass "
+                        "--force to go back on purpose")
     if how == "diverged":
         raise Backwards(f"the plugin at {plugin} is {label(theirs)} and this project has {label(mine)}, from "
                         "another line of history; pass --force if that is what you mean")
+
