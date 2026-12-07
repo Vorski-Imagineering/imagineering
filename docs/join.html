@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join in · Imagineering</title>
+<meta name="description" content="How to start working in an Imagineering project you've been invited into, with Claude Code or Codex.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="masthead-name" href="index.html">Imagineering</a>
+  <nav class="nav" aria-label="Pages">
+    <a href="index.html">Why</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="journeys.html">Journeys</a>
+    <a href="join.html" aria-current="page">Join in</a>
+  </nav>
+</header>
+
+<main>
+  <p class="kicker">Join in</p>
+  <h1>Start working in a project you've been invited to</h1>
+  <p class="lede">You need three things: an AI agent, the Imagineering plugin and a copy of the project. After that, you talk to the project through your agent.</p>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>A GitHub account, with access to the project's repository. Whoever invited you will add you.</li>
+    <li><a href="https://claude.com/claude-code">Claude Code</a> or Codex on your computer.</li>
+    <li>Git and Python 3. Most computers have them; your agent can help if yours doesn't.</li>
+  </ul>
+
+  <h2>Set up</h2>
+  <ol class="path">
+    <li><strong>Install the plugin, once</strong>
+      In Claude Code:
+<pre><code>/plugin marketplace add Vorski-Imagineering/imagineering
+/plugin install imagineering@vorski-imagineering</code></pre>
+      In Codex:
+<pre><code>codex plugin marketplace add Vorski-Imagineering/imagineering
+codex plugin add imagineering@vorski-imagineering</code></pre>
+    </li>
+    <li><strong>Get the project</strong>Clone the repository you were invited to, then open your agent in its folder. Your welcome email has the link.</li>
+    <li><strong>Introduce yourself</strong>Tell your agent who you are, for example:
+<pre><code>I'm Ana Silva. Set me up in this project, show the dashboard,
+and tell me what's waiting on me.</code></pre>
+      It finds you among the project's members, opens the dashboard and walks you through anything that needs you.</li>
+  </ol>
+
+  <h2>Then, day to day</h2>
+  <ul>
+    <li><strong>Start a session</strong> by opening your agent in the project. It tells you in a line what's waiting on you.</li>
+    <li><strong>Ask for what you need</strong>: "log this meeting", "what should we do next?", "where are we with the questionnaire?"</li>
+    <li><strong>End with "wrap up".</strong> Your agent saves anything left unrecorded, shares your changes with everyone and checks you in.</li>
+  </ul>
+  <p>Your contact details and personal settings stay on your own computer. They're never shared through the project.</p>
+
+  <h2>You're co-creating this</h2>
+  <p>This is early, and you're among the first people working this way. That makes your experience the most useful input we have.</p>
+  <ul>
+    <li>When something is confusing or slow, say so. Your agent can write it up as an issue for you.</li>
+    <li>When you wish the agent could do something, that's probably the next skill.</li>
+    <li>When you know a good way of working, it can become a <a href="journeys.html">journey</a> for everyone.</li>
+  </ul>
+  <p>Issues and ideas go to the <a href="https://github.com/Vorski-Imagineering/imagineering/issues">plugin's repository</a>.</p>
+
+  <h2>Use it for your own project</h2>
+  <p>Imagineering is open source and free. Once the plugin is installed, open your agent in any repository and say <em>"start a project here"</em>, or <em>"make a new repo for …"</em> to begin from scratch.</p>
+</main>
+
+<footer>Imagineering is open source under the MIT licence. <a href="https://github.com/Vorski-Imagineering/imagineering">Source on GitHub</a>.</footer>
+</body>
+</html>

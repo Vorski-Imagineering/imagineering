@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Imagineering</title>
+<meta name="description" content="How Imagineering packages a project so any member's AI agent can understand it and act in it.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="masthead-name" href="index.html">Imagineering</a>
+  <nav class="nav" aria-label="Pages">
+    <a href="index.html">Why</a>
+    <a href="how-it-works.html" aria-current="page">How it works</a>
+    <a href="journeys.html">Journeys</a>
+    <a href="join.html">Join in</a>
+  </nav>
+</header>
+
+<main>
+  <p class="kicker">How it works</p>
+  <h1>One repository, one plugin, your agent</h1>
+  <p class="lede">An Imagineering project is a Git repository. The Imagineering plugin teaches your AI agent how to read it, work in it and keep it in order. You talk to the agent, and the repository remembers.</p>
+
+  <h2>Three pieces</h2>
+  <div class="compare">
+    <div class="card">
+      <h3>The project</h3>
+      <p>A Git repository that holds the project's records, documents, transcripts and research, plus its own pages. It's shared with everyone in the project on GitHub.</p>
+    </div>
+    <div class="card">
+      <h3>The plugin</h3>
+      <p>Installed once on each person's computer. It brings the shared processes, the agent's skills, the pages and the tools that keep the data straight.</p>
+    </div>
+    <div class="card">
+      <h3>Your agent</h3>
+      <p>Claude Code or Codex, running in the project's folder. It's your interface to the whole project.</p>
+    </div>
+  </div>
+
+  <h2>What a project holds</h2>
+  <p>The top level is kept for people:</p>
+  <ul>
+    <li><code>Dashboard.html</code>: the project's pages. Double-click to open; nothing to install.</li>
+    <li><code>Documents/</code>, <code>Transcripts/</code>, <code>Research/</code>: the files people make and read.</li>
+  </ul>
+  <p>Behind them, in <code>.imagineering/</code>, are the project's records. These are plain data that the agent reads and changes through one tool, so every change is checked and logged with its reason:</p>
+  <ul>
+    <li><strong>Members:</strong> who's in the project and what they lead.</li>
+    <li><strong>Flows:</strong> each time a process runs (this week's meeting, the goals questionnaire), with its steps and who still owes their part.</li>
+    <li><strong>Documents:</strong> agendas, meeting notes, questionnaires and answers, summaries, research, plans and reviews.</li>
+    <li><strong>Decisions:</strong> agreed or proposed, where each came from and what it replaces.</li>
+    <li><strong>To-dos:</strong> who promised what, and by when.</li>
+    <li><strong>History:</strong> every change, by whom and why.</li>
+  </ul>
+
+  <h2>Journeys and flows</h2>
+  <p>A <strong>journey</strong> is a way of doing a piece of work, written down once and shared: a meeting, a questionnaire, a workshop, a piece of research, planning a chapter. Each time someone starts one, it becomes a <strong>flow</strong> with its own record. A step can need a part from many members, and each part is tracked, so the agent always knows who's waiting on whom.</p>
+  <p>Because journeys come with the plugin, every project gets the same good processes. When we improve one, every project gets the improvement. <a href="journeys.html">See the journeys →</a></p>
+
+  <h2>Talking to the project</h2>
+  <p>You don't need commands. You say what you want, and the agent picks the right skill:</p>
+  <ul>
+    <li><em>"What's waiting on me?"</em> It walks you through your part, one item at a time.</li>
+    <li><em>"Here's the transcript, log the meeting."</em> It writes a short account, lists who came, and confirms each decision and to-do with you before recording it.</li>
+    <li><em>"Transcribe this recording."</em> It makes a transcript split by speaker, on your own computer unless you choose a service.</li>
+    <li><em>"Send everyone a questionnaire about our goals."</em> It drafts the questions with you, then sums up the answers with credited quotes.</li>
+    <li><em>"What should we do next?"</em> It looks across the whole project and proposes the two or three most useful things.</li>
+    <li><em>"Where are we with Chapter 3?"</em> or <em>"Find the decision about the venue."</em></li>
+    <li><em>"Remind the people who haven't answered."</em> It drafts the reminders for you to check.</li>
+    <li><em>"Wrap up."</em> It records what the session left unrecorded, commits, pushes and checks you in.</li>
+  </ul>
+
+  <h2>Pages you can open</h2>
+  <p>The dashboard shows the project to people: Home, Flows, Documents, Conversations, Decisions, To-dos, History and About. They open straight from disk, offline, with nothing installed. A project can have its own look, taken from a website or brand guide, and its own extra pages, such as a team page or a timeline. Ask the agent for one.</p>
+
+  <h2>Kept safe, kept current</h2>
+  <ul>
+    <li><strong>One writer.</strong> Only the plugin's tool changes project data, and every change needs a reason. Two people working at once merge cleanly.</li>
+    <li><strong>A guard on every commit.</strong> Contact details, credentials and keys are refused. Personal settings and contacts live on your own computer and are never committed.</li>
+    <li><strong>No surprise upgrades.</strong> When a new release of the plugin is out, the agent tells you what it brings and asks before applying it. Old projects are carried forward by versioned migrations.</li>
+    <li><strong>Drafts before sending.</strong> Nothing goes out in your name without you seeing it first, unless you've said otherwise.</li>
+  </ul>
+
+  <p class="next"><a href="journeys.html">Next: the journeys →</a></p>
+</main>
+
+<footer>Imagineering is open source under the MIT licence. <a href="https://github.com/Vorski-Imagineering/imagineering">Source on GitHub</a>.</footer>
+</body>
+</html>
