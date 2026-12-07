@@ -151,10 +151,17 @@ class PagesTest(unittest.TestCase):
 
     def test_dashboard_tells_unbuilt_pages_from_a_preview(self):
         text = (PLUGIN / "project" / "Dashboard.html").read_text(encoding="utf-8")
-        self.assertIn('location.protocol === "file:"', text)
-        self.assertIn('id="build"', text)
-        self.assertIn('id="outside"', text)
-        self.assertIn("Open this page in your web browser", text)
+        body = re.sub(r"<script>.*?</script>", "", text, flags=re.S)
+        # Without any script (some app previews run none, or show hidden text), what shows is the advice
+        # to open it in a browser, and no link that can't work there.
+        self.assertIn("Open this page in your web browser", body)
+        self.assertNotIn("<a ", body)
+        self.assertNotRegex(body, r"<[^>!]* hidden[ >]")
+        self.assertNotIn("http-equiv=\"refresh\"", body)
+        self.assertNotIn("haven't been built", body)
+        # From disk, the script still says when the pages aren't built.
+        self.assertIn('location.protocol !== "file:"', text)
+        self.assertIn("haven't been built", text)
 
     def test_masthead_has_a_logo_slot_the_theme_fills(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
