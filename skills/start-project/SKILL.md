@@ -42,9 +42,10 @@ Then:
 
 Full onboarding comes later. For now, do the simple version, and **show the person the proposal before moving anything**:
 1. Look through what is there: folders, conventions, scripts and tests that depend on paths, and any existing Git hooks.
-2. Run `python3 <plugin>/tools/guard.py scan-all` and summarise what it finds by kind and folder, never the values themselves.
-3. Propose: what stays where it is; what moves (with `git mv`, so history follows) and why; what the plugin adds beside it; the people to add; what is left as it is. Never rewrite Git history.
-4. Only after a yes: apply it, then follow "A new project" from step 1 (init leaves existing files alone).
+2. Run `python3 <plugin>/tools/guard.py scan-all` and summarise what it finds by kind and folder, never the values themselves. What isn't sensitive (a constant that only looks like a key) can be allowed, one pattern a line, in `.imagineering/guard-allow.txt` once the project is set up.
+3. See what init would write: the same `init` command as in "A new project", with `--dry-run` added. It lists every file it would add or change and the Git settings it would make, and changes nothing. Init uses the repository's own document folders (`research/`, `docs/`, in any case) rather than adding `Research/` or `Documents/` beside them; keeps the repository's own Git hooks running (`.githooks/`, `.husky/`, an earlier `core.hooksPath` or `.git/hooks/`), through `.imagineering/hooks/pre-commit.local` and files named after the other hooks; and leaves the project's own `.gitignore` lines where they are.
+4. Propose: what stays where it is; what moves (with `git mv`, so history follows) and why; what the plugin adds beside it; the people to add; what is left as it is. Never rewrite Git history. If the repository has its own checks that read every file (a copy-and-paste or duplicate-text check, for example), say they should skip `.imagineering/**`: its log repeats each change's reason on purpose.
+5. Only after a yes: apply it, then follow "A new project" from step 1 (init leaves existing files alone).
 
 ## Rules
 

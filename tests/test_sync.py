@@ -327,12 +327,23 @@ class SyncTest(unittest.TestCase):
             "\n# Our own\n/build/\n.env\n", encoding="utf-8")
         cli(self.root, "sync", "--plugin", str(PLUGIN), who=None)
         text = self.gitignore()
-        self.assertTrue(text.startswith("# Our own\n/build/\n.env\n\n# imagineering:start"), text)
+        self.assertTrue(text.startswith(".DS_Store\n\n# Our own\n/build/\n.env\n\n# imagineering:start"), text)
         lines = text.splitlines()
         self.assertNotIn("settings/*", lines)
         for line in (".imagineering/settings/*", "!.imagineering/settings/README.md", "__pycache__/", ".DS_Store"):
             self.assertEqual(lines.count(line), 1, line)
         self.assertEqual(lines[-1], "# imagineering:end")
+        cli(self.root, "sync", "--plugin", str(PLUGIN), who=None)
+        self.assertEqual(self.gitignore(), text)
+
+    def test_gitignore_never_moves_the_projects_own_lines(self):
+        self.init()
+        (self.root / ".gitignore").write_text("# Our own\n.DS_Store\nnode_modules/\n", encoding="utf-8")
+        cli(self.root, "sync", "--plugin", str(PLUGIN), who=None)
+        text = self.gitignore()
+        self.assertTrue(text.startswith("# Our own\n.DS_Store\nnode_modules/\n\n# imagineering:start"), text)
+        self.assertEqual(text.splitlines().count(".DS_Store"), 1)
+        self.assertIn("Thumbs.db", text.splitlines())
         cli(self.root, "sync", "--plugin", str(PLUGIN), who=None)
         self.assertEqual(self.gitignore(), text)
 

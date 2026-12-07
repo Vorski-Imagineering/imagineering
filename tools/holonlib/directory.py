@@ -149,6 +149,7 @@ def _folders(root):
 
 
 TRANSCRIPT_SUFFIXES = (".vtt", ".srt")
+GROUP = 5  # this many unrecorded files in one folder are reported as one line
 
 
 def looks_like_transcript(rel):
@@ -181,8 +182,22 @@ def file_problems(root):
     # kept as one document, such as a meeting archive or a data set.
     folders = tuple(rel for rel in recorded if rel.endswith("/"))
     problems = []
-    for rel in sorted(on_disk - set(recorded)):
-        if rel.startswith(folders):
+    unrecorded = [rel for rel in sorted(on_disk - set(recorded)) if not rel.startswith(folders)]
+    groups = {}
+    for rel in unrecorded:
+        groups.setdefault(Path(rel).parent.as_posix(), []).append(rel)
+    for folder, names in sorted(groups.items()):
+        if len(names) < GROUP:
+            continue
+        if all(looks_like_transcript(n) for n in names):
+            problems.append(f"{folder}/: {len(names)} transcripts with no record. Ask the assistant to log them as "
+                            "meetings (the log-meeting skill takes a whole folder).")
+        else:
+            problems.append(f"{folder}/: {len(names)} files with no record. If they belong together (sources, "
+                            f"snapshots, a data set), ask the assistant to record the folder as one document "
+                            f"(files: [\"{folder}/\"]); otherwise, to add each as a document.")
+    for rel in unrecorded:
+        if len(groups[Path(rel).parent.as_posix()]) >= GROUP:
             continue
         if looks_like_transcript(rel):
             problems.append(f"{rel} looks like the transcript of a call or meeting and has no record. Ask the "
