@@ -13,7 +13,7 @@ skill's folder).
 
 This works in any folder. In an Imagineering project (a `.imagineering/` folder at the top of the
 repository) read the person's choices first, and use the defaults for any not set:
-`python3 .imagineering/settings.py get "Transcribe engine"` (default `local`), and the same for
+`python3 .imagineering/holon settings get "Transcribe engine"` (default `local`), and the same for
 "Transcribe model", "Transcribe language", "Transcribe AWS bucket" and "Transcribe AWS region".
 Elsewhere, use `local` unless the person names a service.
 
@@ -63,7 +63,7 @@ Elsewhere, use `local` unless the person names a service.
    - `## Transcript`, then one paragraph per segment, consecutive segments of one speaker joined:
      `**[hh:mm:ss] <Name>:** text` (without speakers, `**[hh:mm:ss]** text`).
 7. **Before anything is committed**, in an Imagineering project pass it through the guard:
-   `python3 .imagineering/guard.py scan-text < <transcript>`, and ask about anything it flags
+   `python3 .imagineering/holon guard scan-text < <transcript>`, and ask about anything it flags
    (contact details are said aloud in recordings). Don't commit unless the person asks; say the
    transcript will be shared with everyone who can see the repository. Never commit the recording
    itself without asking: it is usually large and carries voices.

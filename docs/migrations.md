@@ -7,7 +7,7 @@ Imagineering keeps three things apart:
   `[release] major` in `.agents/dev-process.md`. People see `<build> · <sha7>`. Nothing is bumped by
   hand except a deliberate major, and `.claude-plugin/plugin.json` carries no `version`, so Claude
   Code tracks the plugin by commit and offers every new commit on `main` as an update;
-- the **schema version** (`2`), the shape and place of a project's data. It changes only with a migration;
+- the **schema version** (`3`), the shape and place of a project's data. It changes only with a migration;
 - the **migrations**, in `migrations.json`: ordered steps from schema `n` to `n + 1`.
 
 `tools/holonlib/release.py` works out a release. A Git checkout of the plugin answers for itself. A
@@ -16,12 +16,15 @@ counted in Claude Code's clone of the marketplace. A shallow clone gives no buil
 
 ## What a project keeps
 
-- `.imagineering/release.json`: the version, build and commit its tools were copied from (written by
-  sync). Projects from before it have the commit alone in `.imagineering/VERSION`, and their build is
-  counted from the plugin's history.
+- `.imagineering/release.json`: the release it was last upgraded to, so the release it needs (written
+  by sync, which upgrade and init run). A plugin older than it refuses to change the project. Projects
+  from before it have the commit alone in `.imagineering/VERSION`, and their build is counted from the
+  plugin's history.
 - its holon record: `plugin_version` (the release it was last upgraded to), `schema_version` and
   `migrations`, the ids that have run, in order.
-- copies of `migrations.json` and `CHANGELOG.md`, so `holon.py version` works without the plugin.
+- `.imagineering/holon`, which finds the installed plugin and runs it. Since schema 3
+  (`2026-12-07-plugin-only-install`) a project keeps no copy of the plugin's tools, pages, templates,
+  skills, `migrations.json` or `CHANGELOG.md`; the standard pages are built on each computer.
 
 ## Flagged, never automatic
 
@@ -34,8 +37,8 @@ Code's install):
 - **plugin older**: it says to update the installed plugin first;
 - **another line of history** (a branch checkout): it says so.
 
-`sync` and `upgrade` refuse an older plugin or another line of history unless given `--force`, so
-nobody replaces newer tools with older ones by accident.
+`sync` and `upgrade` refuse an older plugin or another line of history unless given `--force`, and
+the other commands refuse to change a project that needs a newer plugin than the one installed.
 
 ## Upgrade contract
 
@@ -53,11 +56,13 @@ The command:
 4. refuses to run if the project schema is newer than the plugin's;
 5. applies each missing migration exactly once, in schema order;
 6. records the release, resulting schema and migration ids through `holon.py`, with an action-log entry;
-7. syncs the release's tools, pages, skills, migration list, history and `release.json`;
+7. sets the project up to run from the plugin (`.imagineering/holon`, the hook, `release.json`, the
+   AGENTS.md and Git settings blocks, the plugin declaration) and builds the pages;
 8. repairs clone-local hooks and merge-driver settings.
 
-Sync by itself copies plugin files but does not claim that a data migration happened. Upgrade is the
-operation that changes and records the project schema.
+Sync by itself sets the project up but does not claim that a data migration happened, and refuses a
+project that still carries a copy of the plugin. Upgrade is the operation that changes and records the
+project schema.
 
 ## Adding a migration
 

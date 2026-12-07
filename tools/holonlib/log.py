@@ -37,7 +37,7 @@ def who_am_i(root, explicit=None):
             return model.slugify(name)
         except ValueError:
             pass
-    raise WhoError("I don't know who you are yet. Tell me: python3 .imagineering/holon.py whoami <person id>")
+    raise WhoError("I don't know who you are yet. Tell me: python3 .imagineering/holon whoami <person id>")
 
 
 _via = None

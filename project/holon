@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Run the Imagineering plugin installed on this computer, for this project.
+
+The project keeps no copy of the plugin's tools: this file finds the installed plugin and runs it.
+
+    python3 .imagineering/holon <command> ...     the project's tools (the plugin's tools/holon.py)
+    python3 .imagineering/holon settings ...      personal settings (tools/settings.py)
+    python3 .imagineering/holon guard ...         the sensitive-information check (tools/guard.py)
+    python3 .imagineering/holon where             which plugin folder is used
+
+It looks, in order, at: the IMAGINEERING_PLUGIN environment variable; the "Plugin path" setting in
+.imagineering/settings/my_preferences.md; Claude Code's install of the plugin (for this project, then
+for the person); Codex's install. Written by the Imagineering plugin: Git hooks and the data merge
+driver run it on every member's computer, so `holon.py doctor` reports any change to it.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+NAME = "imagineering"
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = {"settings": "settings.py", "guard": "guard.py"}
+
+
+def _usable(folder):
+    return bool(folder) and (Path(folder) / "tools" / "holon.py").is_file()
+
+
+def _setting():
+    try:
+        lines = (ROOT / ".imagineering" / "settings" / "my_preferences.md").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        match = re.match(r"^\s*[-*]\s+plugin\s+path\s*:\s*(.+?)\s*$", line, re.I)
+        if match:
+            return Path(match.group(1)).expanduser()
+    return None
+
+
+def _claude_code():
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    try:
+        data = json.loads((home / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    plugins = data.get("plugins", data) if isinstance(data, dict) else {}
+    mine, everyone = [], []
+    for key, entries in (plugins.items() if isinstance(plugins, dict) else []):
+        if key.partition("@")[0] != NAME or not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict) or not entry.get("installPath"):
+                continue
+            if entry.get("scope") == "project":
+                if entry.get("projectPath") and Path(entry["projectPath"]).resolve() == ROOT:
+                    mine.append(Path(entry["installPath"]))
+            else:
+                everyone.append(Path(entry["installPath"]))
+    return mine + everyone
+
+
+def _codex():
+    cache = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "plugins" / "cache"
+    found = [p for p in cache.glob("*/" + NAME + "/*") if p.is_dir()]
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def plugin():
+    env = os.environ.get("IMAGINEERING_PLUGIN")
+    for folder in [Path(env) if env else None, _setting(), *_claude_code(), *_codex()]:
+        if _usable(folder):
+            return Path(folder).resolve()
+    return None
+
+
+def main(argv):
+    found = plugin()
+    if not found:
+        print("The Imagineering plugin isn't installed on this computer, and this project needs it.\n"
+              "In Claude Code: /plugin, add the marketplace Vorski-Imagineering/imagineering, install "
+              "imagineering, then restart.\nOr clone https://github.com/Vorski-Imagineering/imagineering "
+              "and add the line '- Plugin path: <that folder>' to .imagineering/settings/my_preferences.md.",
+              file=sys.stderr)
+        return 3
+    if argv[:1] == ["where"]:
+        print(found)
+        return 0
+    script = TOOLS.get(argv[0]) if argv else None
+    args = argv[1:] if script else argv
+    command = [sys.executable or "python3", str(found / "tools" / (script or "holon.py")), *args]
+    env = dict(os.environ, IMAGINEERING_PLUGIN=str(found), IMAGINEERING_SHIM="1")
+    try:
+        return subprocess.call(command, env=env)
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

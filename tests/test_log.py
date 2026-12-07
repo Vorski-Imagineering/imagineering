@@ -38,7 +38,7 @@ class WhoAmITest(unittest.TestCase):
         with mock.patch.dict(os.environ, NO_GIT_CONFIG):
             with self.assertRaises(log.WhoError) as caught:
                 log.who_am_i(self.root)
-        self.assertIn("holon.py whoami", str(caught.exception))
+        self.assertIn(".imagineering/holon whoami", str(caught.exception))
 
 
 class AppendActionTest(unittest.TestCase):

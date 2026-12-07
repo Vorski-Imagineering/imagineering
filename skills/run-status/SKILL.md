@@ -5,8 +5,8 @@ description: Say where a flow stands: its lead, its steps, who has and hasn't gi
 
 # Run status
 
-1. Find the run: `python3 .imagineering/holon.py find --type run --text "<words>"`. If several match, ask which.
-2. `python3 .imagineering/holon.py status <run id> --json`.
+1. Find the run: `python3 .imagineering/holon find --type run --text "<words>"`. If several match, ask which.
+2. `python3 .imagineering/holon status <run id> --json`.
 3. Tell it briefly, in this order:
    - one line on where it stands (its state);
    - the step in focus: who has given their part, who still owes it, anything overdue;

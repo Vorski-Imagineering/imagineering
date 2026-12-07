@@ -1,9 +1,13 @@
-"""Bring the plugin's tools, pages and skills into a project, and check a clone is set up safely.
+"""Set a project up to run from the installed plugin, and check a clone is set up safely.
 
-sync copies what a project needs to work without the plugin installed: the tools (into
-.imagineering/), the catalogue, the pages, the skills for Codex (.agents/skills/), the Imagineering
-part of AGENTS.md, and the Git settings files. The generated viewer and data live under
-.imagineering/, leaving the project root for documents people work with.
+A project keeps no copy of the plugin. sync writes only what the project itself must hold: the shim
+.imagineering/holon (which finds the installed plugin and runs it, for assistants, Git hooks and the
+merge driver alike), the pre-commit hook that calls it, the release the project needs
+(.imagineering/release.json), the Imagineering part of AGENTS.md, the Git settings files and the
+declaration that offers the plugin to whoever opens the project in Claude Code.
+
+build_pages builds the standard pages, the catalogue and the list of the project's own pages from the
+installed plugin on each computer, beside the project's own pages and theme, and keeps them out of Git.
 
 doctor checks the things that live in each clone's own Git settings (and so can't be committed):
 the pre-commit guard, the merge driver for data files, and who "I" am.
@@ -12,7 +16,6 @@ the pre-commit guard, the merge driver for data files, and who "I" am.
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
 from pathlib import Path
@@ -38,6 +41,8 @@ def gitignore_block(root):
     return [GITIGNORE_START,
             "# Personal settings stay on each person's computer.",
             f"{settings}/*", f"!{settings}/README.md",
+            "# Built on each computer from the installed plugin (the standard pages ignore themselves).",
+            *[f"/.imagineering/{name}" for name in BUILT],
             "# Files the computer makes by itself (Python, macOS, Windows).",
             "__pycache__/", *CLUTTER,
             GITIGNORE_END]
@@ -71,7 +76,38 @@ ALLOW_HEADER = ("# Patterns (regular expressions, one per line) for things the g
                 "# not sensitive. A pattern matches the flagged text or the file's path.\n")
 HOOKS_PATH = ".imagineering/hooks"
 LOCAL_HOOK = HOOKS_PATH + "/pre-commit.local"  # the project's own extra check: sync never writes it
-DRIVER = "python3 .imagineering/holon.py merge-driver %O %A %B %P"
+SHIM = ".imagineering/holon"
+DRIVER = "python3 .imagineering/holon merge-driver %O %A %B %P"
+COPY_DRIVER = "python3 .imagineering/holon.py merge-driver %O %A %B %P"  # a project that still has the copy
+MARKETPLACE = "vorski-imagineering"
+MARKETPLACE_SOURCE = {"source": "github", "repo": "Vorski-Imagineering/imagineering"}
+
+# What earlier releases copied into .imagineering/, removed by the plugin-only-install migration.
+COPIED_FILES = ("holon.py", "guard.py", "settings.py", "VERSION", "migrations.json", "CHANGELOG.md",
+                "plugin-catalogue.js", "page-template.html", "plugin.json", "serve.py")
+COPIED_FOLDERS = ("holonlib", "templates")
+# Under .imagineering/: built on each computer by build_pages, and ignored by Git.
+BUILT = ("catalogue.js", "pages.js")
+BUILT_MARK = "built.js"  # in the viewer: says the pages are built (Dashboard.html looks for it)
+
+
+def running_plugin():
+    """The plugin this code belongs to, or None when it runs from an old project's copy."""
+    here = Path(__file__).resolve().parents[2]
+    return here if (here / "tools" / "holon.py").is_file() and (here / "pages").is_dir() else None
+
+
+def has_copy(root):
+    """True when the project still carries a copy of the plugin's tools (made before plugin-only-install)."""
+    return (Path(root) / ".imagineering" / "holon.py").is_file()
+
+
+def runs_from_plugin(root):
+    return (Path(root) / SHIM).is_file() and not has_copy(root)
+
+
+def driver(root):
+    return DRIVER if (Path(root) / SHIM).is_file() else COPY_DRIVER
 
 
 def _write(path, data, changed, root, executable=False):
@@ -99,30 +135,6 @@ def _append_lines(path, lines, changed, root):
     if text:
         text += "\n"
     _write(path, text + "\n".join(missing) + "\n", changed, root)
-
-
-def _skill_text(text):
-    """Put the generated marker just after the front matter, which must stay first."""
-    if GENERATED in text:
-        return text
-    if text.startswith("---\n"):
-        end = text.find("\n---", 4)
-        if end != -1:
-            cut = text.find("\n", end + 4)
-            cut = len(text) if cut == -1 else cut + 1
-            return text[:cut] + "\n" + GENERATED + "\n" + text[cut:]
-    return GENERATED + "\n\n" + text
-
-
-def skill_folders(plugin):
-    plugin = Path(plugin)
-    folders = [p for p in sorted((plugin / "skills").glob("*/SKILL.md"))]
-    folders += [p for p in sorted((plugin / "processes").glob("*/skills/*/SKILL.md"))]
-    return [p.parent for p in folders]
-
-
-def _plugin_version(plugin):
-    return release.identify(plugin)["sha"] or "unknown"
 
 
 STANDARD_PAGE = '<meta name="generator" content="imagineering">'
@@ -182,75 +194,49 @@ def page_problems(root):
         missing = [what for what, ok in (("the theme", "theme.css" in text),
                                          ("the menu", "data-masthead" in text or "HP.masthead(" in text)) if not ok]
         if missing:
-            problems.append(f"{page['path']} doesn't use {' or '.join(missing)}. Start pages from "
-                            ".imagineering/page-template.html (or add <body data-masthead> and the theme link).")
+            problems.append(f"{page['path']} doesn't use {' or '.join(missing)}. Start pages from the "
+                            "template (holon.py template page <file>), or add <body data-masthead> and the theme link.")
     return problems
 
 
+def _declare_plugin(root, changed):
+    """Offer the plugin to whoever opens the project in Claude Code (.claude/settings.json), leaving the
+    project's other settings, and any update policy it chose, as they are."""
+    path = root / ".claude" / "settings.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        return  # not ours to repair; doctor's view of it is the person's to fix
+    if not isinstance(value, dict):
+        return
+    markets = value.setdefault("extraKnownMarketplaces", {})
+    plugins = value.setdefault("enabledPlugins", {})
+    if not isinstance(markets, dict) or not isinstance(plugins, dict):
+        return
+    markets.setdefault(MARKETPLACE, {"source": dict(MARKETPLACE_SOURCE)})
+    plugins[f"{release.NAME}@{MARKETPLACE}"] = True
+    _write(path, json.dumps(value, indent=2) + "\n", changed, root)
+
+
 def sync(root, plugin, force=False):
-    """Copy the plugin's tools, pages and skills in. Refuses an older plugin (release.Backwards) unless force."""
+    """Set the project up to run from the plugin: the shim, the hook, the release it needs, AGENTS.md, the Git
+    settings files and the plugin declaration; then build the pages. Copies none of the plugin's tools, pages or
+    skills. Refuses an older plugin (release.Backwards) unless force."""
     root, plugin = Path(root).resolve(), Path(plugin).resolve()
     release.refuse_backwards(root, plugin, force)
     changed = []
-    tools = plugin / "tools"
     target = root / ".imagineering"
-    for name in ("holon.py", "guard.py", "settings.py"):
-        _write(target / name, (tools / name).read_bytes(), changed, root, executable=True)
-    for source in sorted((tools / "holonlib").glob("*.py")):
-        _write(target / "holonlib" / source.name, source.read_bytes(), changed, root)
-    _write(target / "hooks" / "pre-commit", (tools / "hooks" / "pre-commit").read_bytes(), changed, root,
+    _write(root / SHIM, (plugin / "project" / "holon").read_bytes(), changed, root, executable=True)
+    _write(target / "hooks" / "pre-commit", (plugin / "tools" / "hooks" / "pre-commit").read_bytes(), changed, root,
            executable=True)
-    _write(target / "VERSION", _plugin_version(plugin) + "\n", changed, root)
     _write(target / release.RELEASE_FILE, json.dumps(release.record(plugin), indent=2) + "\n", changed, root)
-    for name in ("migrations.json", "CHANGELOG.md"):  # a plugin from before them has neither
-        if (plugin / name).is_file():
-            _write(target / name, (plugin / name).read_bytes(), changed, root)
-    # Files the plugin no longer ships: the release manifest's name before builds named releases, and
-    # the local web server the pages never needed (they open by double-click).
-    for stale in (target / "plugin.json", target / "serve.py"):
-        if stale.is_file():
-            stale.unlink()
-            changed.append(str(stale.relative_to(root)))
     if not (target / "guard-allow.txt").exists():
         _write(target / "guard-allow.txt", ALLOW_HEADER, changed, root)
-
-    plugin_catalogue = plugin / "catalogue.js"
-    if plugin_catalogue.exists():
-        _write(target / "plugin-catalogue.js", plugin_catalogue.read_bytes(), changed, root)
-    before = (target / "catalogue.js").read_bytes() if (target / "catalogue.js").exists() else None
-    catalogue.write_project_catalogue(root)
-    if (target / "catalogue.js").read_bytes() != before:
-        changed.append(".imagineering/catalogue.js")
-
-    pages = plugin / "pages"
-    viewer = root / layout.viewer(root)
-    if pages.is_dir():
-        for source in sorted(p for p in pages.rglob("*") if p.is_file()):
-            _write(viewer / source.relative_to(pages), source.read_bytes(), changed, root)
     theme = root / layout.theme(root)
     if not theme.exists():
         _write(theme, (plugin / "default-theme.css").read_bytes(), changed, root)
     # Every project opens on the same standard Home; only the theme differs.
     _write(root / "Dashboard.html", (plugin / "project" / "Dashboard.html").read_bytes(), changed, root)
-    _write(target / "page-template.html", (plugin / "project" / "page-template.html").read_bytes(), changed, root)
-    for source in sorted(p for p in (plugin / "processes").glob("*/templates/**/*") if p.is_file()):
-        process, _, *rest = source.relative_to(plugin / "processes").parts
-        _write(target / "templates" / process / Path(*rest), source.read_bytes(), changed, root)
-    write_own_pages(root, changed)
-
-    wanted = set()
-    for folder in skill_folders(plugin):
-        wanted.add(folder.name)
-        for source in sorted(p for p in folder.rglob("*") if p.is_file()):
-            dest = root / ".agents" / "skills" / folder.name / source.relative_to(folder)
-            data = source.read_bytes()
-            if source.name == "SKILL.md":
-                data = _skill_text(data.decode("utf-8"))
-            _write(dest, data, changed, root)
-    for old in sorted((root / ".agents" / "skills").glob("*/SKILL.md")):
-        if old.parent.name not in wanted and GENERATED in old.read_text(encoding="utf-8"):
-            shutil.rmtree(old.parent)
-            changed.append(str(old.parent.relative_to(root)))
 
     block = AGENTS_START + "\n" + (plugin / "project" / "AGENTS.md").read_text(encoding="utf-8").strip() + "\n" \
         + AGENTS_END + "\n"
@@ -268,7 +254,88 @@ def sync(root, plugin, force=False):
            changed, root)
     _write_gitignore(root, changed)
     _append_lines(root / ".gitattributes", GITATTRIBUTES.strip().splitlines(), changed, root)
+    _declare_plugin(root, changed)
+    build_pages(root, plugin)
     return changed
+
+
+def build_pages(root, plugin):
+    """Build the standard pages from the installed plugin into the viewer folder, beside the project's own pages
+    and theme, with the catalogue and the list of own pages. A .gitignore in the viewer folder keeps every built
+    file, itself included, out of Git. Returns the built files' names."""
+    root, plugin = Path(root), Path(plugin)
+    viewer = root / layout.viewer(root)
+    ignore = viewer / ".gitignore"
+    before = set()
+    if ignore.is_file():
+        before = {l[1:] for l in ignore.read_text(encoding="utf-8").splitlines() if l.startswith("/")}
+    built = []
+    for source in sorted(p for p in (plugin / "pages").rglob("*") if p.is_file()):
+        name = source.relative_to(plugin / "pages").as_posix()
+        _write(viewer / name, source.read_bytes(), [], root)
+        built.append(name)
+    for stale in sorted(before - set(built) - {".gitignore", BUILT_MARK}):
+        if (viewer / stale).is_file():
+            (viewer / stale).unlink()
+    info = release.record(plugin)
+    _write(viewer / BUILT_MARK, "window.IMAGINEERING_BUILT = " + json.dumps(
+        {"release": release.label(info), "plugin": str(plugin)}) + ";\n", [], root)
+    _write(ignore, "# Built on this computer from the installed Imagineering plugin (holon.py build-pages);\n"
+                   "# never committed. The project's own pages and theme sit beside them and are committed.\n"
+           + "".join(f"/{n}\n" for n in [".gitignore", BUILT_MARK, *built]), [], root)
+    catalogue.write_project_catalogue(root, plugin)
+    write_own_pages(root)
+    return built
+
+
+def copies(root):
+    """The plugin files earlier releases copied into the project (absolute paths, files only)."""
+    root = Path(root)
+    target = root / ".imagineering"
+    found = [target / name for name in COPIED_FILES if (target / name).is_file()]
+    for folder in COPIED_FOLDERS:
+        found += sorted(p for p in (target / folder).rglob("*") if p.is_file())
+    for skill in sorted((root / ".agents" / "skills").glob("*/SKILL.md")):
+        if GENERATED in skill.read_text(encoding="utf-8", errors="replace"):
+            found += sorted(p for p in skill.parent.rglob("*") if p.is_file())
+    return found
+
+
+def _built_copies(root, plugin):
+    """Files that are now built on each computer but that earlier releases committed."""
+    root = Path(root)
+    viewer = root / layout.viewer(root)
+    names = {p.relative_to(Path(plugin) / "pages").as_posix() for p in (Path(plugin) / "pages").rglob("*")
+             if p.is_file()}
+    found = [viewer / n for n in sorted(names) if (viewer / n).is_file()]
+    return found + [root / ".imagineering" / n for n in BUILT if (root / ".imagineering" / n).is_file()]
+
+
+def remove_copies(root, plugin, force=False):
+    """Take the plugin's copies out of a project: delete the copied tools, templates and skills, and stop tracking
+    the pages and lists that are now built on each computer. Refuses (FileExistsError) when any of them has
+    changes Git hasn't recorded, which would be lost, unless force. Returns [(path, what happened)]."""
+    root = Path(root).resolve()
+    delete, untrack = copies(root), _built_copies(root, plugin)
+    rel = lambda p: p.relative_to(root).as_posix()  # noqa: E731
+    in_git = _git(root, "rev-parse", "--git-dir").returncode == 0
+    if in_git and not force and (delete or untrack):
+        dirty = _git(root, "status", "--porcelain", "--untracked-files=no", "--",
+                     *[rel(p) for p in delete + untrack]).stdout.splitlines()
+        if dirty:
+            raise FileExistsError("these copies of plugin files have changes Git hasn't recorded, which removing "
+                                  "the copies would lose: " + ", ".join(line[3:] for line in dirty) +
+                                  ". Commit or discard them first (or pass --force to drop them).")
+    if in_git and (delete or untrack):
+        _git(root, "rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *[rel(p) for p in delete + untrack])
+    for path in delete:
+        path.unlink()
+    folders = {p.parent for p in delete}
+    for folder in sorted(folders, key=lambda p: len(p.parts), reverse=True):
+        while folder != root and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+            folder = folder.parent
+    return [(rel(p), "removed") for p in delete] + [(rel(p), "now built on each computer") for p in untrack]
 
 
 def _git(root, *args):
@@ -306,9 +373,13 @@ def stray_theme_classes(root):
     shared = set(re.findall(r"`\.([a-z][a-z0-9-]*)`", listed.read_text(encoding="utf-8")))
     sources = [p for p in viewer.glob("*") if p.suffix in (".html", ".js")]
     sources += [root / page["path"] for page in own_pages(root)]
-    templates = root / ".imagineering" / "templates"
-    if templates.is_dir():
-        sources += [p for p in templates.rglob("*") if p.suffix in (".html", ".js")]
+    templates = [root / ".imagineering" / "templates", root / layout.project_definitions(root) / "processes"]
+    here = running_plugin()
+    if here:
+        templates.append(here / "processes")
+    for folder in templates:
+        if folder.is_dir():
+            sources += [p for p in folder.rglob("*") if p.suffix in (".html", ".js") and "templates" in p.parts]
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sources if p.is_file())
     return [n for n in _selector_classes(theme.read_text(encoding="utf-8"))
             if n not in shared and not re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text)]
@@ -332,10 +403,10 @@ def doctor(root, fix=False, plugin=None):
         else:
             problems.append("The sensitive-information check isn't on for this clone (git hooks). "
                             "Run holon.py doctor --fix.")
-    if _git(root, "config", "merge.holon.driver").stdout.strip() != DRIVER:
+    if _git(root, "config", "merge.holon.driver").stdout.strip() != driver(root):
         if fix:
             _git(root, "config", "merge.holon.name", "Imagineering record merge")
-            _git(root, "config", "merge.holon.driver", DRIVER)
+            _git(root, "config", "merge.holon.driver", driver(root))
             fixed.append("Set up merging of data files record by record.")
         else:
             problems.append("Data files won't merge record by record in this clone. Run holon.py doctor --fix.")
@@ -367,8 +438,22 @@ def doctor(root, fix=False, plugin=None):
             problems.append("The theme's pictures and fonts (theme/) are still at the root, so the logo won't show. "
                             "Run holon.py doctor --fix.")
 
-    if fix and (root / ".imagineering").is_dir():
+    here = running_plugin()
+    if runs_from_plugin(root) and here:
+        for name, source in ((SHIM, here / "project" / "holon"),
+                             (HOOKS_PATH + "/pre-commit", here / "tools" / "hooks" / "pre-commit")):
+            mine = root / name
+            if not mine.is_file() or mine.read_bytes() != source.read_bytes():
+                problems.append(f"{name} isn't the one this plugin writes. It runs on every member's computer, so "
+                                f"look at what changed (git log -p {name}) before anything else; holon.py upgrade "
+                                "writes the plugin's own back.")
+        if fix:
+            build_pages(root, here)
+    elif fix and (root / ".imagineering").is_dir():
         write_own_pages(root)
+    if has_copy(root):
+        problems.append("This project still carries a copy of the plugin's tools in .imagineering/. Offer the "
+                        "upgrade, which removes it (the project then runs from the installed plugin).")
     problems += page_problems(root)
 
     unstyled = unthemed_classes(root)

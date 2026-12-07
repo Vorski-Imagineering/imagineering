@@ -49,31 +49,15 @@ From inside the new folder, follow start-project's "A new project", steps 1 and 
 ```sh
 python3 <plugin>/tools/holon.py init --name "<name>" --short <short> --kind <kind> \
   --description "<sentence>" [--parent <parent short>] --plugin <plugin> --why "<their words>"
-python3 .imagineering/holon.py add person --name "<their name>" --organisation "<organisation>" \
+python3 .imagineering/holon add person --name "<their name>" --organisation "<organisation>" \
   --role "<a sentence on their role>" --why "starting the project"
-python3 .imagineering/holon.py whoami <their id>
-python3 .imagineering/holon.py doctor --fix
+python3 .imagineering/holon whoami <their id>
+python3 .imagineering/holon doctor --fix
 ```
 
 ## 6. Offer the plugin to whoever clones it
 
-Write `.claude/settings.json` in the new folder:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "vorski-imagineering": {
-      "source": { "source": "github", "repo": "Vorski-Imagineering/imagineering" },
-      "autoUpdate": true
-    }
-  },
-  "enabledPlugins": {
-    "imagineering@vorski-imagineering": true
-  }
-}
-```
-
-Claude Code then offers the plugin to anyone who opens the project and trusts the folder. Codex works from the copies of the skills in `.agents/skills/` and the instructions in `AGENTS.md`, which init already put there.
+`init` already wrote `.claude/settings.json`, which declares the plugin: Claude Code offers it to anyone who opens the project and trusts the folder. The project keeps no copy of the plugin, so everyone who works in it installs the plugin once (in Codex, a clone of the plugin named by the `Plugin path` setting). Check the file is there; don't add anything to it.
 
 ## 7. First commit and push
 

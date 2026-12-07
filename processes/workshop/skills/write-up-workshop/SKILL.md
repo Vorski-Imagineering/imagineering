@@ -14,8 +14,8 @@ description: Write up a workshop from its filled page: a summary with the open q
    - a short retro at the end of the summary, under the heading **What we'd do differently**: did the workshop reach the outcome in its brief, which slides and questions worked, which dragged, and what the next design should change. Ask whoever facilitated; keep it to a few lines. `plan-workshop` reads it next time.
 3. **Confirm** every decision and every owner with the person before recording. Nobody gets a task they didn't take on: if unsure, it stays an open question.
 4. **Record:**
-   - the summary: `python3 .imagineering/holon.py add artifact --type summary --title "<workshop> summary" --run <run id> --step write-up --set from='["<workshop id>"]' --set body=- --why "wrote up the workshop" <<'MD'` … `MD`;
-   - each decision: `python3 .imagineering/holon.py add artifact --type decision --title "<short>" --run <run id> --step write-up --set by='["<ids>"]' --set decided_on=<date> --set body="<the decision and why>" --state agreed --band finished --why "decided in <workshop>"`;
-   - each to-do: `python3 .imagineering/holon.py add artifact --type to-do --title "<task>" --run <run id> --step write-up --set owner=<id> --set due=<date> --why "agreed in <workshop>"`;
-   - the step: `python3 .imagineering/holon.py give <run id> write-up --artifact <summary id> --why "workshop written up"`.
+   - the summary: `python3 .imagineering/holon add artifact --type summary --title "<workshop> summary" --run <run id> --step write-up --set from='["<workshop id>"]' --set body=- --why "wrote up the workshop" <<'MD'` … `MD`;
+   - each decision: `python3 .imagineering/holon add artifact --type decision --title "<short>" --run <run id> --step write-up --set by='["<ids>"]' --set decided_on=<date> --set body="<the decision and why>" --state agreed --band finished --why "decided in <workshop>"`;
+   - each to-do: `python3 .imagineering/holon add artifact --type to-do --title "<task>" --run <run id> --step write-up --set owner=<id> --set due=<date> --why "agreed in <workshop>"`;
+   - the step: `python3 .imagineering/holon give <run id> write-up --artifact <summary id> --why "workshop written up"`.
 5. Say what was recorded in two or three lines. Offer, as questions, any follow-up run it pointed to. Commit, and offer to push after saying what will go.

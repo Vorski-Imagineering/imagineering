@@ -29,13 +29,13 @@ def main():
         data = Project(project)
     except datafile.DataFileError as error:
         print(f"Imagineering project, but a data file can't be read: {error}. "
-              "Run python3 .imagineering/holon.py check and help fix it before changing anything.")
+              "Run python3 .imagineering/holon check and help fix it before changing anything.")
         return
     lines.append(f"Imagineering project: {data.holon.get('name')}.")
     lines.append('With people, use METIS\'s words, as the pages do: "journey" for a process, "flow" for a run, "members" for participants, "Lead (responsible)" for whoever leads a flow, and "document" for an artifact; '
                  "the data and tools keep process, run and artifact.")
-    if not (project / ".imagineering" / "holon.py").exists():
-        lines.append("Its tools aren't in .imagineering/ yet: run the start-project skill to sync them.")
+    if not (project / ".imagineering" / "holon").exists() and not sync.has_copy(project):
+        lines.append("It isn't set up to run from the plugin yet: run the start-project skill to set it up.")
     else:
         try:
             problems, fixed = sync.doctor(project, fix=True, plugin=plugin)
@@ -52,7 +52,7 @@ def main():
     if not person:
         people = ", ".join(f"{p['name']} ({p['id']})" for p in data.people) or "nobody yet"
         lines.append("I don't know who is at the keyboard yet. Ask them, then run "
-                     f"python3 .imagineering/holon.py whoami <id>. People in this project: {people}.")
+                     f"python3 .imagineering/holon whoami <id>. People in this project: {people}.")
         print("\n".join(lines))
         return
 

@@ -12,19 +12,19 @@ A long run. Its steps follow the run's **outline** (the headings the chapter is 
 Through `start-run` (process `plan-a-chapter`). If the person has their own outline, pass it as the run's outline: a list of `{id, heading, points, step}`, where `step` is the step that heading belongs to (`goals`, `people`, `business-model`, `organisation`, `agree-plan`). A heading with no matching step uses the closest one. Change it later with:
 
 ```bash
-python3 .imagineering/holon.py set <run id> outline=- --why "<what changed>" <<'JSON'
+python3 .imagineering/holon set <run id> outline=- --why "<what changed>" <<'JSON'
 [{"id": "what-are-we-doing", "heading": "What are we doing?", "points": ["Goals", "Definition of success"], "step": "goals"}]
 JSON
 ```
 
 ## Each time
 
-1. `python3 .imagineering/holon.py status <run id> --json`: say where it stands in three lines.
+1. `python3 .imagineering/holon status <run id> --json`: say where it stands in three lines.
 2. **The look-back first.** If the `look-back` step has no review yet, offer `look-back`.
-3. **Open the step in focus** when the team is ready to work on it: `python3 .imagineering/holon.py step <run id> <step> --ask <ids> --asked "<what each gives>" --due <date> --why "..."`. Steps can be worked in any order.
+3. **Open the step in focus** when the team is ready to work on it: `python3 .imagineering/holon step <run id> <step> --ask <ids> --asked "<what each gives>" --due <date> --why "..."`. Steps can be worked in any order.
 4. **Offer the shorter flows** the step may set off (see the step's `may_trigger` in `.imagineering/catalogue.js`), as questions. For "What are we doing" that is usually a questionnaire on goals and success first, then a meeting to agree. Start one only on a yes: `start-run <process> --parent <run id> ...`.
 5. **Record what a step settles** against its heading, so the comparison page shows it: decisions and summaries with `--set outline=<heading id>`; for a heading's written part, a plan document with `sections`.
-6. **Give the step** when the team says it is done: `python3 .imagineering/holon.py give <run id> <step> --person <id> --why "..."` for each person's part, or close it with `step <run id> <step> --band finished --state "<how it ended>" --why "..."`.
+6. **Give the step** when the team says it is done: `python3 .imagineering/holon give <run id> <step> --person <id> --why "..."` for each person's part, or close it with `step <run id> <step> --band finished --state "<how it ended>" --why "..."`.
 
 ## Agreeing the plan
 

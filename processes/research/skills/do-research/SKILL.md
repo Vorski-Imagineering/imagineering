@@ -9,9 +9,9 @@ Each session does one phase, leaves it finished and pushed, and says what comes 
 
 ## Each phase
 
-1. **Where it stands.** `python3 .imagineering/holon.py status <run id> --json` and read the approved plan. Say in two lines which phases are done and which one is next. Do the next one unless the person picks another.
+1. **Where it stands.** `python3 .imagineering/holon status <run id> --json` and read the approved plan. Say in two lines which phases are done and which one is next. Do the next one unless the person picks another.
 2. **Search** with the plan's keywords, sources and prompts. Search in every language the plan names. Open the pages you use. When a fact comes only from a search summary, say so in the source line.
-3. **Write** each item in its template (`.imagineering/templates/research/case-study.md`, `organisation-profile.md`), one file per place or organisation, in the folder the plan names:
+3. **Write** each item in its template (`python3 .imagineering/holon template research/case-study.md <file>`, or `research/organisation-profile.md`), one file per place or organisation, in the folder the plan names:
    - mark every claim: *stated* (with the source), *self-reported*, *unverified*, *proposed*;
    - label money: announced, committed, raised, deployed or realised;
    - don't invent dates, owners, amounts or contacts: leave a named gap, "[start year: to confirm]";
@@ -21,15 +21,15 @@ Each session does one phase, leaves it finished and pushed, and says what comes 
 5. **Record it.** One document record for the folder, created once, then kept current:
 
 ```bash
-python3 .imagineering/holon.py add artifact --type document --title "<e.g. Comparable case studies>" \
+python3 .imagineering/holon add artifact --type document --title "<e.g. Comparable case studies>" \
   --run <run id> --step research --state drafted --set files='["<folder>/README.md"]' \
   --set purpose="<one sentence>" --why "phase <n>: <what was done>"
-python3 .imagineering/holon.py check
+python3 .imagineering/holon check
 ```
 
 Mark the phase done in the plan file's Phases table.
 
-6. **Check sensitivity:** `python3 .imagineering/guard.py scan-text` on new text, or rely on the pre-commit check.
+6. **Check sensitivity:** `python3 .imagineering/holon guard scan-text` on new text, or rely on the pre-commit check.
 7. **Push.** Commit with a plain message saying what the phase produced, push to main, and say in a line what went. If the push is refused, pull, merge with care, and push again.
 8. **Say what is next:** the next phase, the gaps found (weak sources, figures to check), and any new leads. Leads that change the plan go back to the person as a proposal.
 
@@ -39,7 +39,7 @@ When the phases are done (or the person says enough):
 
 1. Write what the set shows in the index: a short proposed reading, the weakest items, and what to do next.
 2. Record it as a `summary` (`--step bring-together`), and follow-ups as to-dos only when the person agrees to them.
-3. Close the step: `python3 .imagineering/holon.py give <run id> bring-together --artifact <summary id> --why "..."`. Close the research step with `step <run id> research --band finished --state "<how it ended>" --why "..."`.
+3. Close the step: `python3 .imagineering/holon give <run id> bring-together --artifact <summary id> --why "..."`. Close the research step with `step <run id> research --band finished --state "<how it ended>" --why "..."`.
 4. Push, and offer a check-in.
 
 ## Rules

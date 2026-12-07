@@ -5,7 +5,7 @@ description: Facilitate a workshop live: ask each question, capture everyone's a
 
 # Run the workshop
 
-Find the page: `python3 .imagineering/holon.py status <run id> --json`; it is the workshop document's first file. If there is none yet, prepare it first with `plan-workshop`. Open it where everyone can see it.
+Find the page: `python3 .imagineering/holon status <run id> --json`; it is the workshop document's first file. If there is none yet, prepare it first with `plan-workshop`. Open it where everyone can see it.
 
 For each slide:
 
@@ -29,6 +29,6 @@ Variations, when the group asks or the slide calls for it:
 
 ## When the last slide is done
 
-1. Remove the reload line at the end of the page. Pass the page through the guard: `python3 .imagineering/guard.py scan-text < <page>`, and remove contact details and anything else it flags.
-2. Record who took part: `python3 .imagineering/holon.py give <run id> hold --person <id> --why "took part in the workshop"` for each.
+1. Remove the reload line at the end of the page. Pass the page through the guard: `python3 .imagineering/holon guard scan-text < <page>`, and remove contact details and anything else it flags.
+2. Record who took part: `python3 .imagineering/holon give <run id> hold --person <id> --why "took part in the workshop"` for each.
 3. Commit, and offer to write it up now with `write-up-workshop`.

@@ -12,7 +12,7 @@ Each person's settings live in `.imagineering/settings/`, which Git ignores: not
 | `.imagineering/settings/my_preferences.md` | one `- Setting: value` line per preference |
 | `.imagineering/settings/contacts.md` | one `- <person id>: <email>` line per person; contact details live only here |
 
-Read and write them with `python3 .imagineering/settings.py get|set|list` (add `--file contacts` for contacts). `get` exits 1 when a setting isn't set.
+Read and write them with `python3 .imagineering/holon settings get|set|list` (add `--file contacts` for contacts). `get` exits 1 when a setting isn't set.
 
 ## Known settings
 
@@ -34,8 +34,8 @@ Add a row here when a skill needs a new setting, with the exact question to ask.
 
 ## What people can ask
 
-- **"What are my settings?"** `python3 .imagineering/settings.py list`, shown as a short list in plain words; mention known settings that aren't set and offer to set them.
-- **"Change my … to …"** Match their words to a known setting, `python3 .imagineering/settings.py set "<Setting>" "<value>"`, read it back with `get`, and say the new value. Setting `Me` also tells the pages who is looking.
-- **"Add Christine's email"** `python3 .imagineering/settings.py --file contacts set "<person id>" "<email>"`.
+- **"What are my settings?"** `python3 .imagineering/holon settings list`, shown as a short list in plain words; mention known settings that aren't set and offer to set them.
+- **"Change my … to …"** Match their words to a known setting, `python3 .imagineering/holon settings set "<Setting>" "<value>"`, read it back with `get`, and say the new value. Setting `Me` also tells the pages who is looking.
+- **"Add Christine's email"** `python3 .imagineering/holon settings --file contacts set "<person id>" "<email>"`.
 - **"Forget my …"** Remove the line from the file and say it will be asked again next time.
 - **A secret** (a password, a key): it never goes in settings or anywhere in the repository. Say so, and suggest where it belongs (their password manager, or the tool's own credential store).
