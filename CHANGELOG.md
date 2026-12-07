@@ -10,6 +10,13 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: an upgrade from Claude Code's copy of the plugin names its release
+
+- `holon upgrade` run from the copy Claude Code installs (a one-commit clone) wrote `version: null` and
+  `build: null` into `.imagineering/release.json`. It now counts on from the project's previous release
+  along the commits that copy knows, so it writes the real `1.0.<build>`. When it cannot reach the
+  previous release it still writes none rather than a guess.
+
 ## 7 December 2026: "show me the dashboard" shows it, at once
 
 - `show-dashboard` now shows the real dashboard in seconds: in the app's browser pane (the one-file

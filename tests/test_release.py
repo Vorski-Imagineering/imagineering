@@ -83,6 +83,27 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(release.relation(new, old), "older")
         self.assertEqual(release.label(old), "commit aaaaaaa of 2026-12-02")
 
+    def shallow(self):
+        clone = Path(self.tmp.name) / "shallow"
+        git(self.tmp.name, "clone", "-q", "--depth", "1", "--branch", "main", "file://" + str(self.repo), str(clone))
+        self.assertEqual(git(clone, "rev-parse", "--is-shallow-repository"), "true")
+        return clone
+
+    def test_a_shallow_clone_counts_on_from_the_projects_previous_release(self):
+        # Claude Code's marketplace clone holds one commit. Upgrading a project from b (build 2) to c, which
+        # sits right on b, is still named: 1.0.3, not null (EMET-docs, 2026-12-07).
+        clone = self.shallow()
+        self.assertIsNone(release._count(clone, self.c))
+        previous = {"version": "1.0.2", "build": 2, "sha": self.b, "date": None}
+        self.assertEqual(release._counted_on(clone, self.c, previous), 3)
+        self.assertEqual(release._counted_on(clone, self.c, dict(previous, sha=self.b[:7])), 3)
+
+    def test_a_shallow_clone_names_no_build_it_cannot_reach(self):
+        clone = self.shallow()
+        self.assertIsNone(release._counted_on(clone, self.c, {"build": 1, "sha": self.a}))  # two steps back
+        self.assertIsNone(release._counted_on(clone, self.c, {"build": None, "sha": self.b}))
+        self.assertIsNone(release._counted_on(clone, self.c, None))
+
     def test_changes_lists_what_the_newer_release_brings(self):
         self.assertEqual(release.changes(self.at(self.a), self.at(self.c)), ["Add c", "Add b"])
 
