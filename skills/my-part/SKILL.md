@@ -7,7 +7,7 @@ description: Show what is waiting on the person at the keyboard and walk them th
 
 ## Who is "me"
 
-`python3 .imagineering/holon whoami`. If it doesn't know, ask the person who they are, check they are in the project (`python3 .imagineering/holon find --type person`), add them if not (`python3 .imagineering/holon add person --name ... --organisation ... --role ... --why "joining the project"`), then `python3 .imagineering/holon whoami <id>`.
+`python3 .imagineering/holon whoami`. If they have just said who they are ("I'm Pavel"), set it by name: `python3 .imagineering/holon whoami "Pavel"` (it finds them by id, full name, GitHub username or first name, and says if more than one fits). If it doesn't know, ask the person who they are, check they are in the project (`python3 .imagineering/holon find --type person`), add them if not (`python3 .imagineering/holon add person --name ... --organisation ... --role ... --why "joining the project"`), then `python3 .imagineering/holon whoami <id>`.
 
 ## What is waiting
 

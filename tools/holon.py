@@ -85,6 +85,8 @@ def cmd_add(args):
             raise Usage("a person needs --name, --organisation and --role")
         person = {"id": project.new_id("person", args.name, args.slug), "name": args.name,
                   "organisation": args.organisation, "role": args.role, "bio": None}
+        if args.github:
+            person["github"] = github_login(args.github)
         project.people.append(person)
         project.save()
         project.log(who, "added person", [person["id"]], why)
@@ -189,15 +191,127 @@ def cmd_link(args):
     print(f"Linked {args.id} to {run['id']} ({args.role}).")
 
 
+GITHUB_LOGIN = model.re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+
+
+def github_login(text):
+    """A GitHub username as given (a leading @ or a profile link is taken off), or Refused."""
+    login = str(text).strip().rstrip("/").rsplit("/", 1)[-1].lstrip("@")
+    if not GITHUB_LOGIN.match(login):
+        raise Refused(f"{text!r} is not a GitHub username (letters, digits and hyphens, up to 39)")
+    return login
+
+
+def match_person(people, text):
+    """The people that "I'm <text>" fits: by id, then full name, then GitHub username, then first name."""
+    wanted = " ".join(str(text).split()).lower()
+    if not wanted:
+        return []
+    try:
+        slug = model.slugify(wanted)
+    except ValueError:
+        slug = None
+
+    def name(p):
+        return " ".join(str(p.get("name") or "").split()).lower()
+
+    tests = (lambda p: p.get("id") in (wanted, slug),
+             lambda p: name(p) == wanted,
+             lambda p: str(p.get("github") or "").lower() == wanted.lstrip("@"),
+             lambda p: name(p).split()[:1] == wanted.split())
+    for test in tests:
+        found = [p for p in people if test(p)]
+        if found:
+            return found
+    return []
+
+
 def cmd_whoami(args):
     import settings
 
     root = find_root(args.root)
     if args.person:
-        settings.set_value("Me", args.person, root)
-        print(args.person)
+        try:
+            people = Project(root).people
+        except (NotAProject, DataFileError):
+            people = []
+        found = match_person(people, args.person)
+        if len(found) > 1:
+            raise Refused(f"More than one person fits {args.person!r}: "
+                          + ", ".join(f"{p['name']} ({p['id']})" for p in found) + ". Give the id.")
+        if found:
+            me = found[0]["id"]
+        else:
+            me = args.person
+            if not model.re.match(rf"^{model.PART}$", me):
+                listed = ", ".join(f"{p['name']} ({p['id']})" for p in people) or "nobody yet"
+                raise Refused(f"No one called {args.person!r} in this project. People in it: {listed}. "
+                              "Add them first (holon add person), or give an id.")
+            if people:
+                print(f"Note: {me} is not among this project's people yet; add them (holon add person).",
+                      file=sys.stderr)
+        settings.set_value("Me", me, root)
+        print(me)
         return
     print(log.who_am_i(root))
+
+
+PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+
+
+def repository_url(root):
+    """The project's GitHub address: holon.js's github field, else the origin remote, as https; or None."""
+    try:
+        github = Project(root).holon.get("github")
+    except (NotAProject, DataFileError):
+        github = None
+    if not github:
+        try:
+            github = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True,
+                                    text=True, check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    match = model.re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", github)
+    if match:
+        return "https://github.com/" + match.group(1)
+    if model.re.match(r"^[^/\s:]+/[^/\s]+$", github):
+        return "https://github.com/" + github
+    return github if github.startswith("http") else None
+
+
+def cmd_prompt(args):
+    """Print one of the shared prompts: the project's own (.imagineering/project/prompts/<name>.md) if it has
+    one, else the plugin's. {repository}, {project} and {name} are filled in where known."""
+    try:
+        root = find_root(args.root)
+    except (FileNotFoundError, NotAProject):
+        root = None
+    names = sorted(p.stem for p in PROMPTS.glob("*.md"))
+    if root is not None:
+        names = sorted(set(names) | {p.stem for p in (root / layout.project_definitions(root) / "prompts").glob("*.md")})
+    if not args.name:
+        print("\n".join(names))
+        return
+    own = root / layout.project_definitions(root) / "prompts" / f"{args.name}.md" if root is not None else None
+    path = own if own is not None and own.is_file() else PROMPTS / f"{args.name}.md"
+    if not path.is_file():
+        raise Refused(f"No prompt called {args.name!r}. Prompts: {', '.join(names)}")
+    text = path.read_text(encoding="utf-8")
+    if args.where:
+        print(path)
+        return
+    fill = {}
+    if root is not None:
+        fill["repository"] = repository_url(root)
+        try:
+            fill["project"] = Project(root).holon.get("name")
+        except (NotAProject, DataFileError):
+            pass
+    fill["name"] = args.person
+    for key, value in fill.items():
+        if value:
+            text = text.replace("{" + key + "}", value)
+    print(text, end="" if text.endswith("\n") else "\n")
 
 
 def cmd_checkin(args):
@@ -519,6 +633,7 @@ def build_parser():
     p.add_argument("--name")
     p.add_argument("--organisation")
     p.add_argument("--role")
+    p.add_argument("--github", help="a person's GitHub username")
     p.add_argument("--type")
     p.add_argument("--title")
     p.add_argument("--slug")
@@ -542,9 +657,16 @@ def build_parser():
     p.add_argument("--role", required=True, choices=model.LINK_ROLES)
     p.set_defaults(func=cmd_link)
 
-    p = sub.add_parser("whoami", parents=[common], help="show or set who you are")
+    p = sub.add_parser("whoami", parents=[common], help="show or set who you are (an id, or a name: \"Pavel\")")
     p.add_argument("person", nargs="?")
     p.set_defaults(func=cmd_whoami)
+
+    p = sub.add_parser("prompt", parents=[common],
+                       help="print a shared prompt (the project's own copy wins); no name lists them")
+    p.add_argument("name", nargs="?")
+    p.add_argument("--person", help="the name to fill in for {name}")
+    p.add_argument("--where", action="store_true", help="print which file is used, not the prompt")
+    p.set_defaults(func=cmd_prompt)
 
     p = sub.add_parser("checkin", parents=[common], help="record what you did, what's next, what you need")
     p.add_argument("--did", required=True)

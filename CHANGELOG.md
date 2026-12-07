@@ -23,6 +23,24 @@ change it makes, and `migrations.json` lists them in order.
   To-dos, More (History, About, the project's own pages). Built by `build-pages` like the other pages.
   No data or migration changes.
 
+## 7 December 2026: bringing a new member in
+
+- A new **`invite-member`** skill brings someone into a project: it records them (with their GitHub
+  username), invites them to the project's GitHub repository with write access only on the sender's yes,
+  and drafts their welcome email from the project's own state (what's in it, what's decided, what's
+  waiting on them), with the standard start and follow-up prompts. Nothing is sent from here.
+- **Shared prompts** now come with the plugin: `prompts/team-emails.md` (how we write emails to
+  teammates) and `prompts/start.md` (the prompts a member pastes into Claude Code or Codex to clone the
+  repository, get set up and follow up, ending with a check-in). `holon.py prompt` lists them;
+  `holon.py prompt <name>` prints one, filling in the repository address, the project's name and
+  `--person`. A project's own copy in `.imagineering/project/prompts/<name>.md` wins over the plugin's.
+- **First run:** "I'm Pavel Luksha. Set me up …" in a fresh clone now works the same in Claude Code and
+  Codex. `holon.py whoami` takes a name as well as an id (id, full name, GitHub username, then first
+  name; it asks when more than one person fits, and refuses a name nobody has). The session-start note
+  and the project's `AGENTS.md` say to set it by name, open the dashboard and walk them through their part.
+- New optional person field `github` (`holon.py add person --github <username>`). No migration: older
+  records simply don't have it. New personal setting `Email sign-off`.
+
 ## 7 December 2026: a decision log, and meetings dated by the day they were held
 
 - A new standard **Decisions** page (in the menu after Conversations) is the project's decision log,
