@@ -67,6 +67,16 @@ class SessionStartTest(RunCase, unittest.TestCase):
         self.assertIn("Everyone answers", result.stdout)
         self.assertIn("2026-12-10", result.stdout)
 
+    def test_names_open_to_dos_owned_by_the_person(self):
+        cli(self.root, "whoami", "victor", who=None)
+        before = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertIn("Nothing is waiting on you", before.stdout)
+        self.ok("add", "artifact", "--type", "to-do", "--title", "Book the venue", "--set", "owner=victor",
+                "--set", "due=2026-12-01", "--why", "agreed at the call")
+        result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("- To-do: Book the venue (due 2026-12-01, overdue)", result.stdout)
+
     def test_offers_missed_check_in(self):
         cli(self.root, "whoami", "ana", who=None)
         run_hook("session-end", self.root, {"HOLON_NOW": "2026-12-04T18:00:00+00:00"})

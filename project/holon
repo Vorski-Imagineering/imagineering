@@ -9,8 +9,8 @@ The project keeps no copy of the plugin's tools: this file finds the installed p
     python3 .imagineering/holon where             which plugin folder is used
 
 It looks, in order, at: the IMAGINEERING_PLUGIN environment variable; the "Plugin path" setting in
-.imagineering/settings/my_preferences.md; Claude Code's install of the plugin (for this project, then
-for the person); Codex's install. Written by the Imagineering plugin: Git hooks and the data merge
+.imagineering/settings/my_preferences.md; Claude Code's install of the plugin (this project's or the person's,
+whichever was updated last); Codex's install. Written by the Imagineering plugin: Git hooks and the data merge
 driver run it on every member's computer, so `holon.py doctor` reports any change to it.
 """
 
@@ -49,7 +49,7 @@ def _claude_code():
     except (OSError, ValueError):
         return []
     plugins = data.get("plugins", data) if isinstance(data, dict) else {}
-    mine, everyone = [], []
+    found = []
     for key, entries in (plugins.items() if isinstance(plugins, dict) else []):
         if key.partition("@")[0] != NAME or not isinstance(entries, list):
             continue
@@ -57,11 +57,14 @@ def _claude_code():
             if not isinstance(entry, dict) or not entry.get("installPath"):
                 continue
             if entry.get("scope") == "project":
-                if entry.get("projectPath") and Path(entry["projectPath"]).resolve() == ROOT:
-                    mine.append(Path(entry["installPath"]))
-            else:
-                everyone.append(Path(entry["installPath"]))
-    return mine + everyone
+                if not entry.get("projectPath") or Path(entry["projectPath"]).resolve() != ROOT:
+                    continue
+            found.append(entry)
+    # `claude plugin update` updates one scope only: take whichever install was updated last, this project's
+    # own on a tie.
+    found.sort(key=lambda e: e.get("scope") != "project")
+    found.sort(key=lambda e: str(e.get("lastUpdated") or e.get("installedAt") or ""), reverse=True)
+    return [Path(e["installPath"]) for e in found]
 
 
 def _codex():

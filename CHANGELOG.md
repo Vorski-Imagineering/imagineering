@@ -10,6 +10,27 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: removing a record, transcripts to log-meeting, and plugin updates that stick
+
+- **`holon.py remove <id> --why "..."`** takes a record out (one added by mistake, or a decision that
+  turned out to be only a detail). It refuses while any other record refers to it, and refuses flows
+  (finish or stop those instead). The log keeps the whole record in the action's `change`, so it can be
+  put back. No data format change.
+- **Transcripts:** a file under a `Transcripts` folder, named as a transcript, or a `.vtt`/`.srt` file
+  with no record is now pointed to `log-meeting` by `doctor` (and the start-of-session note), not to
+  "add it as a document", so calls land on Conversations with their decisions and to-dos.
+- **Open to-dos are waiting too:** `holon.py waiting --person <id>` and the start-of-session note now list
+  the open to-dos the person owns, as well as their parts in flows. In `--json`, every item has a `kind`:
+  `step` (as before) or `to-do`.
+- **Plugin updates:** `claude plugin update` updates one scope only. The project's `.imagineering/holon`
+  and `version`/`doctor` now use whichever Claude Code install (this project's own or the person's) was
+  updated last, and say when this project's own install is behind, with the command
+  (`claude plugin update imagineering@vorski-imagineering --scope project`, run in the project).
+- **A replaced plugin history:** when the plugin's full history doesn't hold the project's release (as
+  after the plugin was made public with a new history), a plugin release made after the project's is
+  taken as newer, so `upgrade` runs without `--force`. When the plugin is older, the message says the
+  history may have been replaced and gives the exact marketplace and plugin update commands.
+
 ## 7 December 2026: bringing a new member in
 
 - A new **`invite-member`** skill brings someone into a project: it records them (with their GitHub

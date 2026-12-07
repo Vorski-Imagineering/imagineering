@@ -91,6 +91,16 @@ class FileCheckTest(DirectoryCase, unittest.TestCase):
         self.file("Documents/story.md")
         self.assertTrue(any("Documents/story.md" in p and "no record" in p for p in directory.file_problems(self.root)))
 
+    def test_an_unrecorded_transcript_is_pointed_to_log_meeting(self):
+        for rel in ("Transcripts/fathom/call.md", "Documents/2026-12-01 transcript.md", "Documents/call.vtt"):
+            self.file(rel)
+        problems = directory.file_problems(self.root)
+        for rel in ("Transcripts/fathom/call.md", "Documents/2026-12-01 transcript.md", "Documents/call.vtt"):
+            found = [p for p in problems if rel in p]
+            self.assertEqual(len(found), 1, rel)
+            self.assertIn("log-meeting", found[0])
+            self.assertNotIn("add it as a document", found[0])
+
     def test_recorded_file_is_fine(self):
         self.add_document(files=["Documents/a.md"])
         self.file("Documents/a.md")

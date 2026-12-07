@@ -43,6 +43,20 @@ class WaitingTest(QueryCase, unittest.TestCase):
         self.assertEqual([i["person"] for i in items], ["ana", "ben"])
         self.assertTrue(all(i["overdue"] for i in items))
 
+    def test_open_to_dos_owned_by_the_person_are_waiting_too(self):
+        self.ok("add", "artifact", "--type", "to-do", "--title", "Book the venue", "--set", "owner=ana",
+                "--set", "due=2026-12-20", "--why", "agreed at the call")
+        self.ok("add", "artifact", "--type", "to-do", "--title", "Ben's task", "--set", "owner=ben", "--why", "agreed")
+        todos = queries.todos(self.project(), person="ana")
+        self.assertEqual([(t["kind"], t["title"], t["due"]) for t in todos], [("to-do", "Book the venue", "2026-12-20")])
+        code, out, _ = cli(self.root, "waiting", "--person", "ana", "--json")
+        self.assertEqual(code, 0)
+        kinds = [i["kind"] for i in json.loads(out)]
+        self.assertEqual(kinds, ["step", "to-do"])
+        code, out, _ = cli(self.root, "waiting", "--person", "ana")
+        self.assertIn("To-do: Book the venue", out)
+        self.assertNotIn("Ben's task", out)
+
     def test_cli_json(self):
         code, out, _ = cli(self.root, "waiting", "--person", "ana", "--json")
         self.assertEqual(code, 0)

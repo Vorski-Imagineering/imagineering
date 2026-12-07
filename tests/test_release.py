@@ -110,6 +110,56 @@ class HistoryTest(unittest.TestCase):
             os.environ["CLAUDE_CONFIG_DIR"] = before
         self.assertEqual((info["build"], info["sha"], info["version"]), (2, self.b, "1.0.2"))
 
+    def test_a_replaced_history_takes_a_later_plugin_without_force(self):
+        plugin = dict(self.at(self.c), date=git(self.repo, "show", "-s", "--format=%cI", self.c))
+        earlier = {"sha": "f" * 40, "build": 500, "date": "2020-01-01T00:00:00+00:00"}
+        later = {"sha": "f" * 40, "build": 500, "date": "2999-01-01T00:00:00+00:00"}
+        self.assertTrue(release.foreign(earlier, plugin))
+        self.assertEqual(release.relation(earlier, plugin), "newer")
+        self.assertEqual(release.relation(later, plugin), "older")
+        self.assertIn("history may have been replaced", release._replaced_note(later, plugin))
+        self.assertEqual(release._replaced_note(self.at(self.a), plugin), "")
+
+    def install(self, home, name, sha):
+        folder = home / "plugins" / "cache" / "market" / "imagineering" / name
+        (folder / ".agents").mkdir(parents=True)
+        (folder / ".agents" / "dev-process.md").write_text(PROFILE, encoding="utf-8")
+        (folder / "tools").mkdir()
+        (folder / "tools" / "holon.py").write_text("", encoding="utf-8")
+        return folder
+
+    def test_the_install_updated_last_is_used_and_an_old_project_install_is_reported(self):
+        home = Path(self.tmp.name) / "claude"
+        clone = home / "plugins" / "marketplaces" / "market"
+        clone.parent.mkdir(parents=True)
+        git(self.tmp.name, "clone", "-q", str(self.repo), str(clone))
+        project = Path(self.tmp.name) / "project"
+        project.mkdir()
+        old, new = self.install(home, "old", self.a), self.install(home, "new", self.c)
+        entries = [{"scope": "project", "projectPath": str(project), "installPath": str(old), "gitCommitSha": self.a,
+                    "lastUpdated": "2026-12-01T00:00:00.000Z"},
+                   {"scope": "user", "installPath": str(new), "gitCommitSha": self.c,
+                    "lastUpdated": "2026-12-05T00:00:00.000Z"}]
+        (home / "plugins" / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {
+            "imagineering@market": entries}}), encoding="utf-8")
+        before = {name: os.environ.get(name) for name in ("CLAUDE_CONFIG_DIR", "IMAGINEERING_PLUGIN", "CODEX_HOME")}
+        os.environ["CLAUDE_CONFIG_DIR"] = str(home)
+        os.environ["CODEX_HOME"] = str(home)
+        os.environ.pop("IMAGINEERING_PLUGIN", None)
+        try:
+            self.assertEqual(release.installed(project), new)
+            stale = release.stale_installs(project, new)
+            self.assertEqual(len(stale), 1)
+            self.assertIn("claude plugin update imagineering@market --scope project", stale[0])
+            self.assertIn("--scope project", release.update_steps(project))
+            self.assertEqual(release.stale_installs(project, old), [])
+        finally:
+            for name, value in before.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
     def test_installed_finds_a_codex_marketplace_install(self):
         codex_home = Path(self.tmp.name) / "codex"
         install = codex_home / "plugins" / "cache" / "vorski-imagineering" / "imagineering" / "1.0.5"

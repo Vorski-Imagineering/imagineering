@@ -6,7 +6,7 @@ This repository is the working home of a project, kept with the Imagineering plu
 
 **Someone new:** when a person says who they are ("I'm Pavel Luksha. Set me up in this project, show the dashboard, and tell me what's waiting on me."), run `python3 .imagineering/holon doctor --fix --quiet`, then `python3 .imagineering/holon whoami "<their name>"` (it finds them among the project's people by name), open the dashboard (the `show-dashboard` skill) and walk them through what is waiting on them (the `my-part` skill). If they aren't among the people yet, the `my-part` skill adds them.
 
-**Changing data:** only through `python3 .imagineering/holon`, always with `--why`. Never edit the `.js` data files by hand unless Python is missing; then run `holon.py check` as soon as it is back.
+**Changing data:** only through `python3 .imagineering/holon`, always with `--why`. A record added by mistake (or a decision that turned out to be only a detail) is taken out with `holon remove <id> --why "..."`; it refuses while anything refers to it, and the log keeps the record. Never edit the `.js` data files by hand unless Python is missing; then run `holon.py check` as soon as it is back.
 
 **Upgrades:** when `doctor` says an Imagineering update is available, tell the person in a line what it brings and ask before upgrading; never upgrade without their say-so. `python3 .imagineering/holon version` shows the release this project needs and the installed plugin's. Upgrade with `python3 .imagineering/holon upgrade --why "..."`; never edit version or migration fields by hand, nor `.imagineering/release.json`.
 
