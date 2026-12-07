@@ -67,7 +67,15 @@
   function showProblems() {
     var old = document.getElementById("hp-banner");
     if (old) old.remove();
-    var banner = HP.el("div", { "class": "banner", id: "hp-banner", role: "alert" }, [
+    /* Nothing could be read and the page isn't opened from disk: it is shown outside its folder (an app
+       preview, a web host), not broken. Say how to open it rather than sending people to check the data. */
+    var outside = location.protocol !== "file:" && !("holon" in store);
+    var banner = HP.el("div", { "class": "banner", id: "hp-banner", role: "alert" }, outside ? [
+      HP.el("strong", {}, "This page can't read the project's files from here. "),
+      "Open it in your web browser from the project folder: double-click ",
+      HP.el("code", {}, "Dashboard.html"),
+      " in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there."
+    ] : [
       HP.el("strong", {}, "Couldn't read " + HP.problems.join(", ") + ". "),
       "Some of this page may be missing. Check the project with ",
       HP.el("code", {}, "python3 .imagineering/holon check"),

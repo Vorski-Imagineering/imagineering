@@ -10,12 +10,27 @@
 <p id="open"><a href=".imagineering/viewer/index.html">Open the project dashboard</a></p>
 <p id="build" hidden>The pages haven't been built on this computer yet. Ask your assistant to show the
 dashboard, or run <code>python3 .imagineering/holon build-pages</code> in this folder, then open this page again.</p>
+<div id="outside" hidden>
+<p><strong>Open this page in your web browser, from the project folder.</strong></p>
+<p>The dashboard reads the project's files that sit next to it. Here it is shown without them (an app's
+file preview or built-in browser shows the page on its own), so it can't open. Double-click
+<code>Dashboard.html</code> in your file manager, or paste its <code>file://</code> address into Chrome, Firefox,
+Edge or Safari.</p>
+<p>If you did open it from the folder and still see this, the pages may not be built yet: ask your assistant to
+show the dashboard.</p>
+</div>
 <script>
   // The standard pages are built on each computer from the installed plugin; built.js says they are there.
+  // If it can't be read, either the pages aren't built (opened from disk) or the page is shown outside its
+  // folder (an app preview, a data: snapshot, a web host), where nothing next to it can be read.
   var mark = document.createElement("script");
   mark.src = ".imagineering/viewer/built.js";
   mark.onload = function () { location.replace(".imagineering/viewer/index.html"); };
-  mark.onerror = function () { document.getElementById("build").hidden = false; };
+  mark.onerror = function () {
+    var fromDisk = location.protocol === "file:";
+    document.getElementById("open").hidden = !fromDisk;
+    document.getElementById(fromDisk ? "build" : "outside").hidden = false;
+  };
   document.head.appendChild(mark);
 </script>
 </body>
