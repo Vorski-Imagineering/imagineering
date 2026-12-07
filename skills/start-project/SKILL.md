@@ -11,7 +11,9 @@ Talk about the project, not about files. Say in one line what you set up.
 
 ## Where the plugin is
 
-In Claude Code, the plugin folder is two levels above this skill's own folder (the `Base directory` you were given, then `../..`). In Codex, use the person's `Plugin path` setting (`python3 .imagineering/holon where` prints the plugin it finds), or ask them where they cloned the plugin.
+In both Claude Code and Codex, the plugin folder is two levels above this skill's own folder (the
+`Base directory` you were given, then `../..`). In an existing project,
+`python3 .imagineering/holon where` prints the installed folder it finds.
 
 ## A repository that is already a project (it has `.imagineering/data/holon.js` or legacy `holon.js`)
 
@@ -30,7 +32,7 @@ Ask, in one go and conversationally:
 - one sentence on what it is for.
 
 Then:
-1. `python3 <plugin>/tools/holon.py init --name "<name>" --short <short> --kind <kind> --description "<sentence>" [--parent <short>] --plugin <plugin> --why "<their words on why>"`. This makes the records, writes `.imagineering/holon` and the Git settings, builds the pages, and offers the plugin to whoever opens the project in Claude Code (`.claude/settings.json`).
+1. `python3 <plugin>/tools/holon.py init --name "<name>" --short <short> --kind <kind> --description "<sentence>" [--parent <short>] --plugin <plugin> --why "<their words on why>"`. This makes the records, writes `.imagineering/holon` and the Git settings, builds the pages, and offers the plugin to whoever opens the project in Claude Code (`.claude/settings.json`) or Codex (`.agents/plugins/marketplace.json` and `.codex/config.toml`).
 2. Add the person at the keyboard: `python3 .imagineering/holon add person --name "<name>" --organisation "<organisation>" --role "<a sentence on their role>" --why "starting the project"`, then `python3 .imagineering/holon whoami <their id>`. Ask about the other people when they come up, not now.
 3. Offer to give the project its own look with `create-theme` (from a website or a brand guide). The default theme is fine to start.
 4. Commit: `git add -A && git commit -m "Start <name> as an Imagineering project"`.

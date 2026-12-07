@@ -110,6 +110,26 @@ class HistoryTest(unittest.TestCase):
             os.environ["CLAUDE_CONFIG_DIR"] = before
         self.assertEqual((info["build"], info["sha"], info["version"]), (2, self.b, "1.0.2"))
 
+    def test_installed_finds_a_codex_marketplace_install(self):
+        codex_home = Path(self.tmp.name) / "codex"
+        install = codex_home / "plugins" / "cache" / "vorski-imagineering" / "imagineering" / "1.0.5"
+        (install / "tools").mkdir(parents=True)
+        (install / "tools" / "holon.py").write_text("", encoding="utf-8")
+        project = Path(self.tmp.name) / "project"
+        project.mkdir()
+        before = {name: os.environ.get(name) for name in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "IMAGINEERING_PLUGIN")}
+        os.environ["CODEX_HOME"] = str(codex_home)
+        os.environ["CLAUDE_CONFIG_DIR"] = str(Path(self.tmp.name) / "no-claude")
+        os.environ.pop("IMAGINEERING_PLUGIN", None)
+        try:
+            self.assertEqual(release.installed(project), install)
+        finally:
+            for name, value in before.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
 
 class ProjectReleaseTest(unittest.TestCase):
     def setUp(self):

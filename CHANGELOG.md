@@ -32,8 +32,13 @@ change it makes, and `migrations.json` lists them in order.
   copy, and tells you to run `upgrade`.
 - `sync` writes `.claude/settings.json` so Claude Code offers the plugin to whoever opens the
   project. Other settings there, and any update policy the project chose, are left as they are.
-- Codex: the skills are no longer copied into projects. Until the plugin is packaged for Codex, a
-  Codex user points the `Plugin path` setting at a clone of the plugin.
+- Codex: the repository is now a Codex plugin and marketplace. Its manifest exposes the core skills
+  and all five journey skill folders, and an installation supplies both the skills and the tools.
+  `.imagineering/holon` finds the installed copy in Codex's plugin cache, with no `Plugin path`
+  setting needed.
+- `sync` writes `.agents/plugins/marketplace.json` and enables the plugin in `.codex/config.toml`,
+  preserving other marketplace entries and Codex settings. Existing projects need one sync and
+  commit to offer Imagineering to Codex users; there is no data migration.
 
 ## 6 December 2026: wrap up a session; workshops start from a brief and learn from the last one
 

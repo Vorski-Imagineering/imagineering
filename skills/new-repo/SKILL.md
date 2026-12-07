@@ -11,7 +11,7 @@ Talk about the project, not about files. If another skill or the person has alre
 
 ## Where the plugin is
 
-As in start-project: in Claude Code, the plugin folder is two levels above this skill's own folder (the `Base directory` you were given, then `../..`). In Codex, ask the person where they cloned the plugin.
+As in start-project: the plugin folder is two levels above this skill's own folder (the `Base directory` you were given, then `../..`) in both Claude Code and Codex. A project's `.imagineering/holon where` also prints the installed folder it finds.
 
 ## 1. Ask, in one go
 
@@ -57,7 +57,10 @@ python3 .imagineering/holon doctor --fix
 
 ## 6. Offer the plugin to whoever clones it
 
-`init` already wrote `.claude/settings.json`, which declares the plugin: Claude Code offers it to anyone who opens the project and trusts the folder. The project keeps no copy of the plugin, so everyone who works in it installs the plugin once (in Codex, a clone of the plugin named by the `Plugin path` setting). Check the file is there; don't add anything to it.
+`init` already wrote the declarations: `.claude/settings.json` for Claude Code, and
+`.agents/plugins/marketplace.json` plus `.codex/config.toml` for Codex. They offer and enable the
+plugin when someone opens and trusts the folder. The project keeps no copy of the plugin, so everyone
+who works in it installs the plugin once. Check all three files are there; don't add anything to them.
 
 ## 7. First commit and push
 

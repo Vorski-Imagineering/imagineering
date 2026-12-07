@@ -133,9 +133,30 @@ sharing or committing the viewer.
 2. **The data merge driver.** Git's merge driver for data files runs `holon.py`. Same choice as the
    guard: it needs the plugin to be found. *Proposed:* the driver finds the plugin the way
    `release.installed()` does, and falls back to Git's normal merge with a warning.
-3. **Finding the plugin from Codex and from scripts.** `release.installed()` already looks at the
-   Plugin path setting, then Claude Code's install. Add Codex's plugin cache once its location is
-   confirmed.
+3. **Finding and declaring the plugin in Codex (settled 7 December 2026).** Checked against Codex CLI
+   `0.154.0-alpha.6.2`, its installed and bundled plugins, and OpenAI's current
+   [plugin packaging documentation](https://developers.openai.com/plugins/build/plugins):
+   - A compatibility manifest at `.codex-plugin/plugin.json` can list several skill roots. OpenAI's
+     submission field table documents `skills` as a path or an array of paths, although its current
+     validation-errors page contradicts that and says it must be one string pointing at root
+     `skills/`. The installed Codex settled the question for this plugin: a local probe with two
+     paths installed successfully with `codex plugin add`, and both paths were copied into the
+     installed plugin. Imagineering can therefore list `./skills/` and the five existing process
+     skill folders directly; none of those folders needs to move.
+   - For `codex plugin marketplace add Vorski-Imagineering/imagineering`, the repository keeps the
+     catalog at `.agents/plugins/marketplace.json`. A Git-backed entry whose plugin is the repository
+     root uses a `source` object with `"source": "url"` and the repository URL (rather than
+     `git-subdir`, which is for a plugin below the root).
+   - Codex installs marketplace plugins at
+     `~/.codex/plugins/cache/<marketplace>/<plugin>/<version>/`; a local plugin uses `local` as the
+     version. The installed plugins on this computer have that layout. Both `.imagineering/holon`
+     and `tools/holonlib/release.py` already search `plugins/cache/*/imagineering/*`, so their Codex
+     lookup is correct and remains in agreement.
+   - A project repository can make a plugin discoverable with `.agents/plugins/marketplace.json`.
+     In a trusted project, `.codex/config.toml` can additionally enable or disable that marketplace's
+     plugin with `[plugins."imagineering@vorski-imagineering"] enabled = true`. This is the Codex
+     counterpart of the Claude declaration, but adding it to `sync` changes what every project gets
+     and therefore still requires the Hard Stop approval before it is built.
 4. **People with no assistant and no plugin.** They could no longer run `holon.py` or open the
    dashboard. Is that acceptable? Everyone in current projects works through an assistant.
 5. **Version numbering.** Builds are counted from `main`'s history, so restarting the history made the
