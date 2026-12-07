@@ -31,7 +31,10 @@ Say exactly what will happen and ask: "I'll invite **pavelluksha** to **Vorski-I
 gh api -X PUT repos/<owner>/<repo>/collaborators/<username> -f permission=push
 ```
 
-GitHub answers with the invitation (it's sent) or with nothing (they already have access). Say which in a line. If it refuses (the sender can't add people, or the organisation only allows its own members), say so plainly and who can do it. Never retry with other permissions.
+GitHub answers with the invitation (it's sent) or with nothing (they already have access). Say which in a line.
+The new member doesn't need to find GitHub's email: the start steps' "Join the project" prompt (the
+`join-project` skill) accepts the invitation for them after they sign in. To see who hasn't joined yet:
+`gh api repos/<owner>/<repo>/invitations --jq '.[].invitee.login'`. If it refuses (the sender can't add people, or the organisation only allows its own members), say so plainly and who can do it. Never retry with other permissions.
 
 No GitHub username yet: skip this part; the email asks them for one, and you invite them when it comes.
 
@@ -44,7 +47,7 @@ Read the team-email prompt first and follow it: `python3 .imagineering/holon pro
 - **What has been decided:** `python3 .imagineering/holon find --type decision --state agreed`, and what is proposed and waits for them (`--state proposed`).
 - **What's waiting on them:** `python3 .imagineering/holon waiting --person <id>` (their parts in flows and the open to-dos they own). If nothing is waiting, say what you'd love them to look at first, and ask the sender.
 - **The shared workspace, explained first:** one short paragraph on the repository and the assistant (works the same in Claude Code and Codex; you paste a prompt, the assistant does the rest), then that this way of working is new and still in development, and that their view of what's awkward or missing is welcome.
-- **How to get access:** invited (accept from GitHub's email or github.com/notifications), or "reply with your GitHub username (or make a free account at github.com first)".
+- **How to get access:** invited (the "Join the project" step signs them in to GitHub and accepts it; they can also accept from GitHub's email), or "reply with your GitHub username (or make a free account at github.com first)".
 - **How to start and follow up:** the standard block, filled in: `python3 .imagineering/holon prompt start --person "<Full name>"`. Put its "Start (once)" part under the workspace explanation, and its "Every time" part at the end, with the work step made specific to what is waiting on them. If `{repository}` is still in it, the project has no GitHub address yet: ask the sender for it. Don't change the prompts' wording otherwise; they are the same in every project so the first run behaves the same.
 
 End with the sender's sign-off: `python3 .imagineering/holon settings get "Email sign-off"` (ask once and save it with the `settings` skill if it is empty).

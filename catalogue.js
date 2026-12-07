@@ -607,6 +607,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "join-project",
+  "name": "join-project",
+  "purpose": "Get a person into an Imagineering project they were invited to, with one tested path and no improvising - sign in to GitHub in the browser, accept the invitation, clone the project into a fixed folder, and say exactly which folder to open next."
+},
+{
+  "kind": "skill",
   "id": "my-part",
   "name": "my-part",
   "purpose": "Show what is waiting on the person at the keyboard and walk them through giving their part."

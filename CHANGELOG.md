@@ -10,6 +10,20 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: joining a project, one tested path
+
+- New skill `join-project`: signs the person in to GitHub in their browser (with GitHub's own `gh`, fetched
+  on their yes without Homebrew), accepts their invitation on their yes, clones the project into
+  `~/Documents/Imagineering/<name>` and says exactly which folder to open in a new session. It names the
+  signed-in account when access fails, instead of guessing.
+- The start steps (`prompts/start.md`): add the plugin first (it is public), then "Join the project", then a
+  new session in the folder it names, then "I'm <name>. Set me up…".
+- `show-dashboard`: never shows `Dashboard.html` in the app's pane; without the plugin it still opens
+  `Dashboard.html` in the browser (the pages are committed) and points to `join-project`; a session opened
+  one folder too high is told which folder to open.
+- `invite-member`: the welcome says the join step accepts the invitation; the sender can list who hasn't
+  joined yet.
+
 ## 7 December 2026: a newcomer's first run changes nothing shared
 
 - `doctor --fix` (run at every session start and when someone new is set up) now fixes only this clone's

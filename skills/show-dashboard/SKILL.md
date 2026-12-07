@@ -22,11 +22,18 @@ There are two files at the project root, both opened from disk. **Never start a 
   files next to them. It works only in the person's own browser. In an app's file preview or browser pane it
   shows just a note saying how to open it, so never show `Dashboard.html` there.
 
-1. Check that `Dashboard.html` is at the project root. If it is missing, the project has not been set up:
-   offer `start-project` to bring it up to date, and stop.
-2. Build the pages on this computer from the installed plugin: `python3 .imagineering/holon build-pages`.
-   This also writes `Dashboard (single file).html`. Check that file is there now. If it is not, say what
-   `build-pages` printed, and stop.
+1. Check that `Dashboard.html` is at the project root. If it is missing, this folder isn't the project, or
+   the project has not been set up. If a folder below this one holds a `Dashboard.html`, say in one line that
+   the session is open one folder too high and name the project folder to open in a new session; otherwise
+   offer `start-project`. Stop.
+2. Refresh what this computer makes: `python3 .imagineering/holon build-pages`. It writes
+   `Dashboard (single file).html` and the documents' text in a second or so.
+   - **If it fails because the Imagineering plugin isn't installed,** don't improvise (no cloning the plugin,
+     no installing the `claude` command, no building pages by hand). Go on to step 4: the standard pages are
+     committed with the project, so `Dashboard.html` still opens in their browser. Then say in one line that
+     the plugin isn't installed here, so the dashboard can't show beside the chat and the assistant can't
+     change the project, and that the `join-project` skill sets it up.
+   - If it fails for another reason, say what it printed and go on to step 4.
 3. **Inside an app with a browser pane, show it there first.** If you have a built-in browser tool that opens a
    URL in a pane beside the chat (in the Claude desktop app, `preview_start` with a `url`), open the
    `file://` address of `Dashboard (single file).html`, from its absolute path with spaces and brackets
@@ -36,7 +43,8 @@ There are two files at the project root, both opened from disk. **Never start a 
    python3 -c "import pathlib; print(pathlib.Path('Dashboard (single file).html').resolve().as_uri())"
    ```
 
-   If that tool's result says it opened, the person can see it. Don't use that pane for `Dashboard.html`.
+   Only when that file exists. If the tool's result says it opened, the person can see it. **Never open
+   `Dashboard.html` in the pane**, not even as a fallback: there it shows only a note on how to open it.
 4. **Also open it in their own browser** when this computer has a desktop (skip this in a remote or cloud
    session):
 
