@@ -595,6 +595,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "invite-member",
+  "name": "invite-member",
+  "purpose": "Bring a new member into the project - record them with their GitHub username, invite them to the project's GitHub repository on the sender's yes, and draft their welcome email from the project's own state with the standard start and follow-up prompts."
+},
+{
+  "kind": "skill",
   "id": "my-part",
   "name": "my-part",
   "purpose": "Show what is waiting on the person at the keyboard and walk them through giving their part."

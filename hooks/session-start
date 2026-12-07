@@ -51,8 +51,10 @@ def main():
     person = data.get(me) if me else None
     if not person:
         people = ", ".join(f"{p['name']} ({p['id']})" for p in data.people) or "nobody yet"
-        lines.append("I don't know who is at the keyboard yet. Ask them, then run "
-                     f"python3 .imagineering/holon whoami <id>. People in this project: {people}.")
+        lines.append("I don't know who is at the keyboard yet. When they say who they are (\"I'm <name>\"), or "
+                     "after you ask, run python3 .imagineering/holon whoami \"<name>\" (it finds them by name), "
+                     "then the my-part skill; \"set me up\" also means the show-dashboard skill. "
+                     f"People in this project: {people}.")
         print("\n".join(lines))
         return
 
