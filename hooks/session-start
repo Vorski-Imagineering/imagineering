@@ -3,12 +3,30 @@
 tell the assistant who is at the keyboard and what is waiting on them. Says nothing elsewhere.
 Never fails: a broken hook must not block a session."""
 
+import json
 import os
 import sys
 from pathlib import Path
 
 
+OFFER = ("This project already has its dashboard, built from its data. In your first reply, offer to show it "
+         "(one short question, once). On a yes, or whenever they ask for a dashboard, an HTML page, an overview "
+         "or to see the project, in any words, use the show-dashboard skill at once: it shows the real pages in "
+         "seconds. Never write your own HTML, template or page for it, and never publish it as an artifact.")
+
+
+def session_source():
+    """How the session began ("startup", "resume", "clear", "compact"), from the hook's input."""
+    try:
+        if sys.stdin is None or sys.stdin.isatty():
+            return ""
+        return json.loads(sys.stdin.read() or "{}").get("source", "")
+    except Exception:  # noqa: BLE001 - no input or not JSON: treat it as a fresh start
+        return ""
+
+
 def main():
+    offer = session_source() in ("", "startup", "clear")
     project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     if not ((project / ".imagineering" / "data" / "holon.js").is_file() or (project / "holon.js").is_file()):
         return
@@ -55,6 +73,8 @@ def main():
                      "after you ask, run python3 .imagineering/holon whoami \"<name>\" (it finds them by name), "
                      "then the my-part skill; \"set me up\" also means the show-dashboard skill. "
                      f"People in this project: {people}.")
+        if offer:
+            lines.append(OFFER)
         print("\n".join(lines))
         return
 
@@ -86,6 +106,8 @@ def main():
     if ended and missed and ended > last_checkin:
         lines.append(f"Your last session ended ({ended[:10]}) without a check-in: offer a wrap-up (it ends with one), once.")
     lines.append("Tell them in a line what is waiting on them, if anything (the my-part skill walks them through it).")
+    if offer:
+        lines.append(OFFER)
     print("\n".join(lines))
 
 

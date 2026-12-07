@@ -195,6 +195,16 @@ class SkillsTest(unittest.TestCase):
                     self.assertRegex(line, r"holon\.py|\.imagineering/holon|[Nn]ever|Python is missing|pages",
                                      f"{path}: {line}")
 
+    def test_show_dashboard_shows_the_real_pages(self):
+        text = (PLUGIN / "skills" / "show-dashboard" / "SKILL.md").read_text(encoding="utf-8")
+        head = text.split("---")[1]
+        for words in ("show me the dashboard", "show me the project", "show me the HTML", "the dashboard didn't open",
+                      "set me up", "session-start offer"):
+            self.assertIn(words, head)
+        for rule in ("Done means the person can see the dashboard", "Never use artifacts",
+                     "Dashboard (single file).html", "preview_start", "Never start a server",
+                     "never say it is open unless"):
+            self.assertIn(rule, text)
 
 
 if __name__ == "__main__":

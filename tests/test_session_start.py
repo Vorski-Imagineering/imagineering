@@ -13,13 +13,13 @@ from tests.test_runs import RunCase, at
 HOOKS = PLUGIN / "hooks"
 
 
-def run_hook(name, project_dir, extra_env=None):
+def run_hook(name, project_dir, extra_env=None, source="startup"):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project_dir), CLAUDE_PLUGIN_ROOT=str(PLUGIN),
                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", **(extra_env or {}))
     env.pop("HOLON_NOW", None)
     env.update(extra_env or {})
     return subprocess.run([sys.executable, str(HOOKS / name)], cwd=project_dir, env=env, capture_output=True,
-                          text=True, timeout=30)
+                          text=True, timeout=30, input=json.dumps({"source": source}))
 
 
 class OutsideAProjectTest(unittest.TestCase):
@@ -53,6 +53,21 @@ class SessionStartTest(RunCase, unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("don't know who", result.stdout)
         self.assertIn("Ana (ana)", result.stdout)
+
+    def test_offers_the_dashboard_at_the_start_of_a_session(self):
+        for known in (False, True):
+            if known:
+                cli(self.root, "whoami", "ana", who=None)
+            result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("In your first reply, offer to show it", result.stdout)
+            self.assertIn("never publish it as an artifact", result.stdout)
+
+    def test_does_not_offer_the_dashboard_again_on_resume_or_compact(self):
+        for source in ("resume", "compact"):
+            result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"}, source=source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("In your first reply, offer to show it", result.stdout)
 
     def test_says_which_words_people_see(self):
         result = run_hook("session-start", self.root, {"HOLON_NOW": "2026-12-04T09:00:00+00:00"})

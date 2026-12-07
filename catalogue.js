@@ -645,7 +645,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "show-dashboard",
   "name": "show-dashboard",
-  "purpose": "Open the project's dashboard in the person's own web browser, straight from disk with no server."
+  "purpose": "Show the project's dashboard so the person actually sees it, inside the assistant's app when it has a browser pane and in their own web browser, straight from disk with no server."
 },
 {
   "kind": "skill",

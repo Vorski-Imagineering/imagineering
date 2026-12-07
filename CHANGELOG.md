@@ -10,6 +10,13 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 7 December 2026: "show me the dashboard" shows it, at once
+
+- `show-dashboard` now shows the real dashboard in seconds: in the app's browser pane (the one-file
+  dashboard) and in the person's own browser. It says it is open only when it was shown, never writes its
+  own HTML and never publishes the dashboard as an artifact. It starts on many more ways of asking, such
+  as "show me a html dashboard of this project".
+- At the start of a session the assistant offers to show the dashboard, once.
 ## 7 December 2026: a team's agent can work in a project
 
 - **Who command** (a personal setting): an assistant that serves several people from one clone, such as

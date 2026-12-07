@@ -1,34 +1,55 @@
 ---
 name: show-dashboard
-description: Open the project's dashboard in the person's own web browser, straight from disk with no server. Use when someone says "show me the dashboard", "open the dashboard", "open the viewer", "show the project pages", or "/show-dashboard".
+description: Show the project's dashboard so the person actually sees it, inside the assistant's app when it has a browser pane and in their own web browser, straight from disk with no server. Use when someone wants to see the project, in any words: "show me the dashboard", "dashboard", "open the dashboard", "where's the dashboard?", "show me the project", "show the pages", "open the viewer", "show me the HTML", "show me a html dashboard of this project", "make a dashboard", "an overview page of the project", "let me see it", "what does it look like?", "show me the home page", "open it in the browser", "I can't see the dashboard", "the dashboard didn't open", "set me up", "show me around", "/show-dashboard", or a yes to the session-start offer to show it. The dashboard already exists: never write a new HTML page, template or hosted copy of it.
 ---
 
 # Show the dashboard
 
-The dashboard is `Dashboard.html` at the project root. It sends the browser on to the standard pages in `.imagineering/viewer/`, built there from the installed plugin, whose pages load the project's data with plain `<script src>` tags. That is why it opens by double-click with nothing installed. **Never start a server for it** (no `python3 -m http.server`, no `serve.py`, no dev-server launch config): the pages do not need one.
+This is the first thing most people see. **Done means the person can see the dashboard**, not that a command
+ran. Never answer with a description of the dashboard, its path or its contents in place of showing it, and
+never say it is open unless one of the steps below showed it.
 
-1. Check that `Dashboard.html` is at the project root. If it is missing, the project has not been set up: offer `start-project` to bring it up to date, and stop.
-2. Build the pages on this computer from the installed plugin: `python3 .imagineering/holon build-pages`. The standard pages aren't kept in the repository (Git ignores them), so a fresh clone has none until they are built; `doctor --fix` builds them too.
-3. Open it, from the project root, in the person's default browser:
+**Never use artifacts for it.** Do not publish the dashboard, or a page about it, as an artifact, a
+claude.ai page, an inline widget or any other hosted copy, and do not rebuild it yourself as new HTML. The
+project's data stays on this computer, and the person sees the real pages built from it.
+
+There are two files at the project root, both opened from disk. **Never start a server for either** (no
+`python3 -m http.server`, no `serve.py`, no dev-server launch config):
+
+- `Dashboard (single file).html`: every page and all the data packed into one file. It works anywhere,
+  including an app's browser or file preview. Use it inside an app.
+- `Dashboard.html`: sends a real browser on to the pages in `.imagineering/viewer/`, which read the data
+  files next to them. It works only in the person's own browser. In an app's file preview or browser pane it
+  shows just a note saying how to open it, so never show `Dashboard.html` there.
+
+1. Check that `Dashboard.html` is at the project root. If it is missing, the project has not been set up:
+   offer `start-project` to bring it up to date, and stop.
+2. Build the pages on this computer from the installed plugin: `python3 .imagineering/holon build-pages`.
+   This also writes `Dashboard (single file).html`. Check that file is there now. If it is not, say what
+   `build-pages` printed, and stop.
+3. **Inside an app with a browser pane, show it there first.** If you have a built-in browser tool that opens a
+   URL in a pane beside the chat (in the Claude desktop app, `preview_start` with a `url`), open the
+   `file://` address of `Dashboard (single file).html`, from its absolute path with spaces and brackets
+   percent-encoded:
 
    ```sh
-   python3 -c "import pathlib, webbrowser; webbrowser.open(pathlib.Path('Dashboard.html').resolve().as_uri())"
+   python3 -c "import pathlib; print(pathlib.Path('Dashboard (single file).html').resolve().as_uri())"
    ```
 
-   This works on macOS, Windows and Linux. It opens a `file://` address, so nothing is served and nothing leaves the computer.
-4. Tell the person in one line that the dashboard is open in their browser.
+   If that tool's result says it opened, the person can see it. Don't use that pane for `Dashboard.html`.
+4. **Also open it in their own browser** when this computer has a desktop (skip this in a remote or cloud
+   session):
 
-## Where not to show it
+   ```sh
+   python3 -c "import pathlib, sys, webbrowser; sys.exit(0 if webbrowser.open(pathlib.Path('Dashboard.html').resolve().as_uri()) else 1)"
+   ```
 
-Some viewers inside an assistant's app do not behave like a real browser, and the dashboard looks broken in them although it is fine:
-
-- **A file or preview pane** that shows `Dashboard.html` shows only its fallback "Open the project dashboard" link, because it does not follow the page's redirect.
-- **A built-in browser pane** may turn a local file into a one-off snapshot, so the data files next to it never load and the page shows empty headings.
-
-So do not show `Dashboard.html` in either. Inside an app, show `Dashboard (single file).html` instead
-(at the project root, written whenever the pages are built and after every `holon.py` command): it packs
-every page and the data into one file and works there. If it is missing, run `python3 .imagineering/holon
-build-pages` and look again. Open it in the person's own browser as above. If that browser has no way to open it (a remote or cloud session with no desktop), give the full path of `Dashboard.html` and ask the person to double-click it on their own computer.
+   A non-zero exit means no browser could be started. A zero exit only means the launch was tried, not that
+   a window appeared. So if step 3 didn't show it, ask the person in one line whether it opened in their
+   browser.
+5. Tell the person in one line where they can see it: in the pane beside the chat, in their browser, or
+   both. If neither step showed it, say so plainly. Give the full path of `Dashboard.html` to double-click on
+   their own computer, and say that `Dashboard (single file).html` opens anywhere, even from a file preview.
 
 ## If it opens but looks empty
 
