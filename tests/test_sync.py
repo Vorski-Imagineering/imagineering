@@ -99,6 +99,20 @@ class SyncTest(unittest.TestCase):
         self.assertFalse((viewer / "retired.html").exists())
         self.assertTrue((viewer / "index.html").exists())
 
+    def test_a_projects_own_page_with_a_standard_name_is_never_overwritten(self):
+        self.init()
+        viewer = self.root / ".imagineering" / "viewer"
+        (viewer / "decisions.html").unlink()
+        (viewer / ".gitignore").write_text("/index.html\n", encoding="utf-8")  # as before Decisions was standard
+        own = "<html><title>Our decisions</title><link href=\"theme.css\"><body data-masthead></body></html>"
+        (viewer / "decisions.html").write_text(own, encoding="utf-8")
+        built = sync.build_pages(self.root, PLUGIN)
+        self.assertEqual((viewer / "decisions.html").read_text(encoding="utf-8"), own)
+        self.assertNotIn("decisions.html", built)
+        self.assertNotIn("/decisions.html", (viewer / ".gitignore").read_text(encoding="utf-8"))
+        problems, _ = sync.doctor(self.root)
+        self.assertTrue(any("decisions.html" in p and "same name as a standard page" in p for p in problems), problems)
+
     def test_claude_settings_keep_what_the_project_chose(self):
         settings = self.root / ".claude" / "settings.json"
         settings.parent.mkdir()

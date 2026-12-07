@@ -85,9 +85,12 @@ class RecordsTest(ProjectCase, unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("demo:decision/go-ahead", out)
         record = Project(self.root).get("demo:decision/go-ahead")
-        self.assertEqual((record["state"], record["band"]), ("drafted", "active"))
+        self.assertEqual((record["state"], record["band"]), ("proposed", "active"))  # a decision starts proposed
         self.assertEqual(record["runs"], [])
         self.assertIn("decision", Project(self.root).holon["types"])
+        cli(self.root, "add", "artifact", "--type", "to-do", "--title", "Ring", "--why", "x")
+        record = Project(self.root).get("demo:to-do/ring")
+        self.assertEqual((record["state"], record["band"]), ("drafted", "active"))
 
     def test_add_artifact_with_fields(self):
         cli(self.root, "add", "artifact", "--type", "to-do", "--title", "Send deck", "--set", "owner=ana",
@@ -108,7 +111,8 @@ class RecordsTest(ProjectCase, unittest.TestCase):
         record = Project(self.root).get("demo:decision/go")
         self.assertEqual(record["state"], "agreed")
         last = actions(self.root)[-1]
-        self.assertEqual(last["change"]["state"], ["drafted", "agreed"])
+        self.assertEqual(last["change"]["state"], ["proposed", "agreed"])
+        self.assertEqual(last["change"]["band"], ["active", "finished"])  # the band goes with the state
         self.assertEqual(last["why"], "meeting agreed")
 
     def test_set_parses_json_values(self):

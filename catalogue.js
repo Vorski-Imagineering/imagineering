@@ -579,7 +579,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "draw-page",
   "name": "draw-page",
-  "purpose": "Make a new page for the project from its data (a view of decisions, a team page, a timeline of a flow), opening by double-click like the standard pages."
+  "purpose": "Make a new page for the project from its data (a team page, a timeline of a flow, a board of to-dos), opening by double-click like the standard pages."
 },
 {
   "kind": "skill",
@@ -663,7 +663,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "log-meeting",
   "name": "log-meeting",
-  "purpose": "Log a meeting from its transcript or notes: a short account, who came, the decisions and the to-dos (each confirmed with the person before it is recorded).",
+  "purpose": "Log a meeting from its transcript or notes: a short account, the day it was held, who came, the decisions (agreed or proposed, with where they came from and what they replace) and the to-dos, each confirmed with the person before it is recorded. Works for a meeting in a flow and for a past meeting with no flow, one or a whole folder of transcripts.",
   "process": "meeting"
 },
 {

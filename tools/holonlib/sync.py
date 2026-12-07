@@ -192,9 +192,24 @@ def write_own_pages(root, changed=None):
         changed.append(".imagineering/pages.js")
 
 
+def _projects_own(path):
+    """A page the project made itself (committed, not built), sitting where a standard page goes."""
+    if not path.is_file() or path.suffix != ".html":
+        return False
+    return STANDARD_PAGE not in path.read_text(encoding="utf-8", errors="replace")
+
+
 def page_problems(root):
-    """Own pages that skip the theme or the standard menu."""
+    """Own pages that skip the theme or the standard menu, or that keep a standard page from being built."""
     problems = []
+    here = running_plugin()
+    if here:
+        viewer = Path(root) / layout.viewer(root)
+        for source in sorted((here / "pages").glob("*.html")):
+            if _projects_own(viewer / source.name):
+                problems.append(f"The project's own page {layout.viewer(root).as_posix()}/{source.name} has the same "
+                                f"name as a standard page, so the standard one isn't built. Compare them, then rename "
+                                f"or remove the project's own (git mv) and run holon.py build-pages.")
     for page in own_pages(root):
         text = (Path(root) / page["path"]).read_text(encoding="utf-8", errors="replace")
         missing = [what for what, ok in (("the theme", "theme.css" in text),
@@ -332,6 +347,8 @@ def build_pages(root, plugin):
     built = []
     for source in sorted(p for p in (plugin / "pages").rglob("*") if p.is_file()):
         name = source.relative_to(plugin / "pages").as_posix()
+        if name not in before and _projects_own(viewer / name):
+            continue  # a page the project made under the same name; doctor says so, and it is never overwritten
         _write(viewer / name, source.read_bytes(), [], root)
         built.append(name)
     for stale in sorted(before - set(built) - {".gitignore", BUILT_MARK}):
