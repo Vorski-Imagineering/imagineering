@@ -23,6 +23,8 @@ log/actions.js merge=holon
 .imagineering/data/people.js merge=holon
 .imagineering/data/artifacts/*/records.js merge=holon
 .imagineering/data/actions.js merge=holon
+.imagineering/data/activities/*.js merge=holon
+.imagineering/data/time/*.js merge=holon
 # Written from the records; a pull keeps both sides and the next save or doctor --tidy writes it again
 DIRECTORY.md merge=union
 Documents/INDEX.md merge=union
@@ -132,6 +134,10 @@ def _read(path):
 
 def _layout(rel):
     rel = str(rel).replace("\\", "/")
+    if "/data/activities/" in "/" + rel:
+        return model.ORDER["activity"], True
+    if "/data/time/" in "/" + rel:
+        return model.ORDER["time"], True
     if rel.endswith(("log/actions.js", ".imagineering/data/actions.js")):
         return model.ORDER["action"], True
     if rel.endswith(("runs/runs.js", ".imagineering/data/runs.js")):

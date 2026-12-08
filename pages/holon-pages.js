@@ -126,6 +126,60 @@
     return out;
   };
 
+  /* ---- activities and time reports (tools/holonlib/timelog.py) ----------------------------
+     Split by period, with no list of the files: data/activities/<YYYY-MM>.js and data/time/<YYYY>.js.
+     HP.loadTime asks for the last `months` months (and their years); a month with no file is simply empty.
+     In the single-file dashboard they are already inline. */
+  HP.loadTime = function (months, done) {
+    if (bundle) return done();
+    var now = new Date(), list = [], years = {};
+    for (var i = 0; i < months; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      var month = d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1);
+      list.push([".imagineering/data/activities/" + month + ".js", "activities/" + month, true]);
+      years[d.getFullYear()] = true;
+    }
+    Object.keys(years).forEach(function (y) { list.push([".imagineering/data/time/" + y + ".js", "time/" + y, true]); });
+    loadAll(list, done);
+  };
+  function prefixed(prefix) {
+    var out = [];
+    Object.keys(store).sort().forEach(function (key) { if (key.indexOf(prefix) === 0) out = out.concat(store[key]); });
+    return out;
+  }
+  HP.activities = function () { return prefixed("activities/"); };
+  HP.timeReports = function () { return prefixed("time/"); };
+  function replacedIds(r) {
+    var v = r.replaces;
+    return v === undefined || v === null || v === "" ? [] : [].concat(v);
+  }
+  /* Which report counts for one person's day. The same rules as timelog.day_state, which every total uses
+     (tests/test_timelog.py runs both on the same cases): links decide, never times; one current report
+     counts unless it is a withdrawal; none is a gap; more than one is disputed and counts nothing. */
+  HP.timeDay = function (reports, person, day) {
+    var byId = {};
+    reports.forEach(function (r) { byId[r.id] = r; });
+    var valid = reports.filter(function (r) {
+      if (r.who !== person || r.day !== day) return false;
+      return !replacedIds(r).some(function (ref) {
+        return byId[ref] && (byId[ref].who !== person || byId[ref].day !== day);
+      });
+    });
+    var replaced = {};
+    valid.forEach(function (r) { replacedIds(r).forEach(function (ref) { replaced[ref] = true; }); });
+    var current = valid.filter(function (r) { return !replaced[r.id]; });
+    if (valid.length && !current.length) current = valid;
+    current.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    var state = { person: person, day: day, status: "gap", hours: null, report: null, current: current };
+    if (current.length === 1) {
+      state.report = current[0];
+      if (!current[0].withdrawn) { state.status = "reported"; state.hours = current[0].hours; }
+    } else if (current.length > 1) {
+      state.status = "disputed";
+    }
+    return state;
+  };
+
   /* Documents: records whose type the catalogue marks as a document (and always the "document" type). */
   HP.isDocument = function (record) {
     if (!record || !record.type) return false;
@@ -430,6 +484,7 @@
     more: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>' +
       '<rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
     history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>',
+    time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01" stroke-width="2.6"/>',
     page: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/>' +
       '<path d="M14 3v5h5"/>',
@@ -452,13 +507,14 @@
                ["conversations.html", "Conversations", false, "conversations"],
                ["decisions.html", "Decisions", false, "decisions"], ["todos.html", "To-dos", false, "todos"]);
     var standard = ["index.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
-                    "decisions.html", "todos.html", "activity.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
+                    "decisions.html", "todos.html", "activity.html", "time.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();
       return standard.indexOf(name) < 0;
     }).map(function (page) { return [page.path, page.title || "Project page", true, "page"]; });
-    /* More: the standard History and About, then, under their own heading, the pages made for this project. */
-    var moreLinks = [["activity.html", "History", false, "history"], ["about.html", "About", false, "about"]].concat(own);
+    /* More: the standard History, Time and About, then, under their own heading, the pages made for this project. */
+    var moreLinks = [["activity.html", "History", false, "history"], ["time.html", "Time", false, "time"],
+                     ["about.html", "About", false, "about"]].concat(own);
     var currentName = (current || "").split("/").pop();
     function anchor(l) {
       var name = (l[0] || "").split("/").pop();
@@ -473,7 +529,7 @@
         return (l[0] || "").split("/").pop() === currentName;
       }) ? "nav-current" : null }, [HP.icon("more"), HP.el("span", {}, "More"),
         HP.icon("chevron")]),
-      HP.el("div", { "class": "nav-more-menu" }, moreLinks.slice(0, 2).map(anchor).concat(own.length ?
+      HP.el("div", { "class": "nav-more-menu" }, moreLinks.slice(0, 3).map(anchor).concat(own.length ?
         [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
     ])]));
     var header = HP.el("header", { "class": "masthead" }, [

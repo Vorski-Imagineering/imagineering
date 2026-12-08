@@ -18,6 +18,8 @@ PEOPLE = DATA / "people.js"
 ACTIONS = DATA / "actions.js"
 ARTIFACTS = DATA / "artifacts"
 CHECKINS = DATA / "checkins"
+ACTIVITIES = DATA / "activities"  # <YYYY-MM>.js, by the month an activity starts (timelog.py)
+TIME = DATA / "time"  # <YYYY>.js, by the year of the day a time report covers
 
 LEGACY_HOLON = Path("holon.js")
 LEGACY_RUNS = Path("runs") / "runs.js"
