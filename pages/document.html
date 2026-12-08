@@ -45,8 +45,10 @@ HP.load(function () {
   if (path) {
     document.getElementById("file").appendChild(E("span", {}, ["The file: ", E("a", { href: HP.fileHref(path) }, path)]));
   }
-  if (!entry || entry.missing) {
-    box.appendChild(E("p", { "class": "empty" }, entry ?
+  if (!entry || entry.missing || entry.left_out) {
+    box.appendChild(E("p", { "class": "empty" }, entry && entry.left_out ?
+      "This document\u2019s text is left out of the dashboard in one file, to keep it small enough for the app\u2019s preview. Open the file above, or open Dashboard.html in your own browser to read it here." :
+      entry ?
       "The file " + path + " isn\u2019t in this folder. It may not be pulled yet, or it was moved." :
       "This document\u2019s text isn\u2019t ready on this computer yet. Ask the assistant to show the dashboard, then open this page again."));
     return;

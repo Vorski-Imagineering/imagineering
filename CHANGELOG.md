@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 8 December 2026: the dashboard in one file fits the app's preview
+
+- The app's browser pane opens or reloads a local file only up to 512 KB (it refused one byte more), and a
+  project with many documents made `Dashboard (single file).html` several times that. When the pack would
+  be too big, it now leaves out the text of its longest documents first, keeping as many as fit, then the
+  theme's pictures, biggest first. The line at the top of the file says what was left out, and
+  `build-pages` prints it. `Dashboard.html` in a real browser still shows everything.
+- A document whose text was left out says so on its page and links to its file.
+- `create-theme` keeps theme pictures small (about twice their shown size, together under about 50 KB);
+  `show-dashboard` says what to tell the person when the note says something was left out.
+
 ## 7 December 2026: joining a project, one tested path
 
 - New skill `join-project`: signs the person in to GitHub in their browser (with GitHub's own `gh`, fetched
