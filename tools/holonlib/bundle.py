@@ -74,12 +74,30 @@ def _inline_css(css, folder, leave_out=()):
     return RELATIVE_URL.sub(swap, css)
 
 
+TIME_MONTHS = 3  # the Time page's months of activities (pages/time.html), with the years of time reports they cover
+
+
+def _time_files(root, today=None):
+    """The activity and time-report files the Time page shows: the last TIME_MONTHS months and their years."""
+    from . import model
+
+    year, month = (int(x) for x in (today or model.today()).split("-")[:2])
+    months, years = [], set()
+    for _ in range(TIME_MONTHS):
+        months.append(f"{year:04d}-{month:02d}")
+        years.add(year)
+        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+    names = [layout.ACTIVITIES / f"{m}.js" for m in sorted(months)] + [layout.TIME / f"{y}.js" for y in sorted(years)]
+    return [n for n in names if (Path(root) / n).is_file()]
+
+
 def _data(root, texts):
     """Every data file the pages read, as the HOLON.data(...) calls they already are, with these documents' text."""
     root = Path(root)
     files = [layout.HOLON, layout.RUNS, layout.PEOPLE, layout.ACTIONS, layout.IMAGINEERING / "catalogue.js",
              layout.IMAGINEERING / "pages.js", layout.SETTINGS / "me.js"]
     files += sorted(p.relative_to(root) for p in (root / layout.ARTIFACTS).glob("*/records.js"))
+    files += _time_files(root)
     parts = [(root / name).read_text(encoding="utf-8") for name in files if (root / name).is_file()]
     if texts is not None:
         parts.append(datafile.dumps("doc-texts", texts, order=TEXT_ORDER, compact=True))

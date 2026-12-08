@@ -10,6 +10,28 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 8 December 2026: activities and time reports
+
+- Two new kinds of record, for teams that report the time they give (EMET Trace first). An **activity** is
+  dated evidence that someone did something (a meeting, a run of commits, a conversation): many a day, never
+  confirmed, never hours. A **time report** is one person's whole day, confirmed only by that person. They live
+  in `.imagineering/data/activities/<YYYY-MM>.js` and `.imagineering/data/time/<YYYY>.js`, one record a line,
+  and merge record by record (`merge=holon`; `sync` adds the two lines to `.gitattributes`).
+- Every record says exactly who and what wrote it, in a `written` block filled by the command: `by`
+  (`emet`, `victor-vorski/claude-code`, `victor-vorski`), `via`, `by_what`, `asked_by`, `at` (UTC) and
+  `version`. `holon activity add` and `holon time record` refuse a record without them, an agent writing as a
+  person, a report confirmed by anyone but its person, and a yes "in-session" written from someone else's
+  session.
+- Reports are never edited. A correction names what it `replaces`; a withdrawal takes the day back to a gap.
+  A second report for a day that already has one is refused unless it replaces it. Which report counts is
+  decided by those links alone, never by times, in one function: `holon time current` (each day: reported,
+  gap or disputed), `holon time totals` (hours beside days reported; disputed days count nothing) and
+  `holon time export` (CSV) all go through it.
+- `holon check` runs the same checks over the files, so a record edited by hand is caught.
+- A new standard page, **Time** (under More): one person's days, the report that counts or the gap, and the
+  activities beneath. No totals or counts per person. Projects get it on their next `sync`.
+- No migration: existing data is untouched, and the new files appear only when something is recorded.
+
 ## 8 December 2026: icons in the menu
 
 - Every menu item now has a line icon before its name: Home, Flows, Chapters, Documents, Conversations,

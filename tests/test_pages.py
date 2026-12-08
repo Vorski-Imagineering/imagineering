@@ -13,7 +13,8 @@ from holonlib import check
 
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
-            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html"}
+            "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html",
+            "time.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -55,7 +56,7 @@ class PagesTest(unittest.TestCase):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
         self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "To-dos",
-                                  "History", "About"])
+                                  "History", "Time", "About"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
