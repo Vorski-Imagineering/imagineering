@@ -6,6 +6,11 @@ files next to it. This module writes `Dashboard (single file).html` at the proje
 needs nothing beside it. Each page is shown in a frame made from the packed page, theme, library and data;
 links between pages switch the frame instead of leaving the file.
 
+The Claude desktop app's browser pane opens and reloads a local file only up to 512 KiB (LIMIT). When the
+whole pack would be bigger, the longest documents' text is left out first (their pages say so and link to
+the file), then the theme's pictures, and the note at the top of the file says what was left out:
+`Dashboard.html` in a real browser still shows everything.
+
 It is built from the project's viewer folder (the pages `build_pages` put there, and the project's own pages
 beside them) and its data files, so it can be rewritten cheaply after any change. It is never committed: the
 root .gitignore block lists it, and it is only written once that line is there.
@@ -19,7 +24,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import doctext, layout
+from . import datafile, doctext, layout
 
 NAME = "Dashboard (single file).html"
 IGNORE_LINE = "/" + NAME
@@ -27,6 +32,12 @@ SKIP_PAGES = {"registry.html", "theme-preview.html"}  # a redirect stub, and a p
 
 LIBRARY_TAG = re.compile(r'<script src="holon-pages\.js"[^>]*>\s*</script>')
 THEME_TAG = re.compile(r'<link rel="stylesheet" href="theme\.css"[^>]*>')
+# The most the Claude desktop app's browser pane will open or reload from disk: 524,288 bytes opened, one byte
+# more did not (measured 8 Dec 2026).
+LIMIT = 512 * 1024
+TEXT_ORDER = ["id", "path", "missing", "left_out", "html"]
+last_left_out = {}  # what the last write() left out to fit: {"documents": n, "pictures": n}
+
 RELATIVE_URL = re.compile(r'url\(\s*(["\']?)(?![a-z][a-z0-9+.-]*:|/|#)([^"\')]+)\1\s*\)', re.I)
 
 
@@ -42,29 +53,53 @@ def wanted(root):
             and ignore.is_file() and IGNORE_LINE in ignore.read_text(encoding="utf-8").splitlines())
 
 
-def _inline_css(css, folder):
+def _assets(css, folder):
+    """The theme's own files its CSS points at, biggest first: {address in the CSS: size}."""
+    found = {}
+    for match in RELATIVE_URL.finditer(css):
+        target = (folder / match.group(2)).resolve()
+        if target.is_file():
+            found[match.group(2)] = target.stat().st_size
+    return dict(sorted(found.items(), key=lambda item: -item[1]))
+
+
+def _inline_css(css, folder, leave_out=()):
     """Theme assets (the logo, images) go into the CSS as data: addresses; web addresses are left alone."""
     def swap(match):
         target = (folder / match.group(2)).resolve()
-        if not target.is_file():
-            return 'url("data:,")'  # a missing asset: nothing to show, and nothing looked for beside the file
+        if match.group(2) in leave_out or not target.is_file():
+            return 'url("data:,")'  # left out or missing: nothing to show, and nothing looked for beside the file
         kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         return f'url("data:{kind};base64,{base64.b64encode(target.read_bytes()).decode()}")'
     return RELATIVE_URL.sub(swap, css)
 
 
-def _data(root):
-    """Every data file the pages read, as the HOLON.data(...) calls they already are."""
+def _data(root, texts):
+    """Every data file the pages read, as the HOLON.data(...) calls they already are, with these documents' text."""
     root = Path(root)
     files = [layout.HOLON, layout.RUNS, layout.PEOPLE, layout.ACTIONS, layout.IMAGINEERING / "catalogue.js",
              layout.IMAGINEERING / "pages.js", layout.SETTINGS / "me.js"]
     files += sorted(p.relative_to(root) for p in (root / layout.ARTIFACTS).glob("*/records.js"))
-    files.append(layout.viewer(root) / doctext.NAME)
-    parts = []
-    for name in files:
-        if (root / name).is_file():
-            parts.append((root / name).read_text(encoding="utf-8").replace("</script", "<\\/script"))
-    return "\n".join(parts)
+    parts = [(root / name).read_text(encoding="utf-8") for name in files if (root / name).is_file()]
+    if texts is not None:
+        parts.append(datafile.dumps("doc-texts", texts, order=TEXT_ORDER, compact=True))
+    return "\n".join(parts).replace("</script", "<\\/script")
+
+
+def _texts(root):
+    """The documents' formatted text from the viewer's doc-texts.js, or None when it isn't built."""
+    target = Path(root) / layout.viewer(root) / doctext.NAME
+    if not target.is_file():
+        return None
+    try:
+        return datafile.read(target)[1]
+    except datafile.DataFileError:
+        return None
+
+
+def _stub(entry):
+    """A document whose text is left out to fit: its page says so and links to the file."""
+    return {k: entry[k] for k in ("id", "path") if k in entry} | {"left_out": True}
 
 
 def _js_string(text):
@@ -73,8 +108,59 @@ def _js_string(text):
 
 
 def build(root):
-    """The single-file dashboard's HTML."""
+    """The single-file dashboard's HTML, made to fit in LIMIT where it can."""
+    return fit(root)[0]
+
+
+def fit(root):
+    """(html, left_out): the dashboard in one file, and what was left out to keep it within LIMIT.
+
+    Everything goes in when it fits. Otherwise every document's text is first left out, then put back,
+    shortest first, while there is room: the most documents stay readable. Only if it still doesn't fit
+    without any document's text are the theme's pictures left out, biggest first. A file that still doesn't
+    fit is written whole anyway: a real browser opens it."""
     root = Path(root).resolve()
+    parts = _parts(root)
+    texts = _texts(root)
+    html = _assemble(parts, texts)
+    if _size(html) <= LIMIT or not texts and not parts["assets"]:
+        return html, {}
+    texts = texts or []
+    long = [e for e in texts if e.get("html")]
+    stubs = [_stub(e) if e.get("html") else e for e in texts]
+    base = _assemble(parts, stubs if texts else None)
+    room = LIMIT - _size(base) - 1024  # a little room for the note that says what was left out
+    cost = {e["id"]: len(_js_string(datafile.dumps("x", [e], order=TEXT_ORDER, compact=True)))
+            - len(_js_string(datafile.dumps("x", [_stub(e)], order=TEXT_ORDER, compact=True))) for e in long}
+    keep = []
+    for entry in sorted(long, key=lambda e: cost[e["id"]]):
+        if cost[entry["id"]] > room:
+            break
+        keep.append(entry["id"])
+        room -= cost[entry["id"]]
+    pictures = []
+    while True:
+        kept = set(keep)
+        chosen = [e if not e.get("html") or e["id"] in kept else _stub(e) for e in texts]
+        left = {"documents": len(long) - len(kept), "pictures": len(pictures)}
+        html = _assemble(parts, chosen if texts else None, pictures, left)
+        if _size(html) <= LIMIT:
+            return html, left
+        if keep:
+            keep.pop()  # the longest one still in
+            continue
+        more = [a for a in parts["assets"] if a not in pictures]
+        if not more:
+            return html, left
+        pictures.append(more[0])
+
+
+def _size(html):
+    return len(html.encode("utf-8"))
+
+
+def _parts(root):
+    """What every version of the file shares: the pages, the theme, the library, the title and the time."""
     viewer = root / layout.viewer(root)
     pages = {}
     for page in sorted(viewer.glob("*.html")):
@@ -85,25 +171,45 @@ def build(root):
             continue  # not a page that reads the project's data the standard way
         pages[page.name] = text
     theme = viewer / "theme.css"
-    css = _inline_css(theme.read_text(encoding="utf-8"), viewer) if theme.is_file() else ""
-    library = (viewer / "holon-pages.js").read_text(encoding="utf-8")
+    css = theme.read_text(encoding="utf-8") if theme.is_file() else ""
     match = re.search(r'"name":\s*("(?:[^"\\]|\\.)*")', (root / layout.HOLON).read_text(encoding="utf-8"))
-    title = (json.loads(match.group(1)) if match else "Project") + ": dashboard"
     now = datetime.now()
-    made = f"{now.day} {now:%b %Y, %H:%M}"
+    return {
+        "root": root, "viewer": viewer, "pages": pages, "css": css, "assets": _assets(css, viewer),
+        "library": (viewer / "holon-pages.js").read_text(encoding="utf-8"),
+        "title": (json.loads(match.group(1)) if match else "Project") + ": dashboard",
+        "made": f"{now.day} {now:%b %Y, %H:%M}",
+    }
+
+
+def _left_note(left):
+    if not left or not (left.get("documents") or left.get("pictures")):
+        return ""
+    what = []
+    if left.get("documents"):
+        n = left["documents"]
+        what.append(f"the text of its {n} longest document{'s' if n != 1 else ''}")
+    if left.get("pictures"):
+        what.append("the theme's pictures")
+    return (" To fit the app's preview it leaves out " + " and ".join(what) +
+            "; Dashboard.html, opened in your own browser, shows everything.")
+
+
+def _assemble(parts, texts, pictures=(), left=None):
+    root = parts["root"]
     payload = {
-        "pages": pages,
-        "css": css,
-        "library": library,
-        "data": _data(root),
+        "pages": parts["pages"],
+        "css": _inline_css(parts["css"], parts["viewer"], pictures),
+        "library": parts["library"],
+        "data": _data(root, texts),
         "base": root.as_uri() + "/",
-        "viewer": (root / layout.viewer(root)).as_uri() + "/",
+        "viewer": parts["viewer"].as_uri() + "/",
     }
     script = "var HOLON_PACK = {" + ",".join(
         f"{json.dumps(k)}:{_js_string(v) if isinstance(v, str) else _pack_pages(v)}" for k, v in payload.items()
     ) + "};"
-    return TEMPLATE.replace("{{title}}", _html(title)).replace("{{made}}", _html(made)).replace(
-        "{{pack}}", script).replace("{{app}}", APP)
+    return TEMPLATE.replace("{{title}}", _html(parts["title"])).replace("{{made}}", _html(parts["made"])).replace(
+        "{{left}}", _html(_left_note(left))).replace("{{pack}}", script).replace("{{app}}", APP)
 
 
 def _pack_pages(pages):
@@ -120,7 +226,9 @@ def write(root):
     if not wanted(root):
         return None
     target = path(root)
-    html = build(root)
+    html, left = fit(root)
+    last_left_out.clear()
+    last_left_out.update(left)
     if not target.is_file() or target.read_text(encoding="utf-8") != html:
         target.write_text(html, encoding="utf-8")
     return target
@@ -154,7 +262,7 @@ body { display: flex; flex-direction: column; font: 13px/1.4 system-ui, sans-ser
 </head>
 <body>
 <div id="pack-note">The project's dashboard in one file, made {{made}} on this computer. It is rewritten
-whenever the project changes here; reopen it to see the latest.</div>
+whenever the project changes here; reopen it to see the latest.{{left}}</div>
 <iframe id="pack-frame" title="Dashboard"></iframe>
 <script>
 {{pack}}

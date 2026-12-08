@@ -672,6 +672,10 @@ def cmd_build_pages(args):
               "documents' text and the dashboard in one file.")
     else:
         print(f"Built {len(built)} standard pages from Imagineering {release.label(release.identify(plugin))}.")
+    if bundle.last_left_out.get("documents") or bundle.last_left_out.get("pictures"):
+        print(f"{bundle.NAME} is over the app preview's {bundle.LIMIT // 1024} KB, so it leaves out "
+              f"{bundle.last_left_out.get('documents', 0)} documents' text and "
+              f"{bundle.last_left_out.get('pictures', 0)} theme pictures; Dashboard.html in a browser shows everything.")
 
 
 def _template(root, name):

@@ -25,6 +25,7 @@ Start from the plugin's `default-theme.css` (in the plugin folder; `.imagineerin
 - **Dark mode.** If the brand has a dark version, use it under `@media (prefers-color-scheme: dark)`. If not, derive one from the brand colours, or delete the block so pages stay light. Say which in the sources file.
 - **Fonts.** Load a web font from its provider by reference (an `@import` at the top of the theme). Copy font files only when their licence allows it, under `.imagineering/viewer/theme/fonts/`, with the licence beside them. Always end each font stack with system fonts.
 - **Logo.** Copy it to `.imagineering/viewer/theme/` (SVG if available). Show it from `theme.css` in the `.masthead-logo` slot, for example with `url("theme/logo.png")`. Size it to the brand's minimum.
+- **Keep pictures small.** Every picture the theme uses is packed into `Dashboard (single file).html`, which the app's preview opens only up to 512 KB, along with all the project's data. Prefer SVG. Otherwise scale each picture to about twice the size it is shown at (a logo shown 116 px wide needs 240 px, not 600), save photos as JPEG at quality 70 to 80 and flat artwork as a PNG with few colours, and keep all of them together under about 50 KB. `ls -l .imagineering/viewer/theme` shows their sizes.
 
 ## 3. Check contrast
 
