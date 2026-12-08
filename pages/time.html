@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Time</h1>
+  <p class="lede">One person's days: the time they confirmed for each day, or a gap where they haven't, and what was seen of their work beneath it. Activities are evidence, never hours; only a confirmed report counts.</p>
+  <p><label class="picker">Whose days <select id="who"></select></label></p>
+  <div id="days"></div>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("time.html");
+  var MONTHS = 3;
+  var HOW = { "telegram-tap": "a tap in Telegram", "telegram-reply": "a reply in Telegram", "in-session": "their own session" };
+  HP.loadTime(MONTHS, function () {
+    var reports = HP.timeReports();
+    var activities = HP.activities().filter(function (a) { return !a.retracted; });
+    var select = document.getElementById("who");
+    /* Everyone in the project, in the order of the people list: the same for everyone, never sorted by figures. */
+    HP.people().forEach(function (p) { select.appendChild(E("option", { value: p.id }, p.name || p.id)); });
+    if (HP.me()) select.value = HP.me();
+
+    function hours(h) { return (Math.round(h * 100) / 100) + " h"; }
+    function written(w) {
+      w = w || {};
+      return "written by " + (w.by || "?") + " with " + (w.by_what || "?") + (w.asked_by ? ", asked by " + HP.person(w.asked_by) : "");
+    }
+    function clock(t) { return /T\d\d:\d\d/.test(t || "") ? t.slice(11, 16) : ""; }
+
+    function daysFor(person) {
+      var today = HP.today(), first = today, found = {};
+      reports.forEach(function (r) { if (r.who === person) found[r.day] = true; });
+      activities.forEach(function (a) { if ((a.who || []).indexOf(person) >= 0) found[String(a.start).slice(0, 10)] = true; });
+      Object.keys(found).forEach(function (d) { if (d < first) first = d; });
+      var out = [], d = new Date(today + "T12:00:00");
+      var stop = new Date(first + "T12:00:00");
+      var floor = new Date(today + "T12:00:00");
+      floor.setDate(floor.getDate() - 13);  /* at least the last two weeks, gaps included */
+      if (floor < stop) stop = floor;
+      while (d >= stop) {
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        out.push(d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()));
+        d.setDate(d.getDate() - 1);
+      }
+      return out;
+    }
+
+    function reportBlock(state) {
+      var name = HP.person(state.person);
+      if (state.status === "disputed") {
+        return E("div", { "class": "card" }, [E("p", {}, [E("strong", {}, "Disputed: "),
+          state.current.map(function (r) { return r.withdrawn ? "withdrawn" : hours(r.hours); }).join(" or ") +
+          ". Two reports that didn't see each other; it counts nothing until " + name + " chooses."])]);
+      }
+      if (state.status === "gap") {
+        return E("p", { "class": "gap" }, state.report ? "Gap: the report was withdrawn (" +
+          ((state.report.withdrawn || {}).reason || "") + ")." : "Gap: no time reported. A gap is not a zero.");
+      }
+      var r = state.report, c = r.confirmed || {};
+      var head = [E("strong", {}, hours(r.hours)), ", confirmed by " + name + " in " + (HOW[c.how] || c.how)];
+      if (r.reported_late) head.push(" ", E("span", { "class": "tag" }, "reported " + r.reported_late + " days late"));
+      if (r.replaces) head.push(E("span", { "class": "item-meta" }, " (a correction)"));
+      var block = E("div", { "class": "card" }, [E("p", {}, head)]);
+      if ((r.lines || []).length) {
+        block.appendChild(E("ul", { "class": "list" }, r.lines.map(function (l) {
+          return E("li", { "class": "item" }, hours(l.hours) + " " + l.what + (l.goal ? " (" + l.goal + ")" : ""));
+        })));
+      }
+      if (r.suggested && typeof r.suggested.hours === "number" && r.suggested.hours !== r.hours) {
+        block.appendChild(E("p", { "class": "item-meta" }, "Suggested " + hours(r.suggested.hours) + "; " + name + " changed it."));
+      }
+      block.appendChild(E("p", { "class": "item-meta" }, written(r.written)));
+      return block;
+    }
+
+    function activityItem(a, person) {
+      var others = (a.who || []).filter(function (p) { return p !== person; });
+      var when = clock(a.start) + (a.end ? "–" + clock(a.end) : "");
+      return E("li", { "class": "item" }, [
+        E("div", {}, [when ? when + " " : "", E("span", { "class": "tag" }, a.kind), " " + a.what,
+          others.length ? ", with " + HP.names(others) : ""]),
+        E("div", { "class": "item-meta" }, "From " + a.source + ", " +
+          (a.evidence === "observed" ? "seen by a system" : "said by a person") + "; " + written(a.written))
+      ]);
+    }
+
+    function draw() {
+      var box = document.getElementById("days");
+      box.textContent = "";
+      var person = select.value;
+      if (!person) { box.appendChild(E("p", { "class": "empty" }, "No people in this project yet.")); return; }
+      daysFor(person).forEach(function (day) {
+        var state = HP.timeDay(reports, person, day);
+        var seen = activities.filter(function (a) {
+          return (a.who || []).indexOf(person) >= 0 && String(a.start).slice(0, 10) === day;
+        }).sort(function (a, b) { return (Date.parse(a.start) || 0) - (Date.parse(b.start) || 0); });
+        box.appendChild(E("h2", { "class": "section-title" }, HP.date(day)));
+        box.appendChild(reportBlock(state));
+        if (seen.length) box.appendChild(E("ul", { "class": "list" }, seen.map(function (a) { return activityItem(a, person); })));
+      });
+      box.appendChild(E("p", { "class": "muted" }, "Showing the last " + MONTHS + " months. Every total of hours comes from python3 .imagineering/holon time totals, which counts each day once."));
+    }
+    select.addEventListener("change", draw);
+    draw();
+  });
+});
+</script>
+</body>
+</html>

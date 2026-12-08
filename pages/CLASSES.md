@@ -13,6 +13,8 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.nav-more` | The More menu for secondary and project-specific pages |
 | `.nav-more-menu` | The links opened by the More menu |
 | `.nav-more-heading` | "Made for this project" in the More menu, above the project's own pages |
+| `.icon` | A standard line icon (`HP.icon`) before a label in the menu; drawn in the text's colour |
+| `.icon-chevron` | The arrow on the More menu, turned over when it is open |
 | `.page` | The page's main column |
 | `.lede` | The opening sentence or two under a page title |
 | `.muted` | Secondary text: dates, ids, small print |

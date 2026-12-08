@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, sync  # noqa: E402
+from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -672,6 +672,10 @@ def cmd_build_pages(args):
               "documents' text and the dashboard in one file.")
     else:
         print(f"Built {len(built)} standard pages from Imagineering {release.label(release.identify(plugin))}.")
+    if bundle.last_left_out.get("documents") or bundle.last_left_out.get("pictures"):
+        print(f"{bundle.NAME} is over the app preview's {bundle.LIMIT // 1024} KB, so it leaves out "
+              f"{bundle.last_left_out.get('documents', 0)} documents' text and "
+              f"{bundle.last_left_out.get('pictures', 0)} theme pictures; Dashboard.html in a browser shows everything.")
 
 
 def _template(root, name):
@@ -747,6 +751,209 @@ def cmd_doc_page(args):
             print(docpage.build(source, fetch=args.fetch, force=args.force))
         except (FileNotFoundError, docpage.PageEdited) as problem:
             raise Refused(str(problem))
+
+
+# ---- activities and time reports (timelog.py) ---------------------------------------------------
+
+
+def _written(args):
+    """The written block from --by, --via, --by-what, --asked-by and --writer-version: all required here."""
+    return timelog.written(args.by, args.via, args.by_what, args.asked_by, args.writer_version)
+
+
+def _people_ids(project):
+    return {p.get("id") for p in project.people}
+
+
+def _range(first, last):
+    start = first or model.today()
+    end = last or start
+    timelog.days(start, end)  # says so when the range is wrong
+    return start, end
+
+
+def _json_arg(text, what):
+    if text is None:
+        return None
+    value = sys.stdin.read().strip() if text == "-" else text
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError as error:
+        raise Usage(f"{what} should be JSON ({error.msg})")
+
+
+def _activity_line(a):
+    start, end = str(a.get("start") or ""), a.get("end")
+    when = start[11:16] + ("–" + str(end)[11:16] if end else "") if "T" in start else "(no time)"
+    w = a.get("written") or {}
+    line = (f"- {timelog.activity_day(a)} {when} {a.get('kind')}: {a.get('what')} ({', '.join(a.get('who') or [])}; "
+            f"{a.get('evidence')}, written by {w.get('by')} with {w.get('by_what')})  [{a.get('id')}]")
+    return line + (f"  RETRACTED: {a['retracted'].get('reason')}" if a.get("retracted") else "")
+
+
+def cmd_activity(args):
+    project = Project.find(args.root)
+    people = _people_ids(project)
+    if args.action == "list":
+        start, end = _range(args.day_from, args.day_to)
+        items = timelog.list_activities(project.root, person=args.person, start=start, end=end,
+                                        retracted=args.retracted)
+        show(args, items, [_activity_line(a) for a in items])
+        return
+    block = _written(args)
+    if args.action == "retract":
+        if not args.id:
+            raise Usage("say which activity: --id")
+        record = timelog.retract_activity(project.root, people, args.id, args.reason, block)
+        print(f"Retracted {record['id']}.")
+        return
+    record = {"id": args.id, "who": split_ids(args.person), "start": args.start, "end": args.end, "kind": args.kind,
+              "what": args.what, "source": args.source, "ref": args.ref, "evidence": args.evidence, "written": block}
+    record = {k: v for k, v in record.items() if v is not None or k in ("id", "start", "kind", "what", "source")}
+    outcome, record = timelog.add_activity(project.root, people, record)
+    print({"added": "Added", "updated": "Updated", "unchanged": "Already recorded, unchanged:"}[outcome]
+          + f" {record['id']}")
+
+
+def _report_line(r):
+    c = r.get("confirmed") or {}
+    w = r.get("written") or {}
+    figure = timelog.describe(r) + (f" (withdrawn: {r['withdrawn'].get('reason')})" if r.get("withdrawn") else "")
+    late = f", {r['reported_late']} days late" if r.get("reported_late") else ""
+    replaces = f", replaces {', '.join(timelog.replaced_ids(r))}" if r.get("replaces") else ""
+    return (f"- {r.get('day')} {r.get('who')}: {figure}; confirmed {c.get('how')} at {c.get('at')}{late}; written by "
+            f"{w.get('by')} with {w.get('by_what')}{replaces}  [{r.get('id')}]")
+
+
+def _state_line(s):
+    if s["status"] == "reported":
+        late = f", {s['report']['reported_late']} days late" if s["report"].get("reported_late") else ""
+        text = f"{s['hours']:g} h{late}  [{s['report']['id']}]"
+    elif s["status"] == "disputed":
+        text = "disputed, counts nothing until chosen: " + " or ".join(
+            f"{timelog.describe(r)} [{r['id']}]" for r in s["current"])
+    else:
+        text = "gap" + (" (withdrawn)" if s["report"] else "")
+    return f"- {s['day']} {s['person']}: {text}" + "".join(f"\n    note: {f}" for f in s["flags"])
+
+
+def cmd_time(args):
+    project = Project.find(args.root)
+    people = _people_ids(project)
+    if args.action == "record":
+        if not args.person or not args.day:
+            raise Usage("a time report needs --person and --day")
+        if args.withdraw is None and args.hours is None:
+            raise Usage("give --hours (0 for a real 'nothing today'), or --withdraw REASON to take the day back")
+        if args.withdraw is not None and args.hours is not None:
+            raise Usage("a withdrawal has no --hours")
+        hours = None
+        if args.hours is not None:
+            try:
+                hours = float(args.hours)
+            except ValueError:
+                raise Usage(f"--hours {args.hours!r} should be a number")
+            hours = int(hours) if hours == int(hours) else hours
+        block = _written(args)
+        lines = _json_arg(args.lines, "--lines")
+        record = timelog.build_report(
+            args.person, args.day, args.tz, hours, lines, split_ids(args.replaces),
+            _json_arg(args.suggested, "--suggested"), args.confirmed_how, args.confirmed_at, args.confirmed_by,
+            block, withdraw_reason=args.withdraw, report_id=args.id)
+        outcome, record, replaced = timelog.record_report(project.root, people, record)
+        if outcome == "unchanged":
+            print(f"Already recorded, unchanged: {record['id']}")
+            return
+        what = "Withdrew" if record.get("withdrawn") else f"Recorded {timelog.describe(record)} for"
+        said = f"{what} {record['who']} on {record['day']}"
+        if replaced:
+            said += ", replacing " + ", ".join(f"{timelog.describe(r)} [{r['id']}]" for r in replaced)
+        print(f"{said}: {record['id']}")
+        return
+    reports = timelog.read_reports(project.root)
+    start, end = _range(args.start, args.end)
+    who = [args.person] if args.person else sorted(people)
+    if args.person and args.person not in people:
+        raise Refused(f"No one with the id {args.person} in this project.")
+    if args.action == "list":
+        items = sorted((r for r in reports if r.get("who") in who and start <= str(r.get("day")) <= end),
+                       key=lambda r: (r.get("day"), r.get("who"), r.get("confirmed", {}).get("at") or ""))
+        show(args, items, [_report_line(r) for r in items])
+    elif args.action == "current":
+        states = timelog.current(reports, who, start, end)
+        data = [dict(s, report=s["report"] and s["report"]["id"], current=[r["id"] for r in s["current"]])
+                for s in states]
+        show(args, data, [_state_line(s) for s in states])
+    elif args.action == "totals":
+        items = timelog.totals(reports, who, start, end)
+        lines = []
+        for t in items:
+            line = f"- {t['person']}: {t['hours']:g} h over {t['days_reported']} reported days"
+            if t["late_hours"]:
+                line += f" ({t['late_hours']:g} h of it reported late)"
+            line += f"; {t['gaps']} gaps"
+            if t["days_disputed"]:
+                line += "; disputed, in neither figure: " + ", ".join(
+                    f"{d['day']} ({' or '.join(d['figures'])})" for d in t["days_disputed"])
+            lines.append(line)
+        show(args, items, [f"{start} to {end}:"] + lines)
+    elif args.action == "export":
+        text = timelog.to_csv(timelog.csv_rows(reports, who, start, end))
+        if args.out:
+            Path(args.out).write_text(text, encoding="utf-8")
+            print(f"Wrote {args.out}: one row per person and day, {start} to {end}, from holon time current.")
+        else:
+            sys.stdout.write(text)
+
+
+def register_timelog(sub, common):
+    writer = argparse.ArgumentParser(add_help=False)
+    writer.add_argument("--by", help="who wrote the record: emet, victor-vorski/claude-code, or victor-vorski by hand")
+    writer.add_argument("--by-what", dest="by_what",
+                        help="the exact thing that wrote it: job:calendar-capture, skill:imagineering/check-in, holon time record")
+    writer.add_argument("--asked-by", dest="asked_by", help=f"the person who asked for it, or {timelog.NONE} for a scheduled job")
+    writer.add_argument("--writer-version", dest="writer_version",
+                        help=f"the version of what wrote it (EMET v0.24.1, plugin 1.0.17), or {timelog.NONE}")
+
+    p = sub.add_parser("activity", parents=[common, writer],
+                       help="add, list or retract activities: dated evidence of what people did (never hours)")
+    p.add_argument("action", choices=("add", "list", "retract"))
+    p.add_argument("--id", help="from the source, so capturing it twice gives the same record: cal:<event>:<start>")
+    p.add_argument("--person", help="add: the people it is about, comma separated; list: one person")
+    p.add_argument("--start", help="add: when it began (2026-12-08T17:30:00+02:00, or a day)")
+    p.add_argument("--end", help="add: when it ended, if the source knows")
+    p.add_argument("--from", dest="day_from", help="list: first day (default: today)")
+    p.add_argument("--to", dest="day_to", help="list: last day (default: --from)")
+    p.add_argument("--kind", choices=timelog.ACTIVITY_KINDS)
+    p.add_argument("--what", help="one plain sentence; never a quote from a private message")
+    p.add_argument("--source", help="calendar, git, chat, check-in, ...")
+    p.add_argument("--ref", help="a pointer back to the source")
+    p.add_argument("--evidence", choices=timelog.ACTIVITY_EVIDENCE)
+    p.add_argument("--reason", help="retract: why the activity is wrong")
+    p.add_argument("--retracted", action="store_true", help="list: show retracted activities too")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_activity)
+
+    p = sub.add_parser("time", parents=[common, writer],
+                       help="record a person's confirmed time report; list, count (current, totals) or export them")
+    p.add_argument("action", choices=("record", "list", "current", "totals", "export"))
+    p.add_argument("--person", help="whose time")
+    p.add_argument("--day", help="record: the person's own day, 2026-12-08")
+    p.add_argument("--tz", help="record: the timezone the day was counted in (Asia/Jerusalem, UTC)")
+    p.add_argument("--hours", help="record: the whole day's hours, a multiple of 0.25; 0 is a real 'nothing today'")
+    p.add_argument("--lines", help="record: JSON list of {hours, what, activities, goal} (- reads standard input)")
+    p.add_argument("--replaces", help="record: the report(s) that count for the day now, comma separated")
+    p.add_argument("--withdraw", metavar="REASON", help="record: take the day back to a gap (with --replaces)")
+    p.add_argument("--suggested", help="record: JSON copy of the suggestion the person was shown {id, hours, lines}")
+    p.add_argument("--confirmed-how", dest="confirmed_how", choices=timelog.CONFIRMED_HOW)
+    p.add_argument("--confirmed-at", dest="confirmed_at", help="record: when the person said yes, with its offset")
+    p.add_argument("--confirmed-by", dest="confirmed_by", help="record: who said yes; must be --person")
+    p.add_argument("--id", help="record: a fixed id (time:<person>:<day>:<key>), so writing it again adds nothing")
+    p.add_argument("--from", dest="start", help="first day (default: today)")
+    p.add_argument("--to", dest="end", help="last day (default: --from)")
+    p.add_argument("--out", help="export: the CSV file to write (default: print it)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_time)
 
 
 # ---- parser ---------------------------------------------------------------------------------
@@ -950,7 +1157,7 @@ def build_parser():
     return parser
 
 
-EXTRA_COMMANDS = []
+EXTRA_COMMANDS = [register_timelog]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.

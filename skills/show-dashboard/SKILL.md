@@ -59,6 +59,13 @@ There are two files at the project root, both opened from disk. **Never start a 
    both. If neither step showed it, say so plainly. Give the full path of `Dashboard.html` to double-click on
    their own computer, and say that `Dashboard (single file).html` opens anywhere, even from a file preview.
 
+## If the note at its top says something was left out
+
+The app's preview opens a file only up to 512 KB. When the project is bigger, `Dashboard (single file).html`
+leaves out the text of its longest documents (their pages say so and link to the file), then the theme's
+pictures, and says so in its top line. Tell the person in one line, and that `Dashboard.html` in their own
+browser shows everything. Never shrink or delete their documents to make it fit.
+
 ## If it opens but looks empty
 
 The pages need the data under `.imagineering/data/`. If a section is empty that should not be, run `python3 .imagineering/holon check` and report what it finds. Do not start a server to work around it.

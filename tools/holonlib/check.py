@@ -6,7 +6,7 @@ import copy
 from collections import Counter, namedtuple
 from pathlib import Path
 
-from . import datafile, decisions, layout, model
+from . import datafile, decisions, layout, model, timelog
 from .project import tidy_run
 
 Problem = namedtuple("Problem", "file line id message")
@@ -21,6 +21,7 @@ def data_files(root):
              (people, model.ORDER["person"], False, None), (actions, model.ORDER["action"], True, None)]
     for path in sorted((root / layout.artifacts(root)).glob("*/records.js")):
         files.append((path.relative_to(root), model.ORDER["artifact"], False, None))
+    files += [(rel, order, True, None) for rel, order in timelog.data_files(root)]
     return files
 
 
@@ -201,6 +202,9 @@ def check(root):
             problems += check_decision(rel, record)
         elif record.get("replaces") is not None:
             problems.append(Problem(rel, None, aid, "only a decision can replace another decision"))
+
+    for rel, record_id, message in timelog.check_problems(root, person_ids):
+        problems.append(Problem(rel, None, record_id, message))
 
     for where in (Path(".imagineering") / "catalogue.js",):
         try:

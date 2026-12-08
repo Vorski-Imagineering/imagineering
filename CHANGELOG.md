@@ -23,6 +23,47 @@ change it makes, and `migrations.json` lists them in order.
   across several" is now 7. Sync never overwrites a project's copy of the prompt: `doctor` says the plugin's
   version has changed, and `holon prompt transcript-summary --update` takes it.
 - `log-meeting` takes a sectioned summary as its draft for a long meeting, and still confirms everything.
+## 8 December 2026: activities and time reports
+
+- Two new kinds of record, for teams that report the time they give (EMET Trace first). An **activity** is
+  dated evidence that someone did something (a meeting, a run of commits, a conversation): many a day, never
+  confirmed, never hours. A **time report** is one person's whole day, confirmed only by that person. They live
+  in `.imagineering/data/activities/<YYYY-MM>.js` and `.imagineering/data/time/<YYYY>.js`, one record a line,
+  and merge record by record (`merge=holon`; `sync` adds the two lines to `.gitattributes`).
+- Every record says exactly who and what wrote it, in a `written` block filled by the command: `by`
+  (`emet`, `victor-vorski/claude-code`, `victor-vorski`), `via`, `by_what`, `asked_by`, `at` (UTC) and
+  `version`. `holon activity add` and `holon time record` refuse a record without them, an agent writing as a
+  person, a report confirmed by anyone but its person, and a yes "in-session" written from someone else's
+  session.
+- Reports are never edited. A correction names what it `replaces`; a withdrawal takes the day back to a gap.
+  A second report for a day that already has one is refused unless it replaces it. Which report counts is
+  decided by those links alone, never by times, in one function: `holon time current` (each day: reported,
+  gap or disputed), `holon time totals` (hours beside days reported; disputed days count nothing) and
+  `holon time export` (CSV) all go through it.
+- `holon check` runs the same checks over the files, so a record edited by hand is caught.
+- A new standard page, **Time** (under More): one person's days, the report that counts or the gap, and the
+  activities beneath. No totals or counts per person. Projects get it on their next `sync`.
+- No migration: existing data is untouched, and the new files appear only when something is recorded.
+
+## 8 December 2026: icons in the menu
+
+- Every menu item now has a line icon before its name: Home, Flows, Chapters, Documents, Conversations,
+  Decisions, To-dos, and More (a grid with an arrow that turns over when the menu opens). Inside More,
+  History and About have icons, and so does each page made for the project.
+- The icons are small drawings in the page's own text colour, so every theme and dark mode suits them.
+  `HP.icon(name)` gives one for a page of the project's own. `.icon` and `.icon-chevron` are new classes in
+  `CLASSES.md` that a theme may restyle. Projects get this on their next `sync`.
+
+## 8 December 2026: the dashboard in one file fits the app's preview
+
+- The app's browser pane opens or reloads a local file only up to 512 KB (it refused one byte more), and a
+  project with many documents made `Dashboard (single file).html` several times that. When the pack would
+  be too big, it now leaves out the text of its longest documents first, keeping as many as fit, then the
+  theme's pictures, biggest first. The line at the top of the file says what was left out, and
+  `build-pages` prints it. `Dashboard.html` in a real browser still shows everything.
+- A document whose text was left out says so on its page and links to its file.
+- `create-theme` keeps theme pictures small (about twice their shown size, together under about 50 KB);
+  `show-dashboard` says what to tell the person when the note says something was left out.
 
 ## 7 December 2026: joining a project, one tested path
 
