@@ -11,7 +11,7 @@ import holon
 CORE = {"start-project", "start-run", "my-part", "run-status", "next-step", "remind", "check-in", "wrap-up", "find",
         "draw-page", "settings", "create-theme", "new-repo", "transcribe", "show-dashboard", "invite-member", "join-project"}
 PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire", "summarise-responses"},
-                  "meeting": {"plan-agenda", "log-meeting"},
+                  "meeting": {"plan-agenda", "log-meeting", "summarise-meeting"},
                   "plan-a-chapter": {"plan-chapter", "look-back"},
                   "workshop": {"plan-workshop", "run-workshop", "write-up-workshop"},
                   "research": {"plan-research", "do-research"}}

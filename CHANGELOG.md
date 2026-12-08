@@ -10,6 +10,20 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 8 December 2026: summing up a long meeting, section by section
+
+- New skill `summarise-meeting` (meeting journey): sums up a long, multi-topic meeting as a sectioned summary.
+  Two subagents each read the whole transcript: a discussion pass (one section per topic, with its time
+  ranges, documents resolved to repository paths or marked not found, who said what, open questions) and a
+  decisions and actions pass (every decision agreed or proposed, every action someone took on, each with a
+  timestamp and an exact quote; asked-but-not-taken-on kept apart; wrong speaker labels flagged). The main
+  assistant merges them, checks Fathom's summary against the transcript without copying it, passes the
+  guard, writes `<transcript>.summary.md` and its page with `holon doc-page`, and offers `log-meeting`.
+- The transcript-summary prompt has a new shape 6, **Sectioned summary**, which uses the skill; "Themes
+  across several" is now 7. Sync never overwrites a project's copy of the prompt: `doctor` says the plugin's
+  version has changed, and `holon prompt transcript-summary --update` takes it.
+- `log-meeting` takes a sectioned summary as its draft for a long meeting, and still confirms everything.
+
 ## 7 December 2026: joining a project, one tested path
 
 - New skill `join-project`: signs the person in to GitHub in their browser (with GitHub's own `gh`, fetched

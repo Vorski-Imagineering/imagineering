@@ -1,7 +1,7 @@
 ---
 name: Transcript summaries
 for: summing up a transcript (a meeting, a call, an interview, a workshop) in the shape a reader needs
-drafted: 7 Dec 2026, at Victor Vorski's request
+drafted: 7 Dec 2026, at Victor Vorski's request; sectioned summary added 8 Dec 2026, at Victor's request
 kept: each project has its own copy in .imagineering/project/prompts/transcript-summary.md, made from this one when the project is set up or upgraded; edit the copy there
 ---
 
@@ -46,7 +46,17 @@ What in <transcript> is for me, {name}: what I took on, what I was asked, and wh
 Sum up <transcript> as interview notes: who it was with, the main things we learned, notable quotes, surprises, and open questions. Follow our transcript-summary prompt.
 ```
 
-**6. Themes across several** (a set of calls or interviews):
+**6. Sectioned summary** (a long meeting that covered several topics and several documents):
+
+```
+Write a sectioned summary of <transcript>: one section per topic, each with its discussion points, its decisions and the documents it touched, then all decisions and actions in one list. Follow our transcript-summary prompt.
+```
+
+The assistant uses the `summarise-meeting` skill for this one: two readings of the whole transcript, one for
+the discussion and one for the decisions and actions, merged and checked, kept beside the transcript with its
+page.
+
+**7. Themes across several** (a set of calls or interviews):
 
 ```
 Read the transcripts in <folder> and sum up the themes across them: where people agree, where they differ, and what only one person raised. Follow our transcript-summary prompt.
@@ -78,6 +88,17 @@ Read the transcripts in <folder> and sum up the themes across them: where people
   changes their work, and anything said about their work.
 - **Interview notes:** who and when; the five or so main things learned, each with the evidence; two or
   three quotes; surprises; open questions and who could answer them.
+- **Sectioned summary:** a header (title, date held and length, who came, where the transcript and the
+  recording are); **Topics at a glance** (one line per section, in the order they came up); then **one section
+  per topic**, in meeting order, each with: the time range, **Documents** (each one discussed, linked to its
+  file in the repository, or marked *not found in the repository*), **Discussion points** (who said what,
+  short), **Decisions** (agreed / proposed, each with who it waits on), **Open questions**. Then **All
+  decisions** (numbered, each pointing to its section), **Actions** (who, what, by when, only what someone took
+  on), **Documents discussed** (every document across the meeting, with the sections that touched it), and
+  **Notes on the transcript** (diarization errors, gaps, where the machine summary is wrong). A section is a
+  topic, not a time slice: a topic that returns later in the meeting stays in its own section with both time
+  ranges. Small talk gets no section. Check each machine-made summary (Fathom's) against the transcript;
+  never copy it. Made with the `summarise-meeting` skill.
 - **Themes across several:** each theme with which conversations raised it; agreements, disagreements,
   and one-offs; then what to ask next.
 

@@ -8,7 +8,8 @@ HOLON.data("catalogue", [
   "maturity": "draft",
   "skills": [
     "log-meeting",
-    "plan-agenda"
+    "plan-agenda",
+    "summarise-meeting"
   ],
   "steps": [
     {
@@ -689,6 +690,13 @@ HOLON.data("catalogue", [
   "id": "plan-agenda",
   "name": "plan-agenda",
   "purpose": "Shape a meeting's agenda from where the whole project stands (flows waiting on people, recent answers and decisions, open to-dos and questions), then record it.",
+  "process": "meeting"
+},
+{
+  "kind": "skill",
+  "id": "summarise-meeting",
+  "name": "summarise-meeting",
+  "purpose": "Sum up a long meeting that covered several topics and documents as a sectioned summary, in two passes over the whole transcript (one for the discussion, topic by topic; one for the decisions and actions, each with a timestamp and a quote), then merged, checked and kept beside the transcript with its page.",
   "process": "meeting"
 },
 {
