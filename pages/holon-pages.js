@@ -413,35 +413,66 @@
     return href ? HP.el("a", { href: href }, label) : HP.el("span", {}, label);
   };
 
+  /* The standard icons: 24-unit line drawings in the text's own colour, so every theme and dark mode suits them.
+     HP.icon("home") gives one, ready to put before a label; an unknown name gives nothing. */
+  var ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h5v-6h4v6h5V9"/>',
+    flows: '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/>' +
+      '<path d="M7.5 12H10c2.5 0 3-5 6.6-6.3"/><path d="M10 12c2.5 0 3 5 6.6 6.3"/>',
+    chapters: '<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
+    documents: '<path d="M8 4V3.5A1.5 1.5 0 0 1 9.5 2h9A1.5 1.5 0 0 1 20 3.5v13a1.5 1.5 0 0 1-1.5 1.5H18"/>' +
+      '<rect x="4" y="6" width="12" height="16" rx="1.5"/><path d="M7.5 10.5h5M7.5 14h5M7.5 17.5h3"/>',
+    conversations: '<path d="M4 3h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8.5L5 15v-3H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>' +
+      '<path d="M18 8h2a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3H12a2 2 0 0 1-2-2v-1"/>',
+    decisions: '<path d="M12 2v3M12 10v3M12 18v4"/><path d="M5 5h13l2.5 2.5L18 10H5z"/>' +
+      '<path d="M19 13H6l-2.5 2.5L6 18h13z"/>',
+    todos: '<path d="M3 6l2 2 3.5-3.5M3 12l2 2 3.5-3.5M3 18l2 2 3.5-3.5"/><path d="M12 6.5h9M12 12.5h9M12 18.5h9"/>',
+    more: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>' +
+      '<rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>',
+    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01" stroke-width="2.6"/>',
+    page: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/>' +
+      '<path d="M14 3v5h5"/>',
+    chevron: '<path d="M6 9l6 6 6-6"/>'
+  };
+  HP.icon = function (name) {
+    if (!ICONS[name]) return null;
+    return HP.el("span", { "class": "icon icon-" + name, "aria-hidden": "true", html:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round">' + ICONS[name] + "</svg>" });
+  };
+
   HP.masthead = function (current) {
     if (document.querySelector && document.querySelector("header.masthead")) return;
     var holon = HP.holon();
     var chapterRun = HP.runs().filter(function (r) { return r.process === "plan-a-chapter"; }).slice(-1)[0];
-    var links = [["index.html", "Home"], ["run.html", "Flows"]];
-    if (chapterRun) links.push(["chapter-comparison.html", "Chapters"]);
-    links.push(["documents.html", "Documents"], ["conversations.html", "Conversations"],
-               ["decisions.html", "Decisions"], ["todos.html", "To-dos"]);
+    var links = [["index.html", "Home", false, "home"], ["run.html", "Flows", false, "flows"]];
+    if (chapterRun) links.push(["chapter-comparison.html", "Chapters", false, "chapters"]);
+    links.push(["documents.html", "Documents", false, "documents"],
+               ["conversations.html", "Conversations", false, "conversations"],
+               ["decisions.html", "Decisions", false, "decisions"], ["todos.html", "To-dos", false, "todos"]);
     var standard = ["index.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
                     "decisions.html", "todos.html", "activity.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();
       return standard.indexOf(name) < 0;
-    }).map(function (page) { return [page.path, page.title || "Project page", true]; });
+    }).map(function (page) { return [page.path, page.title || "Project page", true, "page"]; });
     /* More: the standard History and About, then, under their own heading, the pages made for this project. */
-    var moreLinks = [["activity.html", "History"], ["about.html", "About"]].concat(own);
+    var moreLinks = [["activity.html", "History", false, "history"], ["about.html", "About", false, "about"]].concat(own);
     var currentName = (current || "").split("/").pop();
     function anchor(l) {
       var name = (l[0] || "").split("/").pop();
       var selected = name === currentName;
       return HP.el("a", { href: l[2] ? HP.fileHref(l[0]) : HP.pages + l[0],
-        "class": selected ? "nav-current" : null, "aria-current": selected ? "page" : null }, l[1]);
+        "class": selected ? "nav-current" : null, "aria-current": selected ? "page" : null }, [HP.icon(l[3]), HP.el("span", {}, l[1])]);
     }
     var nav = HP.el("nav", { "class": "nav", "aria-label": "Project pages" }, links.map(function (l) {
       return anchor(l);
     }).concat([HP.el("details", { "class": "nav-more" }, [
       HP.el("summary", { "class": moreLinks.some(function (l) {
         return (l[0] || "").split("/").pop() === currentName;
-      }) ? "nav-current" : null }, "More"),
+      }) ? "nav-current" : null }, [HP.icon("more"), HP.el("span", {}, "More"),
+        HP.icon("chevron")]),
       HP.el("div", { "class": "nav-more-menu" }, moreLinks.slice(0, 2).map(anchor).concat(own.length ?
         [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
     ])]));

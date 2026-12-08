@@ -53,13 +53,13 @@ class PagesTest(unittest.TestCase):
 
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
-        labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"\]', js)
+        labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
         self.assertEqual(labels, ["Home", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "To-dos",
                                   "History", "About"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
-        for page, label in re.findall(r'\["([a-z-]+\.html)", "([^"]+)"\]', js):
+        for page, label in re.findall(r'\["([a-z-]+\.html)", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js):
             text = (PAGES / page).read_text(encoding="utf-8")
             if "<h1>" not in text:
                 continue  # drawn from data (Home, a process, a chapter)

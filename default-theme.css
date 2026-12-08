@@ -72,17 +72,21 @@ p, ul, ol { margin: 0 0 0.9rem; }
    .masthead-logo { display: inline-block; width: 2.4rem; height: 2.4rem; background: url("theme/logo.png") center / contain no-repeat; } */
 .masthead-logo { display: none; }
 .masthead-text { line-height: 1.2; }
-.nav { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; }
-.nav a { color: var(--ink-soft); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.2rem; }
+.nav a { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink-soft); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; }
+/* The standard icons (HP.icon) are drawn in the text's colour and sized to it. */
+.icon { display: inline-flex; flex: none; width: 1.15em; height: 1.15em; }
+.icon svg { width: 100%; height: 100%; }
+.icon-chevron { width: 0.9em; height: 0.9em; transition: transform 0.15s; }
+.nav-more[open] > summary .icon-chevron { transform: rotate(180deg); }
 .nav a:hover { color: var(--ink); }
 .nav a.nav-current, .nav-current { color: var(--ink); border-bottom-color: var(--accent); }
 .nav-more { position: relative; }
-.nav-more > summary { cursor: pointer; color: var(--ink-soft); padding: 0.15rem 0; border-bottom: 2px solid transparent; list-style: none; }
+.nav-more > summary { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--ink-soft); padding: 0.15rem 0; border-bottom: 2px solid transparent; list-style: none; }
 .nav-more > summary::-webkit-details-marker { display: none; }
-.nav-more > summary::after { content: " ⌄"; }
 .nav-more > summary:hover { color: var(--ink); }
 .nav-more-menu { position: absolute; z-index: 10; right: 0; top: calc(100% + 0.35rem); min-width: 11rem; padding: 0.45rem 0.65rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--ink) 14%, transparent); }
-.nav-more-menu a { display: block; white-space: nowrap; padding: 0.35rem 0.2rem; }
+.nav-more-menu a { display: flex; white-space: nowrap; padding: 0.35rem 0.2rem; }
 .nav-more-heading { margin: 0.45rem 0 0.1rem; padding: 0.45rem 0.2rem 0; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
 
 .page { max-width: 68rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; }

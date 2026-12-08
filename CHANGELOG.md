@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 8 December 2026: icons in the menu
+
+- Every menu item now has a line icon before its name: Home, Flows, Chapters, Documents, Conversations,
+  Decisions, To-dos, and More (a grid with an arrow that turns over when the menu opens). Inside More,
+  History and About have icons, and so does each page made for the project.
+- The icons are small drawings in the page's own text colour, so every theme and dark mode suits them.
+  `HP.icon(name)` gives one for a page of the project's own. `.icon` and `.icon-chevron` are new classes in
+  `CLASSES.md` that a theme may restyle. Projects get this on their next `sync`.
+
 ## 8 December 2026: the dashboard in one file fits the app's preview
 
 - The app's browser pane opens or reloads a local file only up to 512 KB (it refused one byte more), and a
