@@ -25,6 +25,25 @@
              bundled: !!bundle };
   var started = false;
 
+  /* The menu's icons size and line up on their own, ahead of the theme: a project keeps its theme.css from
+     before the icons (sync never rewrites it), and an icon left unsized fills the whole menu. Put first in
+     <head>, so a theme's own rules still win; the old theme's text chevron is hidden, the icon replaces it. */
+  (function () {
+    if (!document.head || document.getElementById("hp-base-style")) return;
+    var style = document.createElement("style");
+    style.id = "hp-base-style";
+    style.textContent =
+      ".icon{display:inline-flex;flex:none;width:1.15em;height:1.15em}" +
+      ".icon svg{width:100%;height:100%}" +
+      ".icon-chevron{width:0.9em;height:0.9em;transition:transform .15s}" +
+      ".nav-more[open]>summary .icon-chevron{transform:rotate(180deg)}" +
+      ".nav{align-items:center}" +
+      ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem}" +
+      "nav.nav .nav-more-menu a{display:flex;align-items:center;gap:0.4rem}" +
+      "nav.nav .nav-more>summary::after{content:none}";
+    document.head.insertBefore(style, document.head.firstChild);
+  })();
+
   /* ---- loading ------------------------------------------------------------------------- */
 
   function loadScript(file, name, optional, next) {
