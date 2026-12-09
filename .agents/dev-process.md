@@ -96,6 +96,7 @@ major = 1
 | **This checkout is live** | A session that loads the plugin with `--plugin-dir` pointed here runs whatever branch is checked out | Don't run such a session against a real project while an issue's branch is checked out |
 | **`REGISTRY.md` is generated** | Editing it by hand is overwritten and drifts from `processes/` and `types/` | Regenerate it with the repo's tool; a test compares it |
 | **Pages are copied into each project** | A change to `pages/` reaches projects only when they sync (`start-project`) | Say in the change whether projects need to sync |
+| **A project's theme.css is never rewritten** | `sync` writes `theme.css` only when it is missing, so a style rule added only to `default-theme.css` never reaches existing projects, and the elements it styles render unstyled there | A rule that new viewer markup needs goes in `holon-pages.js` (the `hp-base-style` block) too; check the change in an existing project's dashboard, not only a fresh one |
 | **Data written outside `holon.py`** | Breaks the fixed wrapper and stable layout of data files | Only `tools/holon.py` writes project data |
 
 ## Lane constraints
