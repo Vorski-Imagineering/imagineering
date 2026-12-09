@@ -6,7 +6,7 @@ import copy
 from collections import Counter, namedtuple
 from pathlib import Path
 
-from . import datafile, decisions, layout, model, timelog
+from . import datafile, decisions, layout, model, subprojects, timelog
 from .project import tidy_run
 
 Problem = namedtuple("Problem", "file line id message")
@@ -87,6 +87,20 @@ def check(root):
     for rel, (_, records) in loaded.items():
         if "/artifacts/" in "/" + rel.replace("\\", "/"):
             artifacts += [(rel, r) for r in records]
+
+    holon_record = loaded[str(holon)][1][0]
+    children = holon_record.get("children")
+    if children is not None and not isinstance(children, list):
+        problems.append(Problem(str(holon), None, None, "children should be a list of sub-projects"))
+    paths = Counter()
+    for child in children if isinstance(children, list) else []:
+        for problem in subprojects.problems(child):
+            problems.append(Problem(str(holon), None, None, "children: " + problem))
+        if isinstance(child, dict) and isinstance(child.get("path"), str):
+            paths[subprojects.clean_path(child["path"])] += 1
+    for path, count in paths.items():
+        if count > 1:
+            problems.append(Problem(str(holon), None, None, f"children: the sub-project at {path!r} is listed twice"))
 
     person_ids = {p.get("id") for p in people}
     for person in people:

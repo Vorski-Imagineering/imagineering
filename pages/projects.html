@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sub-projects</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can’t read the project’s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Sub-projects</h1>
+  <p class="lede" id="lede"></p>
+  <div class="stats" id="totals"></div>
+  <p class="picker" id="controls">
+    <label>Find <input class="search" id="find" type="search" placeholder="a name, a folder or a word"></label>
+    <span id="show" role="group" aria-label="Show"></span>
+  </p>
+  <div id="groups"></div>
+  <section class="section" id="unlisted" aria-labelledby="unlisted-title" hidden>
+    <h2 class="section-title" id="unlisted-title">On this computer, not listed</h2>
+    <p class="muted" id="unlisted-note"></p>
+    <ul class="list" id="unlisted-list"></ul>
+  </section>
+  <footer class="footer" id="footer"></footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el, holon = HP.holon(), seen = HP.subProjectsSeen();
+  HP.masthead("projects.html");
+  var all = HP.subProjects();
+  var listed = all.filter(function (s) { return s.listed; });
+  var unlisted = all.filter(function (s) { return !s.listed; });
+  var inPortfolio = seen && seen.source === "portfolio.json";
+
+  document.getElementById("lede").textContent = listed.length ?
+    "The repositories " + (holon.name || "this project") + " is made of, and which of them are on this computer." :
+    "This project has no sub-projects yet. To add one, ask the assistant in your session: add <folder> as a sub-project.";
+
+  /* ---- totals ---- */
+  var here = listed.filter(function (s) { return s.here === true; });
+  var away = listed.filter(function (s) { return s.here === false; });
+  var ours = listed.filter(function (s) { return s.imagineering; });
+  var totals = document.getElementById("totals");
+  [[listed.length, listed.length === 1 ? "sub-project" : "sub-projects", "all"]].concat(seen ? [
+    [here.length, "on this computer", "here"],
+    [away.length, "not here", "away"],
+    [ours.length, ours.length === 1 ? "is an Imagineering project" : "are Imagineering projects", "ours"]] : []
+  ).forEach(function (s) {
+    totals.appendChild(E("a", { "class": "stat", href: "#", "data-show": s[2] }, [
+      E("span", { "class": "stat-number" }, String(s[0])), " ", E("span", { "class": "stat-label" }, s[1])]));
+  });
+
+  /* ---- what to show: a filter and the words typed ---- */
+  var shows = [["all", "All"], ["here", "On this computer"], ["away", "Not here"], ["ours", "Imagineering"]];
+  var show = (/^#show=(\w+)/.exec(HP.hash()) || [])[1] || "all";
+  var buttons = document.getElementById("show");
+  function setShow(value) {
+    show = value;
+    Array.prototype.forEach.call(buttons.children, function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-show") === show ? "true" : "false");
+    });
+    draw();
+  }
+  if (seen) shows.forEach(function (s) {
+    var b = E("button", { "class": "button", type: "button", "data-show": s[0] }, s[1]);
+    b.addEventListener("click", function () { setShow(s[0]); });
+    buttons.appendChild(b);
+  });
+  Array.prototype.forEach.call(totals.children, function (a) {
+    a.addEventListener("click", function (event) { event.preventDefault(); if (seen) setShow(a.getAttribute("data-show")); });
+  });
+  if (!listed.length) document.getElementById("controls").hidden = true;
+  var find = document.getElementById("find");
+  find.addEventListener("input", draw);
+
+  function matches(s) {
+    if (show === "here" && s.here !== true) return false;
+    if (show === "away" && s.here !== false) return false;
+    if (show === "ours" && !s.imagineering) return false;
+    var words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+    var text = [s.name, s.path, s.group, s.description, s.imagineering && s.imagineering.name].join(" ").toLowerCase();
+    return words.every(function (w) { return text.indexOf(w) >= 0; });
+  }
+
+  /* ---- one card ---- */
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function card(s) {
+    var ours = s.imagineering;
+    var dashboard = s.here && s.dashboard ? HP.fileHref(s.dashboard) : null;
+    var title = [dashboard ? E("a", { href: dashboard }, s.name) : s.name];
+    if (ours) title.push(" ", E("span", { "class": "tag" }, "Imagineering"));
+    if (s.worktree) title.push(" ", E("span", { "class": "tag" }, "worktree"));
+
+    var mark = s.here === true ? E("span", { "class": "checkout checkout-here" }, "On this computer")
+      : s.here === false ? E("span", { "class": "checkout checkout-missing" }, s.path ? "Not on this computer" : "No place set for it")
+      : E("span", { "class": "checkout" }, "Not looked for on this computer yet");
+    var state = [mark];
+    if (s.here && s.branch) state.push(" · ", s.branch);
+    if (s.here && s.last_commit) state.push(" · last commit " + HP.date(s.last_commit));
+    if (s.here && !s.git) state.push(" · a folder, not a Git checkout");
+
+    var body = [E("h3", { "class": "item-title" }, title), E("div", { "class": "item-meta" }, state)];
+    var about = s.description || (ours && ours.description);
+    if (about) body.push(E("p", {}, about));
+    if (ours) body.push(E("div", { "class": "item-meta" }, [
+      plural(ours.flows || 0, "flow under way", "flows under way"), " · ",
+      plural(ours.todos || 0, "open to-do", "open to-dos"), " · ",
+      plural(ours.documents || 0, "document", "documents")]));
+    if (s.path) body.push(E("div", { "class": "muted" }, s.path));
+
+    var links = [];
+    if (dashboard) links.push(E("a", { href: dashboard }, "Open its dashboard"));
+    if (s.here) links.push(E("a", { href: HP.fileHref(s.path + "/") }, "Open the folder"));
+    if (HP.safeHref(s.github)) links.push(E("a", { href: HP.safeHref(s.github), rel: "noopener" }, "On GitHub"));
+    if (links.length) body.push(E("p", {}, links.reduce(function (out, a, i) {
+      return out.concat(i ? [" · ", a] : [a]);
+    }, [])));
+    if (s.here === false && s.path) {
+      body.push(E("p", { "class": "muted" }, [
+        "To check it out, ask the assistant: check out " + s.name + ".",
+        s.github ? [" Or, in a terminal: ", E("code", {}, "git clone " + s.github + " \"" + s.path + "\"")] : ""]));
+    }
+    return E("article", { "class": "card", id: "sub-" + HP.slug(s.path || s.name) }, body);
+  }
+
+  /* ---- groups: the first folder each sits in, in the order the list gives ---- */
+  function draw() {
+    var box = document.getElementById("groups");
+    box.textContent = "";
+    var groups = [], byName = {};
+    listed.forEach(function (s) {
+      var g = s.group || "";
+      if (!byName[g]) { byName[g] = { name: g, items: [] }; groups.push(byName[g]); }
+      byName[g].items.push(s);
+    });
+    var shown = 0;
+    groups.forEach(function (g) {
+      var items = g.items.filter(matches);
+      if (!items.length) return;
+      shown += items.length;
+      var count = g.items.filter(function (s) { return s.here === true; }).length;
+      var name = g.name || (groups.length > 1 ? "In this project\u2019s folder" : "Sub-projects");
+      box.appendChild(E("section", { "class": "section", "aria-label": name }, [
+        E("h2", { "class": "section-title" }, [name, " ", E("span", { "class": "tag" },
+          seen ? count + " of " + g.items.length + " here" : plural(g.items.length, "sub-project", "sub-projects"))]),
+        E("div", { "class": "cards" }, items.map(card))]));
+    });
+    if (listed.length && !shown) box.appendChild(E("p", { "class": "empty" }, "No sub-project matches."));
+  }
+  if (seen) setShow(shows.some(function (s) { return s[0] === show; }) ? show : "all"); else draw();
+
+  /* ---- found here, not listed ---- */
+  if (unlisted.length) {
+    document.getElementById("unlisted").hidden = false;
+    document.getElementById("unlisted-note").textContent = inPortfolio ?
+      "Git checkouts in this folder that portfolio.json doesn't list. To record one, ask the assistant: record <folder> in the portfolio." :
+      "Git checkouts in this folder that aren't listed as sub-projects. To list one, ask the assistant: add <folder> as a sub-project.";
+    var ul = document.getElementById("unlisted-list");
+    unlisted.forEach(function (s) {
+      ul.appendChild(E("li", { "class": "item" }, [
+        E("div", { "class": "item-title" }, [E("a", { href: HP.fileHref(s.path + "/") }, s.path),
+          s.imagineering ? [" ", E("span", { "class": "tag" }, "Imagineering")] : "",
+          s.worktree ? [" ", E("span", { "class": "tag" }, "worktree")] : ""]),
+        E("div", { "class": "item-meta" }, [s.branch || "", s.last_commit ? " · last commit " + HP.date(s.last_commit) : "",
+          HP.safeHref(s.github) ? [" · ", E("a", { href: HP.safeHref(s.github), rel: "noopener" }, "On GitHub")] : ""])
+      ]));
+    });
+  }
+
+  var footer = document.getElementById("footer");
+  footer.textContent = seen ?
+    "Looked for on this computer " + HP.date(seen.checked) + ", " + String(seen.checked).slice(11, 16) +
+      "; the dashboard looks again after every change. The list is kept in " +
+      (inPortfolio ? "portfolio.json, beside the project's own files." : "the project's record.") +
+      " To change it, ask the assistant in your session." :
+    "The list is kept in the project's record. Which sub-projects are on this computer shows once the assistant " +
+      "has built the pages here: ask it to show the dashboard.";
+});
+</script>
+</body>
+</html>
