@@ -74,5 +74,7 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.folder` | A folder that opens and closes |
 | `.folder-name` | A folder's name, with how many documents it holds |
 | `.doc` | One document on a single line |
-| `.doc-meta` | Where a document stands and which process made it |
+| `.doc-meta` | A document's owner on its line, and other small facts about it |
 | `.doc-date` | When a document last changed |
+| `.doc-info` | The ⓘ button at the end of a document's line, which opens its details |
+| `.details` | The panel at the side with a document's details: what it is for, its owner, files and flows |

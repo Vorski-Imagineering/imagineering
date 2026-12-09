@@ -166,6 +166,14 @@ p, ul, ol { margin: 0 0 0.9rem; }
 .doc > a, .doc > span:first-child { flex: 1 1 18rem; }
 .doc-meta { color: var(--ink-soft); font-size: 0.88rem; }
 .doc-date { color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; margin-left: auto; }
+.doc > .band { width: 6.5rem; }
+.doc > .doc-meta { width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc .icon, .folder-name .icon { color: var(--ink-soft); vertical-align: -0.15em; }
+.doc-info { color: var(--ink-soft); }
+.doc-info:hover, .doc-info[aria-expanded="true"] { color: var(--accent); background: var(--paper); }
+.details { background: var(--surface); border-left: 1px solid var(--rule); color: var(--ink); }
+.details h2 { font-size: 1.25rem; margin: 0.4rem 0 0.5rem; }
+.details dt { color: var(--ink-soft); }
 
 /* ---- tables ---- */
 
