@@ -10,7 +10,7 @@ Two cases, the same steps:
 - **In a flow** (the "Log the meeting" step of a meeting flow): add `--run <run id> --step log` to what you record, and give the parts at the end (step 5).
 - **A past meeting with no flow** (a call logged afterwards, an export from a recording service): record the same things without `--run`, `--step` or any `give`; the notes and decisions stand on their own and show on the Conversations and Decisions pages.
 
-1. **Get the material:** a transcript file, notes, or the person telling you. Pass it through the guard first: `python3 .imagineering/holon guard scan-text < <file>`. Remove contact details and anything else it flags before keeping it. If the transcript is kept, save it in `Transcripts/<date>-<slug>.md` (or leave it where it already is in `Transcripts/`) and list it in the notes' `files` and `transcript`.
+1. **Get the material:** for a long meeting over several topics, a sectioned summary from `summarise-meeting` (`<transcript>.summary.md`) is the best draft; still confirm everything in step 3. Then a transcript file, notes, or the person telling you. Pass it through the guard first: `python3 .imagineering/holon guard scan-text < <file>`. Remove contact details and anything else it flags before keeping it. If the transcript is kept, save it in `Transcripts/<date>-<slug>.md` (or leave it where it already is in `Transcripts/`) and list it in the notes' `files` and `transcript`.
 2. **Draft**, and show the person:
    - the day it was **held** (from the transcript's date or the person; not today, unless it was today);
    - a short account (what was talked about, in a few paragraphs);
