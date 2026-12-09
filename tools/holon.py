@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, sync, timelog  # noqa: E402
+from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, subprojects, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -1157,7 +1157,75 @@ def build_parser():
     return parser
 
 
-EXTRA_COMMANDS = [register_timelog]
+def cmd_sub_projects(args):
+    """List a project's sub-projects and which are on this computer, or add or remove one (in the record)."""
+    if args.action == "list":
+        root = find_root(args.root)
+        seen = subprojects.write(root) or subprojects.look(root)
+        print(json.dumps(seen, ensure_ascii=False, indent=2) if args.json else subprojects.text(seen))
+        return
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    if subprojects.portfolio(project.root) is not None:
+        raise Refused(f"This project keeps its sub-projects in {subprojects.PORTFOLIO} (holon-control's list), so "
+                      "they aren't added or removed here: record a repository there instead (the clone-repo skill "
+                      "does it when it checks one out).")
+    children = project.holon.get("children")
+    children = children if isinstance(children, list) else []
+    path = subprojects.clean_path(args.path)
+    if args.action == "remove":
+        if not path:
+            raise Usage("say which sub-project to remove by its path: holon.py sub-projects remove <path> --why ...")
+        match = [c for c in children if isinstance(c, dict) and subprojects.clean_path(c.get("path")) == path]
+        if not match:
+            raise Refused(f"No sub-project is listed at {path!r}; holon.py sub-projects lists them.")
+        project.holon["children"] = [c for c in children if c not in match]
+        project.save()
+        project.log(who, "removed sub-project", [], why, change={"children": [match[0], None]})
+        print(f"Removed the sub-project {match[0].get('name')} ({path}). Its folder, if it is here, is untouched.")
+        return
+    if not path:
+        raise Usage("a sub-project needs --path: where it is checked out, from this project's folder")
+    folder = project.root / path
+    gitdir = subprojects.git_dir(folder)[0] if folder.is_dir() else None
+    github = args.github or (subprojects.remote(folder) if gitdir is not None else None)
+    entry = {"name": args.name or Path(path).name, "path": path,
+             "github": subprojects.github_url(github) if github else None, "description": args.description}
+    if args.github and not entry["github"]:
+        raise Refused(f"{args.github!r} isn't a GitHub address (owner/name or https://github.com/owner/name)")
+    refused = subprojects.problems(entry)
+    if any(subprojects.clean_path(c.get("path")) == path for c in children if isinstance(c, dict)):
+        refused.append(f"a sub-project is already listed at {path!r}")
+    if refused:
+        raise Refused("; ".join(refused))
+    entry = {k: v for k, v in entry.items() if v is not None}
+    project.holon["children"] = children + [entry]
+    project.save()
+    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    here = "checked out here" if folder.is_dir() else "not on this computer"
+    print(f"Added the sub-project {entry['name']} at {path} ({here}).")
+
+
+def register_subprojects(sub, common):
+    p = sub.add_parser("sub-projects", parents=[common],
+                       help="the repositories this project is made of, and which are on this computer")
+    p.add_argument("action", nargs="?", default="list", choices=("list", "add", "remove"))
+    p.add_argument("path", nargs="?", help="remove: the sub-project's path")
+    p.add_argument("--path", dest="path_option", help="add: where it is checked out, from this project's folder")
+    p.add_argument("--name", help="add: its name (default: the folder's)")
+    p.add_argument("--github", help="add: where it lives, owner/name (default: the checkout's origin)")
+    p.add_argument("--description", help="add: one line on what it is")
+    p.add_argument("--json", action="store_true", help="list: everything seen, as JSON")
+    p.set_defaults(func=_sub_projects_args)
+
+
+def _sub_projects_args(args):
+    args.path = args.path_option or args.path
+    cmd_sub_projects(args)
+
+
+EXTRA_COMMANDS = [register_timelog, register_subprojects]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.

@@ -667,6 +667,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "sub-projects",
+  "name": "sub-projects",
+  "purpose": "The repositories a project is made of: which are checked out on this computer and which are not, adding or removing one, and checking out the missing ones."
+},
+{
+  "kind": "skill",
   "id": "transcribe",
   "name": "transcribe",
   "purpose": "Turn a recording (a meeting, a call, an interview, a voice message) into a transcript split by speaker, with names the person confirms, written once beside the recording and reused while the recording is unchanged. Works in any repository or folder. Transcribes on this computer unless the person chooses a service, and uploads only after they say yes."

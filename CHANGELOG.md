@@ -10,6 +10,24 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 9 December 2026: sub-projects
+
+- A project made of other repositories (an organisation, a programme, the Holons workspace) gets a
+  **Sub-projects** page: a card for each repository, grouped by folder, saying whether it is checked out on this
+  computer, with its branch and last commit; for an Imagineering project, its flows under way, open to-dos and
+  documents, and a link to its own dashboard. Checkouts found in the folder but not listed are shown last. The
+  page is in the menu, and on Home's "At a glance", only once the project has sub-projects. See
+  `docs/proposals/2026-12-09-sub-projects-page.md`.
+- The list is the project record's `children`, empty in every project until now: one entry a sub-project,
+  `{"name", "path", "github", "description"}`, written by `holon sub-projects add` and `remove` and checked by
+  `holon check`. In holon-control's checkout, `portfolio.json` is the list instead, so there is only ever one.
+  No migration: every project's list was empty.
+- What is on this computer is looked at after every change (a third of a second for Holons' 66 repositories,
+  read locally, never fetched) and kept in `.imagineering/viewer/sub-projects.js`, which the viewer's
+  `.gitignore` lists and the single-file dashboard carries. `holon sub-projects` looks again and prints it.
+- New skill `sub-projects`; new theme classes `.cards`, `.checkout`, `.checkout-here`, `.checkout-missing`
+  (a project with its own theme is told it doesn't style them yet).
+
 ## 8 December 2026: activities and time reports
 
 - Two new kinds of record, for teams that report the time they give (EMET Trace first). An **activity** is

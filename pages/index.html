@@ -78,11 +78,15 @@ HP.load(function () {
   var runsOpen = HP.runs().filter(function (r) { return r.band !== "finished"; });
   var todosOpen = HP.artifacts("to-do").filter(function (t) { return t.band !== "finished"; });
   var glance = document.getElementById("glance");
+  var subs = HP.subProjects().filter(function (s) { return s.listed; });
+  var subsHere = subs.filter(function (s) { return s.here === true; }).length;
+  (subs.length ? [[subs.length, (subs.length === 1 ? "sub-project" : "sub-projects") +
+    (HP.subProjectsSeen() ? ", " + subsHere + " on this computer" : ""), "projects.html"]] : []).concat(
   [[runsOpen.length, runsOpen.length === 1 ? "flow under way" : "flows under way", "run.html"],
    [todosOpen.length, todosOpen.length === 1 ? "open to-do" : "open to-dos", "todos.html"],
    [HP.documents().length, HP.documents().length === 1 ? "document" : "documents", "documents.html"],
    [HP.artifacts("decision").length, HP.artifacts("decision").length === 1 ? "decision" : "decisions", "records.html"]
-  ].forEach(function (s) {
+  ]).forEach(function (s) {
     glance.appendChild(E("a", { "class": "stat", href: s[2] }, [
       E("span", { "class": "stat-number" }, String(s[0])), " ", E("span", { "class": "stat-label" }, s[1])]));
   });

@@ -75,6 +75,8 @@
                 [".imagineering/data/actions.js", "actions"], [".imagineering/settings/me.js", "me", true],
                 [".imagineering/pages.js", "own-pages", true]];
     if (options && options.texts) core.push([".imagineering/viewer/doc-texts.js", "doc-texts", true]);
+    /* Which sub-projects are on this computer: made here by holon.py when the project has any, never committed. */
+    core.push([".imagineering/viewer/sub-projects.js", "sub-projects", true]);
     loadAll(core, function () {
       var types = (HP.holon().types || []).map(function (t) {
         return [".imagineering/data/artifacts/" + t + "/records.js", "artifacts/" + t];
@@ -131,6 +133,22 @@
   HP.catalogue = function () { return HP.data("catalogue"); };
   /* Pages made for this project (listed by sync and the doctor): [{path, title}], paths from the root. */
   HP.ownPages = function () { return HP.data("own-pages"); };
+  /* Sub-projects: the repositories this project is made of. What was seen on this computer when it was last
+     looked at (sub-projects.js), else the project record's list, with where they are not known ("here": null). */
+  HP.subProjectsSeen = function () {
+    return HP.data("sub-projects").filter(function (r) { return r && r.about; })[0] || null;
+  };
+  HP.subProjects = function () {
+    var seen = HP.data("sub-projects").filter(function (r) { return r && !r.about; });
+    if (HP.subProjectsSeen()) return seen;
+    return (HP.holon().children || []).filter(function (c) { return c && typeof c === "object"; }).map(function (c) {
+      var path = String(c.path || ""), parts = path.split("/");
+      var gh = String(c.github || "");
+      return { name: c.name || parts[parts.length - 1], path: path, group: parts.length > 1 ? parts[0] : null,
+               github: /^https?:\/\//.test(gh) ? gh : /^[\w.-]+\/[\w.-]+$/.test(gh) ? "https://github.com/" + gh : null,
+               description: c.description || null, listed: true, here: null };
+    });
+  };
   HP.process = function (id) {
     return HP.catalogue().filter(function (e) { return e.kind === "process" && e.id === id; })[0] || null;
   };
@@ -328,11 +346,12 @@
       if (k === "html") node.innerHTML = attrs[k];
       else node.setAttribute(k, attrs[k]);
     });
-    [].concat(children === undefined ? [] : children).forEach(function (child) {
-      if (child === null || child === undefined || child === false) return;
+    (function add(child) {  /* a child may be a list, nested to any depth */
+      if (child === null || child === undefined || child === false || child === "") return;
+      if (Array.isArray(child)) return child.forEach(add);
       node.appendChild(typeof child === "string" || typeof child === "number" ?
         document.createTextNode(String(child)) : child);
-    });
+    })(children);
     return node;
   };
 
@@ -500,6 +519,8 @@
     decisions: '<path d="M12 2v3M12 10v3M12 18v4"/><path d="M5 5h13l2.5 2.5L18 10H5z"/>' +
       '<path d="M19 13H6l-2.5 2.5L6 18h13z"/>',
     todos: '<path d="M3 6l2 2 3.5-3.5M3 12l2 2 3.5-3.5M3 18l2 2 3.5-3.5"/><path d="M12 6.5h9M12 12.5h9M12 18.5h9"/>',
+    projects: '<rect x="2.5" y="4" width="8" height="7" rx="1.5"/><rect x="13.5" y="4" width="8" height="7" rx="1.5"/>' +
+      '<rect x="2.5" y="14" width="8" height="7" rx="1.5"/><path d="M13.5 17.5h8M17.5 13.5v8"/>',
     more: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>' +
       '<rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
     history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>',
@@ -520,12 +541,14 @@
     if (document.querySelector && document.querySelector("header.masthead")) return;
     var holon = HP.holon();
     var chapterRun = HP.runs().filter(function (r) { return r.process === "plan-a-chapter"; }).slice(-1)[0];
-    var links = [["index.html", "Home", false, "home"], ["run.html", "Flows", false, "flows"]];
+    var links = [["index.html", "Home", false, "home"]];
+    if (HP.subProjects().some(function (s) { return s.listed; })) links.push(["projects.html", "Sub-projects", false, "projects"]);
+    links.push(["run.html", "Flows", false, "flows"]);
     if (chapterRun) links.push(["chapter-comparison.html", "Chapters", false, "chapters"]);
     links.push(["documents.html", "Documents", false, "documents"],
                ["conversations.html", "Conversations", false, "conversations"],
                ["decisions.html", "Decisions", false, "decisions"], ["todos.html", "To-dos", false, "todos"]);
-    var standard = ["index.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
+    var standard = ["index.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
                     "decisions.html", "todos.html", "activity.html", "time.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();

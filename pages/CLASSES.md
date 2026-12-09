@@ -34,6 +34,10 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.item-meta` | The line under the title |
 | `.empty` | What a list says when it has nothing in it |
 | `.card` | A boxed block of content |
+| `.cards` | A grid of cards (the sub-projects) |
+| `.checkout` | Whether a sub-project is on this computer, on its card |
+| `.checkout-here` | … it is checked out here |
+| `.checkout-missing` | … it isn't |
 | `.tag` | A small label (a type, a process) |
 | `.band` | Where something stands, with a shape and a colour |
 | `.band-not-started` | … not started |

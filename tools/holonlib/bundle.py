@@ -24,7 +24,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import datafile, doctext, layout
+from . import datafile, doctext, layout, subprojects
 
 NAME = "Dashboard (single file).html"
 IGNORE_LINE = "/" + NAME
@@ -98,6 +98,7 @@ def _data(root, texts):
              layout.IMAGINEERING / "pages.js", layout.SETTINGS / "me.js"]
     files += sorted(p.relative_to(root) for p in (root / layout.ARTIFACTS).glob("*/records.js"))
     files += _time_files(root)
+    files.append(layout.viewer(root) / subprojects.NAME)  # made on this computer, when there are sub-projects
     parts = [(root / name).read_text(encoding="utf-8") for name in files if (root / name).is_file()]
     if texts is not None:
         parts.append(datafile.dumps("doc-texts", texts, order=TEXT_ORDER, compact=True))
@@ -257,6 +258,10 @@ def refresh(root):
     try:
         doctext.write(root)
     except Exception:  # noqa: BLE001 - the documents' text must never stop real work either
+        pass
+    try:
+        subprojects.write(root)
+    except Exception:  # noqa: BLE001 - nor must looking for the sub-projects
         pass
     try:
         return write(root)
