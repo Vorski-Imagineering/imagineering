@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 9 December 2026: the Documents page as a file browser
+
+- The **Documents** page shows one line per document, the way a file browser does: its name, where it stands
+  and its owner. **ⓘ** opens a panel at the side with what it is for, who it is for, its files and the flows
+  that worked on it; Esc closes it. Folders start closed; finding words or **Needs an owner** opens them all.
+- A document sits in the folder of the file it opens (its page, else its Markdown), so a PDF kept elsewhere no
+  longer pulls it away from its neighbours. A document that is a folder sits beside that folder. Records with
+  no file in the repository are kept together under **Not filed yet**.
+- New classes `.doc-info` and `.details`; an older project theme gets their layout from the pages script.
+
 ## 9 December 2026: sub-projects
 
 - A project made of other repositories (an organisation, a programme, the Holons workspace) gets a

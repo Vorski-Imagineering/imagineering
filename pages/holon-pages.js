@@ -40,7 +40,18 @@
       ".nav{align-items:center}" +
       ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem}" +
       "nav.nav .nav-more-menu a{display:flex;align-items:center;gap:0.4rem}" +
-      "nav.nav .nav-more>summary::after{content:none}";
+      "nav.nav .nav-more>summary::after{content:none}" +
+      /* The Documents page's ⓘ button and details panel, laid out ahead of a theme from before them. */
+      ".doc>.band{width:6.5rem}.doc>.doc-meta{width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".doc-info{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;" +
+      "padding:0;border:0;border-radius:50%;background:none;color:inherit;opacity:.65;cursor:pointer;font:inherit}" +
+      ".doc-info:hover,.doc-info[aria-expanded=true]{opacity:1}" +
+      ".details{position:fixed;top:0;right:0;bottom:0;z-index:20;width:min(26rem,100%);overflow:auto;" +
+      "box-sizing:border-box;padding:1.2rem 1.4rem;background:#fff;background:var(--surface,#fff);" +
+      "border-left:1px solid var(--rule,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.08)}" +
+      ".details[hidden]{display:none}" +
+      ".details dl{margin:0}.details dt{margin-top:1rem;font-size:.85rem;opacity:.7}.details dd{margin:.15rem 0 0}" +
+      ".details ul{margin:.15rem 0 0;padding-left:1.1rem}";
     document.head.insertBefore(style, document.head.firstChild);
   })();
 
@@ -456,6 +467,19 @@
     }
     return files.length ? HP.fileHref(files[0]) : null;
   };
+  /* The folder a document sits in on the Documents page: the folder of the file it opens (its HTML page, else
+     its Markdown, else its first file in the repository), so a PDF kept elsewhere doesn't pull it away from its
+     neighbours. A document that is a folder ("Transcripts/fathom/") sits beside it, in "Transcripts". "" for the
+     top; null when it has no file in the repository (nothing yet, or only web addresses). */
+  HP.docFolder = function (doc) {
+    var local = HP.docFiles(doc).filter(function (p) { return !/^[a-z][a-z0-9+.-]*:/i.test(p); });
+    var home = local.filter(function (p) { return /\.html?$/i.test(p); })[0] ||
+      local.filter(function (p) { return /\.md$/i.test(p); })[0] || local[0];
+    if (home === undefined) return null;
+    var path = HP.cleanPath(home);
+    var cut = path.lastIndexOf("/");
+    return cut > 0 ? path.slice(0, cut) : "";
+  };
   /* A path from the project root, with ./ and ../ worked out: "Plans/../Notes/a.md" is "Notes/a.md". */
   HP.cleanPath = function (path) {
     var out = [];
@@ -528,6 +552,8 @@
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01" stroke-width="2.6"/>',
     page: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/>' +
       '<path d="M14 3v5h5"/>',
+    folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 ' +
+      '1.5 0 0 1 3 18.5z"/>',
     chevron: '<path d="M6 9l6 6 6-6"/>'
   };
   HP.icon = function (name) {
