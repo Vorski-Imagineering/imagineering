@@ -10,7 +10,10 @@ The project keeps no copy of the plugin's tools: this file finds the installed p
 
 It looks, in order, at: the IMAGINEERING_PLUGIN environment variable; the "Plugin path" setting in
 .imagineering/settings/my_preferences.md; Claude Code's install of the plugin (this project's or the person's,
-whichever was updated last); Codex's install. Written by the Imagineering plugin: Git hooks and the data merge
+whichever was updated last); Codex's install. On a build machine with none of these (Cloudflare Pages sets
+CF_PAGES=1; IMAGINEERING_FETCH=1 asks for it elsewhere) it fetches the release this project pins in
+.imagineering/release.json from the plugin's repository into a temporary folder; never on a person's
+computer unless asked, so it never runs code it fetched quietly. Written by the Imagineering plugin: Git hooks and the data merge
 driver run it on every member's computer, so `holon.py doctor` reports any change to it.
 """
 
@@ -19,9 +22,11 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 NAME = "imagineering"
+REPOSITORY = "https://github.com/Vorski-Imagineering/imagineering.git"
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = {"settings": "settings.py", "guard": "guard.py"}
 
@@ -73,12 +78,34 @@ def _codex():
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
 
 
+def _fetched():
+    """On a build machine: the release this project pins, fetched shallowly into a temporary folder."""
+    if os.environ.get("CF_PAGES") != "1" and os.environ.get("IMAGINEERING_FETCH") != "1":
+        return None
+    try:
+        sha = json.loads((ROOT / ".imagineering" / "release.json").read_text(encoding="utf-8")).get("sha") or ""
+    except (OSError, ValueError, AttributeError):
+        sha = ""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        print("No plugin release to fetch: .imagineering/release.json names no commit.", file=sys.stderr)
+        return None
+    folder = tempfile.mkdtemp(prefix="imagineering-")
+    source = os.environ.get("IMAGINEERING_REPOSITORY") or REPOSITORY
+    for args in (["init", "-q"], ["fetch", "-q", "--depth", "1", source, sha], ["checkout", "-q", "FETCH_HEAD"]):
+        if subprocess.call(["git", *args], cwd=folder) != 0:
+            print(f"Could not fetch the Imagineering plugin at {sha[:7]} from {source}.", file=sys.stderr)
+            return None
+    print(f"Fetched the Imagineering plugin at {sha[:7]}, the release this project pins.", file=sys.stderr)
+    return folder
+
+
 def plugin():
     env = os.environ.get("IMAGINEERING_PLUGIN")
     for folder in [Path(env) if env else None, _setting(), *_claude_code(), *_codex()]:
         if _usable(folder):
             return Path(folder).resolve()
-    return None
+    fetched = _fetched()
+    return Path(fetched).resolve() if _usable(fetched) else None
 
 
 def main(argv):

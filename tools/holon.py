@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, subprojects, sync, timelog  # noqa: E402
+from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -1225,7 +1225,40 @@ def _sub_projects_args(args):
     cmd_sub_projects(args)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects]
+def cmd_site(args):
+    """Build the dashboard as a website (site build) or write its password gate (site gate)."""
+    root = find_root(args.root)
+    try:
+        if args.action == "gate":
+            done = site.write_gate(root, force=args.force)
+            if done == "same":
+                print(f"{site.GATE.as_posix()} is already the plugin's gate; nothing changed.")
+            else:
+                print(f"Wrote the password gate to {site.GATE.as_posix()}. It reads the SITE_PASSWORD secret in "
+                      "Cloudflare; until that is set the site answers \"Site locked\".")
+            return
+        made = site.build(root, out=args.out, gate=not args.no_gate)
+    except site.SiteError as problem:
+        raise Refused(f"site: {problem}")
+    for note in made["notes"]:
+        print(f"Note: {note}")
+    print(f"Built the site in {made['out'].relative_to(root).as_posix()}/: {made['copied']} files copied, "
+          f"{made['markdown']} Markdown documents as pages, {made['listings']} folder listings, "
+          f"{made['total']} files in all.")
+
+
+def register_site(sub, common):
+    p = sub.add_parser("site", parents=[common],
+                       help="the dashboard as a website: build it (site build) or write its password gate (site gate)")
+    p.add_argument("action", choices=("build", "gate"))
+    p.add_argument("--out", default=site.OUT, help="build: the folder to write, at the project root (default: site)")
+    p.add_argument("--no-gate", dest="no_gate", action="store_true",
+                   help="build: build even without the password gate, for a look on this computer only")
+    p.add_argument("--force", action="store_true", help="gate: replace a gate that differs from the plugin's")
+    p.set_defaults(func=cmd_site)
+
+
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_site]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.
