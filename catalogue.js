@@ -632,6 +632,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "publish-dashboard",
+  "name": "publish-dashboard",
+  "purpose": "Put the project's dashboard online for its team, on Cloudflare Pages behind one shared password, rebuilt on every push to main. The one deliberate, opt-in way to host the dashboard."
+},
+{
+  "kind": "skill",
   "id": "remind",
   "name": "remind",
   "purpose": "Draft (and, if the sender's settings allow, send) short reminders to the people who still owe their part in a flow."

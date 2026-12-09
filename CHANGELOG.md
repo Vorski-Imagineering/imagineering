@@ -10,6 +10,30 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 9 December 2026: the dashboard online, behind a shared password
+
+- New skill `publish-dashboard`: puts a project's dashboard on Cloudflare Pages for its team, behind one shared
+  password, rebuilt on every push to `main`. The person says yes to exactly what is published first (every
+  committed file except a fixed private list: assistant instructions, tooling, personal settings; transcripts
+  and documents included), signs in to Cloudflare, approves the GitHub grant and types the password
+  themself. It records a decision through `holon.py`. See `docs/proposals/2026-12-09-publish-dashboard.md`.
+  Built and proven by hand in The Coherence Company first.
+- `holon site build [--out site]` builds the site: every committed file but the private list (one home:
+  `holonlib/site.py`), the project's own pages and the documents' text made fresh, a listing page in every
+  folder without one, each Markdown file as a page in the theme at the same address with its text beside it as
+  `<name>.md.txt`, and `index.html`, `404.html`, `robots.txt` and `_headers`. It fails on a file over 25 MiB,
+  over 20,000 files, on anything private in the output, and without the password gate.
+- `holon site gate` writes the gate, `functions/_middleware.js`, from the plugin's template (only when asked;
+  sync never writes it). Its login page takes its look from the project's theme, which is the one thing served
+  before login.
+- **`.imagineering/holon` changes (projects get it on their next sync):** on a Cloudflare build (`CF_PAGES=1`),
+  or with `IMAGINEERING_FETCH=1`, and no plugin installed, it fetches the release the project pins in
+  `release.json` into a temporary folder. On a person's computer it still only says to install the plugin.
+- A folder `site build` wrote is never scanned for the project's own pages, so a local build doesn't fill the
+  More menu with its copies.
+- `show-dashboard` still never makes an improvised hosted copy, and hands a request to put the dashboard
+  online over to `publish-dashboard`.
+
 ## 9 December 2026: sub-projects
 
 - A project made of other repositories (an organisation, a programme, the Holons workspace) gets a
