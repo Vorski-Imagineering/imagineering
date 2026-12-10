@@ -1,6 +1,6 @@
 ---
 name: log-meeting
-description: Log a meeting from its transcript or notes: a short account, the day it was held, who came, the decisions (agreed or proposed, with where they came from and what they replace) and the to-dos, each confirmed with the person before it is recorded. Works for a meeting in a flow and for a past meeting with no flow, one or a whole folder of transcripts. Use for the "Log the meeting" step, or when someone says "log the meeting", "here's the transcript", "log these calls", "write up what we decided".
+description: Log a meeting from its transcript or notes: a short account, the day it was held, who came, the decisions (agreed or proposed, with where they came from and what they replace), the to-dos and the ideas raised, each confirmed with the person before it is recorded. Works for a meeting in a flow and for a past meeting with no flow, one or a whole folder of transcripts. Use for the "Log the meeting" step, or when someone says "log the meeting", "here's the transcript", "log these calls", "write up what we decided".
 ---
 
 # Log the meeting
@@ -16,12 +16,14 @@ Two cases, the same steps:
    - a short account (what was talked about, in a few paragraphs), saying what kind of meeting it was and which summary it comes from; in an exploration, the account carries the ideas and views, each with whose it is;
    - who came;
    - each **decision**, in a sentence anyone could act on, with who agreed, and whether it is **agreed** or only **proposed** (put forward, waiting on a board, a vote or someone not in the room). An idea or a view is not a decision, not even a proposed one: it stays in the account. An exploration often has no decisions at all; then record none. If it changes an earlier decision, find that one (`python3 .imagineering/holon find --type decision --text "<words>"`) and say which it replaces;
-   - each **to-do**, with one owner and a date if one was said.
+   - each **to-do**, with one owner and a date if one was said;
+   - each **idea** worth keeping (raised, not settled, not taken on), with who raised it. Check the ideas already open (`python3 .imagineering/holon find --type run --text "Idea:"`): one may have been added to rather than raised.
 3. **Confirm** every decision, its status and every owner with the person before recording. Nobody gets a task they didn't take on: if unsure, record it as a question, not a to-do. A decision nobody in the room could make is `proposed`, not `agreed`.
 4. **Record**, notes first so the decisions can point at them:
    - the notes: `python3 .imagineering/holon add artifact --type meeting-notes --title "<meeting> notes" [--run <run id> --step log] --set held_on=<YYYY-MM-DD> --set attended='["<ids>"]' --set body=- --why "logged the meeting" <<'MD'` … `MD`;
    - each decision: `python3 .imagineering/holon add artifact --type decision --title "<short>" [--run <run id> --step log] --state agreed --set decided_on=<the day it was held> --set by='["<ids>"]' --set source=<notes id> --set body="<the decision and why>" --why "decided at <meeting>"`. Use `--state proposed` for one still awaiting agreement (the band follows the state). For one that changes an earlier decision, add `--set replaces=<old decision id>`: once it is agreed, the old one is marked superseded. When a proposed decision is later agreed: `python3 .imagineering/holon set <id> state=agreed --why "<who agreed, where>"`. A decision that came from a document rather than a meeting takes that document's id (or its file, or web address) as `source`;
    - each to-do: `python3 .imagineering/holon add artifact --type to-do --title "<task>" [--run <run id> --step log] --set owner=<id> --set due=<date> --why "agreed at <meeting>"`;
+   - each idea the person wants kept: open a thread, or add to an open one, as in the `idea` skill (`--parent <meeting run id>` when the meeting is a flow). Ideas they don't want kept stay in the notes only;
    - if the meeting served a heading of a chapter being planned, add `--set outline=<heading id>` to its decisions.
 5. **In a flow only:**
    - attendance: `python3 .imagineering/holon give <run id> hold --person <id> --why "came to the meeting"` for each person who came;

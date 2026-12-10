@@ -20,6 +20,7 @@
     "./processes/research/skills/",
     "./processes/plan-a-chapter/skills/",
     "./processes/state-of-the-nation/skills/",
-    "./processes/seed/skills/"
+    "./processes/seed/skills/",
+    "./processes/idea/skills/"
   ]
 }

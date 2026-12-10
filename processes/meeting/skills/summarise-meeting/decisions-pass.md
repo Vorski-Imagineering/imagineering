@@ -29,7 +29,8 @@ transcript shows is not one:
   is my personal opinion", "it doesn't need to be true");
 - an earlier decision **questioned, not undone**: it is open again, not cancelled.
 
-Give each with whose it is, the timestamp and the quote that shows what it is. In an exploration this list
+Give each with whose it is, the timestamp and the quote that shows what it is; for an idea, also what
+others added to it. In an exploration this list
 is often longer than the decisions, and it may be the only list with anything in it.
 
 ## Actions

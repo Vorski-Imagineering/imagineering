@@ -1,6 +1,6 @@
 ---
 name: capture-seed
-description: Start a seed journey for a new idea and capture what it started from: make its folder, bring in the sources (an exported ChatGPT thread, pasted text, files, links), write the first seed brief, and record each as a document. Asks nothing beyond the idea. Use for the "Capture the idea" step, or when someone says "new idea: …", "start a seed for …", "here's a ChatGPT thread about …".
+description: Start a seed journey for a new idea and capture what it started from: make its folder, bring in the sources (an exported ChatGPT thread, pasted text, files, links), write the first seed brief, and record each as a document. Asks nothing beyond the idea. Use for the "Capture the idea" step, or when someone says "new idea: …", "start a seed for …", "here's a ChatGPT thread about …". For an idea raised in a meeting, to think about before it is anything bigger, use `idea`.
 ---
 
 # Capture a seed
