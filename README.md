@@ -45,7 +45,7 @@ A project keeps no copy of the plugin. It holds its own data, its own journeys a
 | `types/` | The artifact types |
 | `skills/` | The core skills |
 | `pages/` | The standard viewer pages, copied into each project's `.imagineering/viewer/` |
-| `docs/` | The public info pages (published with GitHub Pages at https://vorski-imagineering.github.io/imagineering/), a note on data migrations, and proposals |
+| `docs/` | The public info pages (published with GitHub Pages at https://vorski-imagineering.github.io/imagineering/), a note on data migrations, proposals, and research (start with [decision methods](docs/research/decision-methods/README.md), before working on decisions) |
 | `migrations.json` | The data schema and its ordered migrations |
 | `CHANGELOG.md` | Human-readable release and migration history |
 
