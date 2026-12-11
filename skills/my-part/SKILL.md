@@ -9,6 +9,12 @@ description: Show what is waiting on the person at the keyboard and walk them th
 
 `python3 .imagineering/holon whoami`. If they have just said who they are ("I'm Pavel"), set it by name: `python3 .imagineering/holon whoami "Pavel"` (it finds them by id, full name, GitHub username or first name, and says if more than one fits). If it doesn't know, ask the person who they are, check they are in the project (`python3 .imagineering/holon find --type person`), add them if not (`python3 .imagineering/holon add person --name ... --organisation ... --role ... --why "joining the project"`), then `python3 .imagineering/holon whoami <id>`.
 
+## The rest of the project, on a first set-up
+
+When someone is being set up ("set me up"), check the project is all here: `python3 .imagineering/holon
+sub-projects`. If it lists sub-projects as `[NOT HERE]`, offer once to check them out, by name; on a yes,
+follow the `sub-projects` skill's "Check out the missing ones". Then go on.
+
 ## What is waiting
 
 `python3 .imagineering/holon waiting --person <me> --json`: their parts in flow steps, and their open to-dos (items with `"kind": "to-do"`, such as ones taken on at a meeting logged with no flow). Tell them plainly, overdue things first:

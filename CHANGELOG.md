@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 11 December 2026: the project brings its sub-projects, and the repository comes first
+
+- **Sub-projects follow the project.** When a session starts in a project whose sub-projects aren't all on
+  this computer, the assistant offers once to check them out, by name, and clones them only on a yes, first
+  accepting any GitHub invitation to them. "Set me up" (`my-part`) and `join-project` offer the same; in Codex,
+  the project's `AGENTS.md` says so. A portfolio's list (Holons) is left out.
+- **The start steps put the repository first.** A new member clones the project, opens its folder and says yes
+  when Claude Code offers the Imagineering plugin (the project's settings ask for it), then "set me up". The
+  separate install step stays only as a fallback. Each project's copy of `start.md` is updated on the
+  person's yes (`holon prompt start --update`).
+
 ## 11 December 2026: shared sub-projects
 
 - A sub-project can be **shared** with another project: kept in that project's folder and linked from this one

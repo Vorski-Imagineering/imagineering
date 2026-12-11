@@ -165,3 +165,41 @@ class SessionStartTest(RunCase, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MissingSubProjectsTest(unittest.TestCase):
+    """A project made of other repositories offers, at the start, to check out the ones not on this computer."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "Programme"
+        self.root.mkdir()
+        subprocess.run(["git", "init", "-q", "-b", "main", str(self.root)], check=True)
+        code, _, err = cli(self.root, "init", "--name", "Programme", "--short", "prog", "--kind", "programme",
+                           "--plugin", str(PLUGIN), "--why", "start")
+        self.assertEqual(code, 0, err)
+        (self.root / "Fund").mkdir()  # here
+        for path, github in (("Fund", None), ("Institute", "Org/institute"), ("../Elsewhere/Village", "Org/village")):
+            args = ["sub-projects", "add", "--path", path, "--why", "parts"] + (["--github", github] if github else [])
+            code, _, err = cli(self.root, *args)
+            self.assertEqual(code, 0, err)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_missing_lists_only_those_not_here(self):
+        from holonlib import subprojects
+        names = [m["name"] for m in subprojects.missing(self.root)]
+        self.assertEqual(sorted(names), ["Institute", "Village"])
+
+    def test_the_note_offers_them_once_at_startup(self):
+        note = run_hook("session-start", self.root).stdout
+        self.assertIn("2 of them aren't on this computer", note)
+        self.assertIn("Institute (Institute)", note)
+        self.assertIn("Never clone without the yes", note)
+        self.assertNotIn("aren't on this computer", run_hook("session-start", self.root, source="resume").stdout)
+
+    def test_no_note_when_all_are_here(self):
+        (self.root / "Institute").mkdir()
+        (Path(self.tmp.name) / "Elsewhere" / "Village").mkdir(parents=True)
+        self.assertNotIn("sub-projects", run_hook("session-start", self.root).stdout)

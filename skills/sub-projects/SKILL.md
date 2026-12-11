@@ -49,8 +49,18 @@ folder, if it is here, is left alone. Never delete a checkout as part of this.
 
 ## Check out the missing ones
 
+This is also what to do when the session-start note says some aren't on this computer, or someone has just
+joined and said "set me up": offer it once, by name.
+
 1. List the ones not here (step 1 above) and ask which to check out. Each is a clone into the folder the list
    gives, on the person's yes.
-2. In Holons, use the `clone-repo` skill for each (it records the checkout in the portfolio). Elsewhere:
-   `git clone <github address> "<path>"` from the project's folder. Never clone over a folder that exists.
-3. Run `python3 .imagineering/holon sub-projects` again and say what is now here.
+2. Private repositories need the person's GitHub access. If `gh auth status` says they aren't signed in, sign
+   them in as the `join-project` skill does (in their browser; never ask for a password). Accept any pending
+   invitation to each one first: `gh api user/repository_invitations` lists them, and
+   `gh api -X PATCH user/repository_invitations/<id>` accepts one (ask once for all of them).
+3. In Holons, use the `clone-repo` skill for each (it records the checkout in the portfolio). Elsewhere:
+   `gh repo clone <owner/name> "<path>"` (or `git clone <github address> "<path>"`) from the project's folder,
+   making the parent folders first. A shared one's path starts with `../`: it goes beside this project's
+   folder, which is right. Never clone over a folder that exists. If access is refused, say which account is
+   signed in and that the person who invited them should invite that account.
+4. Run `python3 .imagineering/holon sub-projects` again and say what is now here.
