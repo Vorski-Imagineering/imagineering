@@ -1,6 +1,6 @@
 ---
 name: join-project
-description: Get a person into an Imagineering project they were invited to, with one tested path and no improvising - sign in to GitHub in the browser, accept the invitation, clone the project into a fixed folder, and say exactly which folder to open next. Use when someone says "join {repository}", "join the project", "clone the project", "clone the private GitHub repository …", "I was invited to …", "set me up on this computer", "I can't clone it", "git asks for a username", or pastes the start prompt from a welcome email.
+description: Get a person into an Imagineering project they were invited to, with one tested path and no improvising - sign in to GitHub in the browser, accept the invitation, clone the project into a fixed folder, and say exactly which folder to open next. Use when someone says "join {repository}", "join the project", "clone the project", "clone the GitHub repository …", "clone the private GitHub repository …", "I was invited to …", "set me up on this computer", "I can't clone it", "git asks for a username", or pastes the start prompt from a welcome email.
 ---
 
 # Join a project
@@ -66,8 +66,11 @@ Make the parent folder and clone: `gh repo clone <owner/name> "<project folder>"
 The project's skills, its session-start note and its dashboard work only in a session opened **in the
 project folder**. This session isn't, so don't go on setting them up here. Tell them, in this order:
 
-1. In the Claude desktop app's **Code** tab, start a **new session** and choose the folder
-   `<project folder>` (give the full path). In a terminal: `cd "<project folder>"` and run `claude`.
+1. In the Claude desktop app's **Code** tab, start a **new local session** (on this computer, not a cloud
+   one) and choose the folder `<project folder>` (give the full path). In a terminal: `cd "<project folder>"`
+   and run `claude`. If the app offers to connect GitHub, pick a repository or install the Claude GitHub App,
+   skip it: that is for cloud sessions, only an owner of the organisation can finish it, and the sign-in from
+   step 3 is all the project needs.
 2. If it asks whether to trust the folder, or offers the Imagineering plugin, say yes.
 3. Paste: `I'm <their name>. Set me up in this project, show the dashboard, and tell me what's waiting on me.`
    If the project is made of other repositories (sub-projects), that session offers to check them out too.

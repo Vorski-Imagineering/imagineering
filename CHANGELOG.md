@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 11 December 2026: the start steps stay local and survive email
+
+- **A local session, and no Claude GitHub App.** The start steps (and `join-project`) say to start a **local**
+  session in the Code tab, not a cloud one, and to skip any offer to connect GitHub, pick a repository or
+  install the Claude GitHub App: that is for cloud sessions and only an organisation owner can finish it. A
+  new member got stuck there. The clone step signs in with `gh` only if needed, and no longer calls the
+  repository private or asks to accept an invitation.
+- **Steps that survive email.** The steps are bold "Step 1." … "Step 7." paragraphs instead of a numbered
+  list, whose numbering restarted at 1 after each code block once pasted into an email, so "go back to
+  Step 4" points somewhere. Each project's copy of `start.md` is updated on the person's yes
+  (`holon prompt start --update`).
+
 ## 11 December 2026: work on sub-projects from the parent's session
 
 - **"What's waiting on me" covers the sub-projects.** `holon waiting --person <id> --sub-projects` lists the
