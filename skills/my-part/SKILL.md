@@ -17,7 +17,7 @@ follow the `sub-projects` skill's "Check out the missing ones". Then go on.
 
 ## What is waiting
 
-`python3 .imagineering/holon waiting --person <me> --json`: their parts in flow steps, and their open to-dos (items with `"kind": "to-do"`, such as ones taken on at a meeting logged with no flow). Tell them plainly, overdue things first:
+`python3 .imagineering/holon waiting --person <me> --json`: their parts in flow steps, and their open to-dos (items with `"kind": "to-do"`, such as ones taken on at a meeting logged with no flow). If the project has sub-projects, add `--sub-projects`: it lists what waits on them in each one too, and to give a part there, work in that sub-project's folder as the `sub-projects` skill says ("Work on a sub-project from here"). Tell them plainly, overdue things first:
 
 > Two things are waiting on you: your answers to the Chapter 3 goals questionnaire (due Friday), and your view on the team in Chapter 3.
 

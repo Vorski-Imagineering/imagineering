@@ -203,3 +203,27 @@ class MissingSubProjectsTest(unittest.TestCase):
         (self.root / "Institute").mkdir()
         (Path(self.tmp.name) / "Elsewhere" / "Village").mkdir(parents=True)
         self.assertNotIn("sub-projects", run_hook("session-start", self.root).stdout)
+
+
+class SubProjectWorkNoteTest(unittest.TestCase):
+    def test_the_note_counts_what_waits_in_each_sub_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "Programme"
+            fund = root / "Fund"
+            for path, name, short in ((root, "Programme", "prog"), (fund, "Fund", "fund")):
+                path.mkdir(parents=True)
+                subprocess.run(["git", "init", "-q", "-b", "main", str(path)], check=True)
+                code, _, err = cli(path, "init", "--name", name, "--short", short, "--kind", "project",
+                                   "--plugin", str(PLUGIN), "--why", "start")
+                self.assertEqual(code, 0, err)
+                code, out, err = cli(path, "add", "person", "--name", "Ana Lee", "--organisation", "Org",
+                                     "--role", "lead", "--github", "ana-l", "--why", "x")
+                self.assertEqual(code, 0, err)
+            cli(fund, "add", "artifact", "--type", "to-do", "--title", "Call the bank", "--set", "owner=ana-lee",
+                "--why", "x")
+            cli(root, "sub-projects", "add", "--path", "Fund", "--why", "x")
+            cli(root, "whoami", "ana-lee")
+            note = run_hook("session-start", root).stdout
+        self.assertIn("In its sub-projects on this computer: Fund: 1 to-do.", note)
+        self.assertIn("--sub-projects", note)
+        self.assertIn('holon <command> --root "<its path>"', note)

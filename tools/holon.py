@@ -496,7 +496,44 @@ def cmd_waiting(args):
     lines += [f"- To-do: {t['title']} ({t['person'] or 'no owner'}"
               + (f", due {t['due']}" if t["due"] else "") + (", OVERDUE" if t["overdue"] else "") + f")  [{t['id']}]"
               for t in todos]
-    show(args, items + todos, lines)
+    if not getattr(args, "sub_projects", False):
+        show(args, items + todos, lines)
+        return
+    me = project.get(args.person) if args.person else None
+    if args.person and not me:
+        raise Refused(f"{args.person!r} isn't one of this project's people; holon.py find --type person lists them")
+    subs = []
+    for sub in subprojects.projects_here(project.root):
+        try:
+            child = Project(sub["folder"])
+        except Exception as error:  # noqa: BLE001 - one unreadable sub-project mustn't hide the others
+            subs.append({"name": sub["name"], "path": sub["path"], "problem": str(error)})
+            lines.append(f"\nIn {sub['name']} ({sub['path']}): can't be read ({error})")
+            continue
+        them = subprojects.same_person(child.people, me) if me else None
+        entry = {"name": sub["name"], "path": sub["path"], "person": them["id"] if them else None}
+        lines.append(f"\nIn {sub['name']} (--root \"{sub['path']}\"):")
+        if me and not them:
+            entry["member"] = False
+            lines.append(f"  {me['name']} isn't among its people.")
+            subs.append(entry)
+            continue
+        person = them["id"] if them else None
+        owed = [dict(i, kind="step") for i in queries.waiting(child, person=person)]
+        open_todos = queries.todos(child, person=person)
+        entry["items"] = owed + open_todos
+        lines += [f"  - {i['run_title']}: {i['step_name']} ({i['person']} owes {i['asked']}"
+                  + (f", due {i['due']}" if i["due"] else "") + (", OVERDUE" if i["overdue"] else "") + f")  [{i['run']}]"
+                  for i in owed]
+        lines += [f"  - To-do: {t['title']} ({t['person'] or 'no owner'}"
+                  + (f", due {t['due']}" if t["due"] else "") + (", OVERDUE" if t["overdue"] else "") + f")  [{t['id']}]"
+                  for t in open_todos]
+        if not owed and not open_todos:
+            lines.append("  Nothing.")
+        subs.append(entry)
+    if not items and not todos:
+        lines.insert(0, "Nothing in this project itself.")
+    show(args, {"project": items + todos, "sub_projects": subs}, lines)
 
 
 def cmd_status(args):
@@ -1071,6 +1108,8 @@ def build_parser():
 
     p = sub.add_parser("waiting", parents=[common], help="what is waiting on whom: parts in flows, open to-dos")
     p.add_argument("--person")
+    p.add_argument("--sub-projects", action="store_true",
+                   help="also what waits in each sub-project on this computer (the same person, matched there)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_waiting)
 

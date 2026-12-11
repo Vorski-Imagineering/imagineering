@@ -22,6 +22,7 @@ import json
 import os
 import re
 import subprocess
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
@@ -306,6 +307,45 @@ def missing(root):
             continue
         out.append({"name": entry.get("name"), "path": path, "github": entry.get("github")})
     return out
+
+
+def projects_here(root):
+    """The listed sub-projects that are Imagineering projects on this computer: [{"name", "path", "folder"}],
+    path from this project's folder. Only a project record's list: a portfolio's (Holons) is left out."""
+    root = Path(root)
+    source, entries = listed(root)
+    if source != "record":
+        return []
+    out = []
+    for entry in entries:
+        path = clean_path(entry.get("path"))
+        if path and outside(path) and not (root / path).is_dir() and entry.get("github"):
+            path = find_shared(root, entry["github"]) or path
+        folder = root / path if path else None
+        if folder is not None and folder.is_dir() and layout.exists(folder) and _holon(folder) is not None:
+            out.append({"name": entry.get("name") or PurePosixPath(path).name, "path": path, "folder": folder})
+    return out
+
+
+def _fold(text):
+    """A name compared without case, accents or extra spaces ("Vladimír Dolejš" is "vladimir dolejs")."""
+    text = unicodedata.normalize("NFKD", str(text or ""))
+    return " ".join("".join(c for c in text if not unicodedata.combining(c)).lower().split())
+
+
+def same_person(people, person):
+    """The person in another project's people who is this one: by GitHub username, then id, then full name."""
+    if not person:
+        return None
+    github = str(person.get("github") or "").lower().lstrip("@")
+    tests = [lambda p: github and str(p.get("github") or "").lower().lstrip("@") == github,
+             lambda p: p.get("id") == person.get("id"),
+             lambda p: _fold(p.get("name")) == _fold(person.get("name"))]
+    for test in tests:
+        found = [p for p in people if test(p)]
+        if len(found) == 1:
+            return found[0]
+    return None
 
 
 def remote(folder):
