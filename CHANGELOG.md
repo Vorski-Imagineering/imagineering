@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 11 December 2026: work on sub-projects from the parent's session
+
+- **"What's waiting on me" covers the sub-projects.** `holon waiting --person <id> --sub-projects` lists the
+  project's own items, then each sub-project's on this computer, with the person matched there by GitHub
+  username, id or name (accents aside). The session-start note sums it up per sub-project.
+- **Work on a sub-project from here.** The `sub-projects` skill (and, for Codex, the project's `AGENTS.md`)
+  says how: name the one you are in, run its tools with `--root "<its path>"` after each command, use its own
+  people, records and dashboard, and commit and push in its own repository.
+
 ## 11 December 2026: the project brings its sub-projects, and the repository comes first
 
 - **Sub-projects follow the project.** When a session starts in a project whose sub-projects aren't all on

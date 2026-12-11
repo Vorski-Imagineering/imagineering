@@ -42,6 +42,30 @@ in `.imagineering/viewer/sub-projects.js`, which is never committed. Nothing is 
 4. If it refuses because the list is in `portfolio.json`, record the repository there instead: in Holons, the
    `clone-repo` skill does it (and checks it out).
 
+## Work on a sub-project from here
+
+Someone in the parent's session can work on any sub-project that is an Imagineering project on this computer,
+without opening a session in its folder ("work on the fund", "what's waiting on me in the Institute?").
+Each sub-project keeps its own records, people and repository, so:
+
+1. **Name the one you are in**, in a line, when you start on it and whenever you switch back to the parent.
+2. **Run its tools on its own folder:** `python3 .imagineering/holon <command> --root "<its path>" ...`, the
+   path the list gives (a shared one starts with `../`). Never write a sub-project's records through the
+   parent's, and never the other way round. Its own skills (my-part, log-meeting, start-run and the rest)
+   work the same with `--root` after each `holon` command they run.
+3. **The person** may have another id there: find them with `python3 .imagineering/holon find --root "<its path>"
+   --type person --text "<their name>"` (names may be written without accents). If they aren't among
+   its people, say so and ask before adding them.
+4. **Its dashboard:** `<its path>/Dashboard (single file).html` beside the chat, or `Dashboard.html` in their
+   browser, as the `show-dashboard` skill does, after `python3 .imagineering/holon build-pages --root
+   "<its path>"`.
+5. **Commit and push in its own repository:** `git -C "<its path>" add -A`, then commit and push there. The
+   parent ignores its sub-projects' folders, so nothing of theirs goes into the parent's commits.
+
+"What's waiting on me" covers them all: `python3 .imagineering/holon waiting --person <me> --sub-projects`
+lists the parent's items, then each sub-project's, with the person matched there by GitHub username, id or
+name.
+
 ## Remove one
 
 `python3 .imagineering/holon sub-projects remove "<path>" --why "<why>"`. It only takes it off the list: the

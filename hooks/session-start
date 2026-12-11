@@ -78,6 +78,40 @@ def missing_note(project, subprojects):
             "to them first. Never clone without the yes.")
 
 
+def sub_projects_note(project, person, subprojects, queries, Project):
+    """What waits on this person in each sub-project here, and how to work on one from this session; or None."""
+    try:
+        subs = subprojects.projects_here(project)
+    except Exception:  # noqa: BLE001 - never block a session over it
+        return None
+    if not subs:
+        return None
+    parts = []
+    for sub in subs:
+        try:
+            child = Project(sub["folder"])
+            them = subprojects.same_person(child.people, person)
+        except Exception:  # noqa: BLE001
+            continue
+        if not them:
+            parts.append(f"{sub['name']}: not among its people")
+            continue
+        owed = queries.waiting(child, person=them["id"])
+        todos = queries.todos(child, person=them["id"])
+        late = sum(1 for i in owed + todos if i.get("overdue"))
+        counts = [f"{len(owed)} part{'s' if len(owed) != 1 else ''} in flows"] if owed else []
+        counts += [f"{len(todos)} to-do{'s' if len(todos) != 1 else ''}"] if todos else []
+        parts.append(f"{sub['name']}: " + (", ".join(counts) + (f" ({late} overdue)" if late else "")
+                                          if counts else "nothing"))
+    if not parts:
+        return None
+    return ("In its sub-projects on this computer: " + "; ".join(parts) + ". \"What's waiting on me\" covers them "
+            "too: python3 .imagineering/holon waiting --person <me> --sub-projects. To work on one from this "
+            "session, run its tools on its own folder (python3 .imagineering/holon <command> --root \"<its path>\" ...), "
+            "record and commit there, and push its own repository (the sub-projects skill, \"Work on a "
+            "sub-project from here\").")
+
+
 def session_source():
     """How the session began ("startup", "resume", "clear", "compact"), from the hook's input."""
     try:
@@ -196,6 +230,7 @@ def main(source):
     missed = (settings.get("Last session checked in", project) or "").lower() == "no"
     if ended and missed and ended > last_checkin:
         lines.append(f"Your last session ended ({ended[:10]}) without a check-in: offer a wrap-up (it ends with one), once.")
+    lines.append(sub_projects_note(project, person, subprojects, queries, Project) or "")
     lines.append("Tell them in a line what is waiting on them, if anything (the my-part skill walks them through it).")
     if offer:
         lines.append(OFFER)

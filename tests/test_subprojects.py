@@ -253,3 +253,57 @@ class AddressTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorkInSubProjectsTest(_Parent):
+    """From the parent's folder: what waits on someone in each sub-project, matched there by GitHub, id or name."""
+
+    def child(self, folder, name, short, person_name, github=None, todo=None):
+        child = checkout(self.root / folder)
+        code, _, err = cli(child, "init", "--name", name, "--short", short, "--kind", "project", "--why", "start")
+        self.assertEqual(code, 0, err)
+        if person_name:
+            args = ["add", "person", "--name", person_name, "--organisation", "Org", "--role", "lead", "--why", "x"]
+            code, out, err = cli(child, *(args + (["--github", github] if github else [])))
+            self.assertEqual(code, 0, err)
+            if todo:
+                code, _, err = cli(child, "add", "artifact", "--type", "to-do", "--title", todo,
+                                   "--set", f"owner={out.strip()}", "--why", "x")
+                self.assertEqual(code, 0, err)
+        self.sub("add", "--path", folder, "--why", "x")
+        return child
+
+    def setUp(self):
+        super().setUp()
+        code, out, err = cli(self.root, "add", "person", "--name", "Vladimír Dolejš", "--organisation", "Aeternum",
+                             "--role", "lead", "--github", "Vlad-A", "--why", "x")
+        self.assertEqual(code, 0, err)
+        self.me = out.strip()
+        self.child("Fund", "Fund", "fund", "V. Dolejš", github="vlad-a", todo="Draft the one-pager")
+        self.child("Institute", "Institute", "inst", "Vladimir Dolejs", todo="Read the plan")
+        self.child("Village", "Village", "village", None)
+
+    def test_same_person_by_github_then_id_then_name_without_accents(self):
+        from holonlib import subprojects
+        me = {"id": "vladimir-dolejs", "name": "Vladimír Dolejš", "github": "Vlad-A"}
+        self.assertEqual(subprojects.same_person([{"id": "v", "name": "V", "github": "vlad-a"}], me)["id"], "v")
+        self.assertEqual(subprojects.same_person([{"id": "x", "name": "Vladimir  Dolejs"}], me)["id"], "x")
+        self.assertIsNone(subprojects.same_person([{"id": "x", "name": "Someone"}], me))
+
+    def test_waiting_covers_the_sub_projects(self):
+        code, out, err = self.sub()  # make sure they're listed
+        code, out, err = cli(self.root, "waiting", "--person", self.me, "--sub-projects")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Nothing in this project itself.", out)
+        self.assertIn('In Fund (--root "Fund"):', out)
+        self.assertIn("Draft the one-pager", out)
+        self.assertIn("Read the plan", out)
+        self.assertIn("isn't among its people", out)
+        code, out, err = cli(self.root, "waiting", "--person", self.me, "--sub-projects", "--json")
+        data = json.loads(out)
+        self.assertEqual([s["name"] for s in data["sub_projects"]], ["Fund", "Institute", "Village"])
+        self.assertFalse(data["sub_projects"][2]["member"])
+
+    def test_without_the_option_nothing_changes(self):
+        out = cli(self.root, "waiting", "--person", self.me)[1]
+        self.assertEqual(out.strip(), "Nothing.")
