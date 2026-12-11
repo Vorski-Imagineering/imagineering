@@ -101,12 +101,22 @@ class MembersTest(ProjectCase, unittest.TestCase):
 class StartBlockTest(unittest.TestCase):
     def test_start_block_works_in_both_assistants(self):
         text = (PLUGIN / "prompts" / "start.md").read_text(encoding="utf-8")
-        for needed in ("Claude Code or Codex", "Clone the private GitHub repository {repository}",
-                       "help me sign in first", "Imagineering plugin",
+        for needed in ("Claude Code or Codex", "Clone the GitHub repository {repository}",
+                       "help me sign in", "new **local** session", "Claude GitHub App", "Imagineering plugin",
                        "I'm {name}. Set me up in this project, show the dashboard, and tell me what's waiting on me.",
                        "Pull the latest", "What's my work?", "Follow our team-update and team-emails prompts", "Check in."):
             self.assertIn(needed, text)
         self.assertLess(text.index("Follow our team-update and team-emails prompts"), text.index("Check in."))
+
+    def test_start_steps_survive_email(self):
+        # Numbered list items split by code blocks restart at 1 in email, so the steps are labelled paragraphs.
+        start = (PLUGIN / "prompts" / "start.md").read_text(encoding="utf-8").split("## Every time")[0]
+        for n in range(1, 8):
+            self.assertIn(f"**Step {n}.", start)
+        self.assertNotRegex(start, r"(?m)^\d+\. ")
+        self.assertIn("go back to Step 4", start)
+        self.assertNotIn("private", start)
+        self.assertNotIn("accept my invitation", start)
 
     def test_first_run_is_the_same_in_codex(self):
         # Codex has no session-start hook: the project's AGENTS.md carries the first run.
