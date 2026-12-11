@@ -30,12 +30,16 @@ in `.imagineering/viewer/sub-projects.js`, which is never committed. Nothing is 
 
 ## Add one
 
-1. Ask only for what you can't find: where it is checked out (a folder inside this project's folder), and,
+1. Ask only for what you can't find: where it is checked out (a folder inside this project's folder, or one shared with another project), and,
    if it isn't checked out here, its GitHub address (`owner/name`). The name and the GitHub address are read
    from the checkout when it is here. Our repositories are in Vorski-Imagineering and TheCoherenceCompany.
 2. `python3 .imagineering/holon sub-projects add --path "<folder>" [--name "<name>"] [--github owner/name]
    [--description "<one line>"] --why "<why it belongs here>"`.
-3. If it refuses because the list is in `portfolio.json`, record the repository there instead: in Holons, the
+3. A sub-project **shared** with another project stays in that project's folder: give its path from here,
+   going up first (`--path "../Gaia Evolution Foundation/GEF Pop-Up Village"`), or the folder in full. It is
+   listed under "Shared with other projects". If it isn't checked out here, add `--github owner/name`. Never
+   move a shared checkout to make it fit.
+4. If it refuses because the list is in `portfolio.json`, record the repository there instead: in Holons, the
    `clone-repo` skill does it (and checks it out).
 
 ## Remove one
