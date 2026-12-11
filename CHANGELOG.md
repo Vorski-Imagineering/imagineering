@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 11 December 2026: shared sub-projects
+
+- A sub-project can be **shared** with another project: kept in that project's folder and linked from this one
+  by a path that goes up first (`../Gaia Evolution Foundation/GEF Pop-Up Village`). `holon sub-projects add
+  --path` takes it from the checkout (or a folder named in full); one that isn't checked out needs `--github`.
+- On the Sub-projects page shared ones sit together under **Shared with other projects**, marked as kept in
+  another project's folder. Inside the Holons workspace, one that has moved is found again by its GitHub
+  address in `portfolio.json`.
+- Paths may go up only at the start (`a/../b` is still refused). No data changes: existing lists stay valid.
+
 ## 9 December 2026: the Documents page as a file browser
 
 - The **Documents** page shows one line per document, the way a file browser does: its name, where it stands

@@ -1173,7 +1173,10 @@ def cmd_sub_projects(args):
                       "does it when it checks one out).")
     children = project.holon.get("children")
     children = children if isinstance(children, list) else []
-    path = subprojects.clean_path(args.path)
+    path = args.path
+    if path and Path(path).is_absolute():  # a folder named in full: from this project's folder, up first if need be
+        path = os.path.relpath(Path(path).resolve(), project.root.resolve())
+    path = subprojects.clean_path(path)
     if args.action == "remove":
         if not path:
             raise Usage("say which sub-project to remove by its path: holon.py sub-projects remove <path> --why ...")
@@ -1187,6 +1190,10 @@ def cmd_sub_projects(args):
         return
     if not path:
         raise Usage("a sub-project needs --path: where it is checked out, from this project's folder")
+    if subprojects.outside(path) and not subprojects.problems({"name": "x", "path": path}) \
+            and not (project.root / path).is_dir() and not args.github:
+        raise Refused(f"Nothing is checked out at {path!r}. A shared sub-project kept elsewhere is added from "
+                      "its checkout, or with --github owner/name so it can be found again.")
     folder = project.root / path
     gitdir = subprojects.git_dir(folder)[0] if folder.is_dir() else None
     github = args.github or (subprojects.remote(folder) if gitdir is not None else None)
@@ -1212,7 +1219,8 @@ def register_subprojects(sub, common):
                        help="the repositories this project is made of, and which are on this computer")
     p.add_argument("action", nargs="?", default="list", choices=("list", "add", "remove"))
     p.add_argument("path", nargs="?", help="remove: the sub-project's path")
-    p.add_argument("--path", dest="path_option", help="add: where it is checked out, from this project's folder")
+    p.add_argument("--path", dest="path_option", help="add: where it is checked out, from this project's folder "
+                   "(../… for one shared with another project)")
     p.add_argument("--name", help="add: its name (default: the folder's)")
     p.add_argument("--github", help="add: where it lives, owner/name (default: the checkout's origin)")
     p.add_argument("--description", help="add: one line on what it is")

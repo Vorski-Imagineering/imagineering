@@ -140,20 +140,66 @@ class RecordTest(_Parent):
 
     def test_refusals(self):
         self.assertEqual(self.sub("add", "--path", "a")[0], 2)  # no --why
-        self.assertIn("inside this project", self.sub("add", "--path", "../out", "--why", "x")[2])
-        self.assertIn("inside this project", self.sub("add", "--path", "/abs", "--why", "x")[2])
+        self.assertIn("Nothing is checked out", self.sub("add", "--path", "../out", "--why", "x")[2])
+        self.assertIn("Nothing is checked out", self.sub("add", "--path", "/abs", "--why", "x")[2])
+        self.assertIn("should lead from this project", self.sub("add", "--path", "a/../b", "--why", "x")[2])
         self.assertIn("GitHub address", self.sub("add", "--path", "a", "--github", "not a repo", "--why", "x")[2])
         self.sub("add", "--path", "a", "--why", "x")
         self.assertIn("already listed", self.sub("add", "--path", "./a", "--why", "x")[2])
 
+    def test_a_shared_sub_project_kept_elsewhere(self):
+        elsewhere = Path(self.tmp.name + "-other")
+        self.addCleanup(lambda: __import__("shutil").rmtree(elsewhere, ignore_errors=True))
+        checkout(elsewhere / "Pop-Up Village", "git@github.com:Org/pop-up-village.git")
+        rel = "../" + elsewhere.name + "/Pop-Up Village"
+        code, out, err = self.sub("add", "--path", str(elsewhere / "Pop-Up Village"), "--why", "shared")
+        self.assertEqual(code, 0, err)
+        self.assertIn("checked out here", out)
+        child = self.holon()["children"][0]
+        self.assertEqual(child["path"], rel)
+        self.assertEqual(child["github"], "https://github.com/Org/pop-up-village")
+        about, subs = self.seen()
+        self.assertTrue(subs[rel]["here"])
+        self.assertTrue(subs[rel]["shared"])
+        self.assertEqual(subs[rel]["group"], subprojects.SHARED_GROUP)
+        code, out, _ = self.sub()
+        self.assertIn("shared, kept in another project's folder", out)
+        self.assertEqual(check.check(self.root), [])
+
+    def test_a_shared_sub_project_that_moved_is_found_in_the_workspace_portfolio(self):
+        workspace = Path(self.tmp.name)
+        project = workspace / "Slavonice"
+        checkout(workspace / "Gaia" / "Pop-Up Village", "https://github.com/Org/pop-up-village")
+        portfolio = {"version": 1, "repositories": [{"name": "pop-up-village", "remote":
+                     "https://github.com/Org/pop-up-village", "checkouts": [
+                     {"path": "Gaia/Pop-Up Village", "type": "primary"}]}]}
+        (workspace / subprojects.PORTFOLIO).write_text(json.dumps(portfolio), encoding="utf-8")
+        project.mkdir()
+        entry = {"name": "pop-up-village", "path": "../Old place/Pop-Up Village",
+                 "github": "https://github.com/Org/pop-up-village"}
+        seen = subprojects.describe(project, entry)
+        self.assertTrue(seen["here"])
+        self.assertTrue(seen["shared"])
+        self.assertEqual(seen["path"], "../Gaia/Pop-Up Village")
+        self.assertIsNone(subprojects.find_shared(project, "Org/other"))
+
+    def test_paths_may_go_up_only_at_the_start(self):
+        ok = {"name": "x", "path": "../a/b"}
+        self.assertEqual(subprojects.problems(ok), [])
+        for bad in ("a/../b", "..", "../..", "/abs/b"):
+            self.assertTrue(subprojects.problems({"name": "x", "path": bad}), bad)
+        code, _, err = self.sub("add", "--path", "../nowhere/x", "--why", "w")
+        self.assertNotEqual(code, 0)
+        self.assertIn("--github", err)
+
     def test_check_catches_a_hand_edited_list(self):
         path = self.root / layout.holon(self.root)
         holon = self.holon()
-        holon["children"] = [{"name": "A", "path": "a"}, {"name": "B", "path": "a/"}, {"path": "../x"}]
+        holon["children"] = [{"name": "A", "path": "a"}, {"name": "B", "path": "a/"}, {"path": "a/../x"}]
         datafile.write(path, "holon", [holon])
         found = " ".join(p.message for p in check.check(self.root))
         self.assertIn("listed twice", found)
-        self.assertIn("inside this project", found)
+        self.assertIn("should lead from this project", found)
         self.assertIn("needs a name", found)
 
     def test_the_single_file_dashboard_carries_it(self):
