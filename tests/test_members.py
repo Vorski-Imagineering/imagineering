@@ -70,7 +70,7 @@ class MembersTest(ProjectCase, unittest.TestCase):
                         "git@github.com:Example-Org/demo-project.git"], check=True)
         code, out, err = cli(self.root, "prompt", "start", "--person", "Pavel Luksha")
         self.assertEqual(code, 0, err)
-        self.assertIn("https://github.com/Example-Org/demo-project into a folder", out)
+        self.assertIn("https://github.com/Example-Org/demo-project into the folder", out)
         self.assertIn("I'm Pavel Luksha. Set me up in this project, show the dashboard", out)
         self.assertIn("my work in Demo,", out)
         self.assertIn("Check in.", out)

@@ -70,6 +70,7 @@ project folder**. This session isn't, so don't go on setting them up here. Tell 
    `<project folder>` (give the full path). In a terminal: `cd "<project folder>"` and run `claude`.
 2. If it asks whether to trust the folder, or offers the Imagineering plugin, say yes.
 3. Paste: `I'm <their name>. Set me up in this project, show the dashboard, and tell me what's waiting on me.`
+   If the project is made of other repositories (sub-projects), that session offers to check them out too.
 
 Then stop. If they ask, the dashboard can already be opened by double-clicking `Dashboard.html` in that
 folder.

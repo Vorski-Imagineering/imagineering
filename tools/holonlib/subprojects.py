@@ -289,6 +289,25 @@ def describe(root, entry):
     return record
 
 
+def missing(root):
+    """The sub-projects the project's record lists that aren't on this computer: [{"name", "path", "github"}].
+    Cheap (no Git calls), for the session-start note. A portfolio's list (Holons) is left out: there, most
+    repositories are missing on purpose."""
+    root = Path(root)
+    source, entries = listed(root)
+    if source != "record":
+        return []
+    out = []
+    for entry in entries:
+        path = clean_path(entry.get("path"))
+        if not path or (root / path).is_dir():
+            continue
+        if outside(path) and entry.get("github") and find_shared(root, entry["github"]):
+            continue
+        out.append({"name": entry.get("name"), "path": path, "github": entry.get("github")})
+    return out
+
+
 def remote(folder):
     """The checkout's origin address, or None."""
     try:

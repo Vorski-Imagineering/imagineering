@@ -63,6 +63,21 @@ OFFER = ("This project already has its dashboard, built from its data. In your f
          "seconds. Never write your own HTML, template or page for it, and never publish it as an artifact.")
 
 
+def missing_note(project, subprojects):
+    """A line asking the assistant to offer the sub-projects that aren't on this computer, or None."""
+    try:
+        gone = subprojects.missing(project)
+    except Exception:  # noqa: BLE001 - never block a session over it
+        return None
+    if not gone:
+        return None
+    names = ", ".join(f"{g['name']} ({g['path']})" for g in gone)
+    return (f"This project is made of other repositories, its sub-projects, and {len(gone)} of them aren't on this "
+            f"computer: {names}. In your first reply, offer once to check them out (one short question); on a "
+            "yes, use the sub-projects skill's \"Check out the missing ones\", which accepts any GitHub invitation "
+            "to them first. Never clone without the yes.")
+
+
 def session_source():
     """How the session began ("startup", "resume", "clear", "compact"), from the hook's input."""
     try:
@@ -108,7 +123,7 @@ def main(source):
     plugin = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
     sys.path.insert(0, str(plugin / "tools"))
     import settings
-    from holonlib import datafile, layout, log, queries, sync
+    from holonlib import datafile, layout, log, queries, subprojects, sync
     from holonlib.project import Project
 
     from holonlib import model
@@ -150,7 +165,8 @@ def main(source):
                      f"People in this project: {people}.")
         if offer:
             lines.append(OFFER)
-        print("\n".join(lines))
+            lines.append(missing_note(project, subprojects) or "")
+        print("\n".join(line for line in lines if line))
         return
 
     lines.append(f"You are {person['name']} ({me}).")
@@ -183,7 +199,8 @@ def main(source):
     lines.append("Tell them in a line what is waiting on them, if anything (the my-part skill walks them through it).")
     if offer:
         lines.append(OFFER)
-    print("\n".join(lines))
+        lines.append(missing_note(project, subprojects) or "")
+    print("\n".join(line for line in lines if line))
 
 
 def emit(source, note):
