@@ -322,11 +322,18 @@ def found(root, known, depth=SCAN_DEPTH):
     return out
 
 
+def _order(entry):
+    """The project's own sub-projects first (its folder, then its subfolders by name), shared ones last."""
+    group = entry.get("group")
+    rank = 0 if not group else 2 if group == SHARED_GROUP else 1
+    return rank, (group or "").lower(), str(entry.get("name") or "").lower()
+
+
 def look(root, holon=None):
     """{"source", "checked", "sub_projects": [...]}: the listed ones first, in order, then the unlisted ones."""
     root = Path(root)
     source, entries = listed(root, holon)
-    entries = sorted(entries, key=lambda e: ((e.get("group") or "~").lower(), str(e.get("name") or "").lower()))
+    entries = sorted(entries, key=_order)
     with ThreadPoolExecutor(max_workers=8) as pool:  # one git call a checkout: side by side, not one by one
         records = list(pool.map(lambda e: describe(root, e), entries))
     known = {r["path"] for r in records if r.get("path")} | {p for e in entries for p in e.get("also") or []}

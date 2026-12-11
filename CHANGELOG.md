@@ -18,6 +18,8 @@ change it makes, and `migrations.json` lists them in order.
 - On the Sub-projects page shared ones sit together under **Shared with other projects**, marked as kept in
   another project's folder. Inside the Holons workspace, one that has moved is found again by its GitHub
   address in `portfolio.json`.
+- The page lists the project's own sub-projects first (its folder, then its subfolders by name) and the shared
+  ones last.
 - Paths may go up only at the start (`a/../b` is still refused). No data changes: existing lists stay valid.
 
 ## 9 December 2026: the Documents page as a file browser
