@@ -17,6 +17,8 @@ change it makes, and `migrations.json` lists them in order.
   between them. Home's panels sit in the same frame. Pages a project draws for itself get it too.
 - **Menu labels never break over two lines** ("Sub-projects" did at its hyphen); a label that doesn't fit
   moves into More instead.
+- **The theme preview works in the frame.** Its sample banner was put where the page no longer is, and the
+  page showed an error instead.
 - **Themed by four colours.** `--frame`, `--frame-ink`, `--frame-soft` and `--frame-accent`; left unset, the
   band is nearly black, tinted with the theme's accent, so every project's existing theme gets a frame that
   suits it. A logo sits on a light badge so a dark logo still shows.
