@@ -122,6 +122,30 @@ p, ul, ol { margin: 0 0 0.9rem; }
 .stat-number { font-family: var(--serif); font-size: 1.9rem; line-height: 1; color: var(--accent); }
 .stat-label { color: var(--ink-soft); font-size: 0.9rem; }
 
+/* ---- Home's dashboard frame: bars top and bottom stay put, only the panels scroll ----
+   The layout itself ships in holon-pages.js, so an older theme still gets it; a theme gives the look. */
+
+.hud-strip { background: color-mix(in srgb, var(--accent) 4%, var(--paper)); border-bottom: 1px solid var(--rule); }
+.hud-strip h1 { font-family: var(--serif); }
+.board { background: var(--paper); }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.panel.yours { border-left: 1px solid color-mix(in srgb, var(--accent) 55%, var(--rule)); padding: 0; margin: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.panel.yours .section-title { color: var(--accent); }
+.panel-head { border-bottom: 1px solid var(--rule); }
+.panel-head .section-title { font-family: var(--sans); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.panel-body { scrollbar-width: thin; }
+.panel-sub { font-family: var(--sans); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.hud .stat { border-radius: 999px; }
+.stat-alert { border-color: color-mix(in srgb, var(--danger) 45%, var(--rule)); }
+.stat-alert .stat-number { color: var(--danger); }
+.meter { display: block; height: 6px; margin: 0.35rem 0 0.15rem; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.meter-waiting > span { background: var(--waiting); }
+.dock { background: var(--surface); border-top: 1px solid var(--rule); box-shadow: 0 -6px 18px color-mix(in srgb, var(--ink) 6%, transparent); }
+.dock-say .muted { margin-left: 0.3rem; }
+.ask .button { border-radius: 999px; font-size: 0.88rem; }
+
 /* ---- lists and items ---- */
 
 .list { list-style: none; padding: 0; margin: 0 0 1rem; }
