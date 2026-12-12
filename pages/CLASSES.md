@@ -16,6 +16,7 @@ properties: `--frame` (the band), `--frame-ink` (its text), `--frame-soft` (quie
 | `.masthead-logo` | The logo slot, empty and hidden unless the theme gives it a picture |
 | `.masthead-text` | The project's name as text |
 | `.nav` | The links to the other pages |
+| `.nav-compact` | The menu when the window is narrow: each icon over a small label |
 | `.nav-current` | The link to the page you are on |
 | `.nav-more` | The More menu for secondary and project-specific pages |
 | `.nav-more-menu` | The links opened by the More menu |

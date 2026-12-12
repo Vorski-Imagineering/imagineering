@@ -40,6 +40,12 @@
       /* The menu is one line (links that don't fit move into More); hidden ones stay hidden whatever the theme says. */
       ".nav{align-items:center;flex-wrap:nowrap!important;flex:1 1 16rem;min-width:0}" +
       "nav.nav [hidden]{display:none!important}" +
+      /* The compact menu: each icon over a small label, so more fit on one line. */
+      "nav.nav.nav-compact{column-gap:.85rem}" +
+      "nav.nav.nav-compact>a,nav.nav.nav-compact>.nav-more>summary{flex-direction:column;gap:.15rem;" +
+      "font-size:.68rem;line-height:1.1;letter-spacing:.02em;padding-top:.15rem;padding-bottom:.25rem}" +
+      "nav.nav.nav-compact>a>.icon,nav.nav.nav-compact>.nav-more>summary>.icon{width:1.3rem;height:1.3rem}" +
+      "nav.nav.nav-compact>.nav-more>summary>.icon-chevron{display:none}" +
       ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem;white-space:nowrap;flex:none}" +
       "nav.nav .nav-more-menu a{display:flex;align-items:center;gap:0.4rem}" +
       "nav.nav .nav-more>summary::after{content:none}" +
@@ -705,8 +711,12 @@
         HP.el("span", { "class": "masthead-text" }, holon.name || "Project")]), nav]);
     document.body.insertBefore(header, document.body.firstChild);
     /* The menu keeps to one line: links that don't fit go into More, from the right. */
+    /* Three steps as the window narrows: labels beside icons; then a compact bar, each icon over a small
+       label; then links move into More, from the right. Home and Help always stay. */
     function fit() {
       mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
+      nav.classList.remove("nav-compact");
+      if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add("nav-compact");
       for (var i = mainLinks.length - 1; i > 1 && nav.scrollWidth > nav.clientWidth + 1; i--) {
         mainLinks[i].hidden = true;
         spares[i].hidden = false;

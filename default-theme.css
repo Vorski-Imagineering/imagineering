@@ -82,6 +82,7 @@ p, ul, ol { margin: 0 0 0.9rem; }
 .nav a:hover { color: var(--ink); }
 .nav a.nav-current, .nav-current { color: var(--ink); border-bottom-color: var(--accent); }
 .nav-more { position: relative; }
+.nav-compact > a, .nav-compact > .nav-more > summary { font-size: 0.68rem; }
 .nav-more > summary { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--ink-soft); padding: 0.15rem 0; border-bottom: 2px solid transparent; list-style: none; }
 .nav-more > summary::-webkit-details-marker { display: none; }
 .nav-more > summary:hover { color: var(--ink); }
