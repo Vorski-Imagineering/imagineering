@@ -12,11 +12,12 @@ properties: `--frame` (the band), `--frame-ink` (its text), `--frame-soft` (quie
 | `.framed` | On `<body>`: the page sits in the standard frame (every page that shows the menu) |
 | `.frame-body` | The light panel the page scrolls in, between the menu and the assistant's bar |
 | `.masthead` | The bar at the top of every page |
+| `.masthead-stacked` | The top bar when the window is narrower: the project's name small, above the menu |
 | `.masthead-name` | The link home in it: the logo and the project's name |
 | `.masthead-logo` | The logo slot, empty and hidden unless the theme gives it a picture |
 | `.masthead-text` | The project's name as text |
 | `.nav` | The links to the other pages |
-| `.nav-compact` | The menu when the window is narrow: each icon over a small label |
+| `.nav-compact` | The menu when even the whole width is too narrow (a phone): each icon over a small label |
 | `.nav-current` | The link to the page you are on |
 | `.nav-more` | The More menu for secondary and project-specific pages |
 | `.nav-more-menu` | The links opened by the More menu |

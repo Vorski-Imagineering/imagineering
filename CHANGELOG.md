@@ -17,8 +17,10 @@ change it makes, and `migrations.json` lists them in order.
   between them. Home's panels sit in the same frame. Pages a project draws for itself get it too.
 - **Menu labels never break over two lines** ("Sub-projects" did at its hyphen); a label that doesn't fit
   moves into More instead.
-- **A compact menu before anything folds.** When the labels no longer fit, the menu becomes a tab bar, each
-  icon over a small label; only if that is still too wide do links move into More.
+- **The menu keeps its labels as long as it can.** When the name and the menu no longer fit side by side, the
+  project's name goes small above the menu, which gets the whole width with icons beside their labels; then
+  links move into More from the right. Only when fewer than four links would still show that way (a phone)
+  does the menu become a tab bar, each icon over a small label, so more fit.
 - **The theme preview works in the frame.** Its sample banner was put where the page no longer is, and the
   page showed an error instead.
 - **Themed by four colours.** `--frame`, `--frame-ink`, `--frame-soft` and `--frame-accent`; left unset, the
