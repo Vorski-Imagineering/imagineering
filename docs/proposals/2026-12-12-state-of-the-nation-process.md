@@ -14,8 +14,8 @@ Victor's review:
 1. **Start with an invitation that celebrates the year.** The process is a way of wrapping up the year
    and building positive energy for the next one. It isn't another hard process.
 2. **The editorial workshop works the way the Coherence Company workshop did.** One person shares their
-   screen with the report on it. Everyone else speaks into their own AI, and what they say lands in the
-   document live.
+   screen with the report on it, and everyone speaks into that host's AI, which edits the document
+   live.
 3. **Endorsement happens in the workshop**, not afterwards on each person's own time.
 4. **No runs across projects.** Each team runs the process once, on its own, in its own project.
    (Version 1 meant one place where Victor could follow all six teams. That's not needed, so it's
@@ -23,6 +23,8 @@ Victor's review:
 5. **Steps that hold sub-flows.** A step can be a collection of sub-flows. This is a general structure
    for processes with more than one stage.
 6. **Spec it and build it quickly**, as the last thing designed and built this year.
+7. **Vision and dream, not plan.** This is an exercise in communication, inspiration and aspiration,
+   not KPI planning. The questions, the report and the editor all stay at the level of vision.
 
 ## Part A: the State of the Nation process
 
@@ -34,7 +36,10 @@ a planning exercise. It produces a public report: an HTML page and a two-page PD
 
 ### Principles (from the thread)
 
-- **Celebrate and articulate, don't plan.** Write down the thinking that already exists.
+- **Vision and dream, not plan.** This is communication, inspiration and aspiration. There are no
+  KPIs, targets, budgets or roadmaps. If someone offers a number, it can stay as colour, but nobody is
+  asked for one.
+- **Celebrate and articulate.** Write down the thinking that already exists.
 - **Shared public direction, not complete internal alignment.** Publish what everyone is willing to
   say. Park the rest. *Coherence is not unanimity.*
 - **Ambitions as ambitions, not promises.**
@@ -93,10 +98,10 @@ they all start from the same facts.
 
 These five questions come with the process. The lead may reword them.
 
-1. **What are we most excited about for 2027?**
-2. **What would we love to have achieved by the end of 2027?** Three to five outcomes, and what would
-   be visibly different.
-3. **Who do we want to work with, and what value can we create together?**
+1. **What are we most excited about for 2027?** What do we want to bring into the world?
+2. **Imagine it's December 2027 and the year went beautifully. What's different?** In the world, for
+   the people we work with, for us. Dream freely: this is a picture, not a target.
+3. **Who do we want to work with, and what could we create together?**
 4. **Who would we love to attract into our ecosystem**, and what can we offer them?
 5. **What should the world understand about us that it perhaps doesn't yet?**
 
@@ -120,14 +125,18 @@ The assistant writes **report v1** from the baseline and every response, in thre
 - **For future exploration**: clear disagreements and open strategic questions. These go into the
   internal **exploration notes**. They are never smoothed over in the report.
 
+The voice is vision and invitation: what we dream of and why it matters. It isn't a plan. The
+synthesiser turns any target that slips in ("three new clients by June") into an aspiration ("our
+work reaching new organisations"), unless the team chooses to keep it in the workshop.
+
 The report's sections, each with a stable id that remarks point to:
 
 1. Who we are and why it matters
 2. 2026: what we built (the celebration)
 3. Where we stand today: products, services, capabilities
 4. 2027: what excites us
-5. What we'd love to achieve
-6. Who we work with, and the value we create
+5. The future we dream of
+6. Who we work with, and what we create together
 7. Join us: invitations to customers, partners, collaborators and future team members
 
 The assistant also marks the three to five places in the draft where answers differed or were thin.
@@ -136,48 +145,33 @@ before the workshop.
 
 ### 4. The editorial workshop
 
-The design is what worked in the Coherence Company workshop.
+The design is what worked in the Coherence Company workshop: the host shares their screen, and
+everyone speaks into the host's AI.
 
 **Set-up.**
 
-- **The host** shares their screen. On it is the report page, opened from their disk. It reloads every
-  few seconds, as the workshop page does today. The host's AI is **the editor**: it is the only one
-  that changes the report file.
-- **Everyone else** has their own AI session open in the project and tells it they are joining the
-  workshop (`join-workshop`). From then on, whatever they say to their AI about the report becomes a
-  **remark**.
-- Everyone is on the call too, talking normally. Remarks are for the words that should change the
-  document. Discussion stays human.
+- **The host** shares their screen with two things on it: the report page, opened from their disk,
+  and their AI session. The page reloads every few seconds, as the workshop page does today.
+- **The host's AI is the editor**, the only AI in the room. Everyone speaks to it. Depending on the
+  room, it hears them through the host's dictation, or through people speaking in turn while the host
+  passes it on in their own words.
+- Nobody else needs a session open, an install or a setup. They just talk.
 
-**A remark** is one person's point on one section of the report. It is one of:
+**The editor's loop**, for the section on screen:
 
-- a **correction**
-- an **addition**
-- a **suggested wording**
-- a **concern**
-- a **question**
-- a **park** ("this is a real disagreement; set it aside")
-- an **endorsement** (at the end)
+1. **Listen.** People say what they'd change: a correction, an addition, better wording, a concern, a
+   question, or "this is a real disagreement, set it aside". The editor notes who said it. If it can't
+   tell, it asks.
+2. **Edit.** It rewrites the section on the page straight away, keeping the speaker's words where it
+   can. Changed words stay highlighted until the next section.
+3. **Read back.** In a line or two it says what changed. When two people pulled in different
+   directions, it shows both versions for the room to choose. If the room can't choose, the point
+   goes into the exploration notes.
+4. **Move on** when the host says so.
 
-The person's AI turns what they said into a remark and shows it back in one line ("Section 6,
-addition: 'regional business networks, not just conferences'"). It records the remark with
-`holon.py`, then commits and pushes it at once. Nobody waits for a turn, and nobody types unless they
-want to.
-
-**The editor's loop.** The host's AI runs a watcher, `holon watch <report id>`, in the background. It
-pulls every few seconds and prints new remarks. For the section on screen, the editor works through
-the remarks:
-
-- It applies a correction or wording straight away.
-- It merges additions into the text.
-- When remarks conflict, it shows them side by side for the room to decide.
-- It moves a park into the exploration notes.
-
-It marks each remark **applied**, **merged**, **parked** or **declined (with why)**, so every person
-sees what happened to theirs. Changed words are highlighted on the page until the next section.
-
-Only the editor writes the report file. Everyone else adds records, and records merge one by one.
-That avoids merge conflicts.
+The editor keeps a short **change log** on the workshop record: what changed in each section and at
+whose suggestion. That is the workshop's record. No new kind of project data is needed, because
+everything the AI writes goes into the report file, the exploration notes and the existing run.
 
 **Agenda** (60 to 75 minutes):
 
@@ -185,14 +179,15 @@ That avoids merge conflicts.
 |---|---|---|
 | 0 to 5 | Opening: what we did this year, in two minutes | celebration |
 | 5 to 15 | 1 to 3: who we are, 2026, where we stand | **Recognition**: is this us? |
-| 15 to 35 | 4 to 6: 2027, achievements, who we work with | **Enrichment**: what would make it richer or truer? |
+| 15 to 35 | 4 to 6: 2027, the dream, who we work with | **Enrichment**: what would make it richer, bolder or truer? |
 | 35 to 45 | 7: join us | **Enrichment**: are the invitations specific and attractive? |
 | 45 to 60 | the whole report | **Endorsement** round |
 | 60 to 75 | buffer for what endorsement turns up | |
 
-**Endorsement in the room.** The editor calls the round. Each person tells their AI "I endorse it",
-or "I endorse it with this change", or "not section 5", and their AI records an endorsement remark.
-The page shows a grid of people against sections that fills in live.
+**Endorsement in the room.** The editor calls the round and goes round by name. Each person says
+"I endorse it", "I endorse it with this change", or "not section 5". The editor records each answer
+as that person's part of the workshop step (`holon give ... --note`). The page shows a grid of people
+against sections that fills in live.
 
 - If a section has an objection, the room rewords it there and then. If it can't be agreed, the
   section moves to the exploration notes.
@@ -202,9 +197,6 @@ The page shows a grid of people against sections that fills in live.
   **approved**.
 - Anyone absent endorses afterwards with `my-part`, within 48 hours. If they say nothing, that is not
   agreement: the lead asks them once more, and publishes without their sign-off only if they say so.
-
-**Fallback.** A member with no AI session just speaks, and the editor records the remark for them,
-which is how `run-workshop` captures answers today.
 
 ### 5. Publish
 
@@ -225,7 +217,7 @@ What it makes:
 | HTML report and two-page PDF | public | `document`, `readers: public` |
 | Exploration notes | the team | `document`, `readers: the team` |
 | Responses | the team (soft seal until given) | `response` |
-| Remarks and endorsements | the team | `remark` (new) |
+| Change log and endorsements | the team | the workshop step of the run |
 
 ## Part B: steps that hold sub-flows
 
@@ -291,52 +283,48 @@ About page shows a process's recipe: which steps start which flows.
 |---|---|---|
 | Journey | `processes/state-of-the-nation/` with `PROCESS.md`, `process.js`, templates (invitation, questions, report outline, exploration notes, report page, print stylesheet) | A |
 | Skill (new) | `state-of-the-nation`: steers the flow and does steps 1, 3 and 5 | A |
-| Skill (new) | `join-workshop`: a member's side of a live editorial workshop (speak, get a remark, see what happened to it, endorse) | A |
-| Skill (changed) | `run-workshop`: an **editorial mode**, where the editor loop works on a document and its remarks | A |
+| Skill (changed) | `run-workshop`: an **editorial mode**, where the host's AI listens, edits the document section by section, keeps the change log and runs the endorsement round | A |
 | Skill (changed) | `answer-questionnaire`: **interviewer mode** and the soft seal | A |
 | Skill (changed) | `doc-page`: two-page PDF output | A |
-| Type (new) | `remark`, with fields `on` (document id), `section`, `kind`, `text`, `wording`, `by`, `outcome`, `note` | A |
-| Command (new) | `holon watch <document>`: pull and print new remarks (read-only) | A |
 | Command (new) | `holon publish-check <document>`: guard, internal-text overlap, endorsements | A |
 | Engine | step `flows` in `process.js`, step `runs` in the run record, completion and parent refresh | B |
 | Pages | sub-flows on the run page, the recipe on the About page | B |
 
 ## Hard Stops this needs a yes on
 
-- **What sync puts into projects:** the new journey, two new skills, three changed skills, two new
-  commands and page changes. All of it reaches every project on its next update.
-- **The data format:** a new record type (`remark`) and a new optional field on step records
-  (`runs`). Both are additive, so existing projects need no rewriting and no migration entry. Part B
-  also changes what `process.js` may contain.
+- **What sync puts into projects:** the new journey, one new skill, three changed skills, one new
+  command and page changes. All of it reaches every project on its next update.
+- **The data format (Part B only):** a new optional field on step records (`runs`), and `flows` in
+  `process.js`. Both are additive, so existing projects need no rewriting and no migration entry.
+  Part A adds no new kind of data.
 - **The sensitive-information guard:** the publish check *adds* a rule before publication. It
   loosens nothing.
 - **Messages for someone:** the invitation, reminders and the workshop invite go in the lead's name,
   as drafts unless their settings allow auto-send. Nothing about when sending is allowed changes.
 
-`holon.py` stays the only writer. Members' AIs record remarks through it, and the editor changes the
-report file, which is a document file, not project data.
+`holon.py` stays the only writer of project data. The editor changes the report file, which is a
+document file, not project data.
 
 ## Build plan
 
-These would be tracker issues, worked in order. The first four make the pilot.
+These would be tracker issues, worked in order. The first three make the pilot.
 
 | # | Issue | Size | Needs |
 |---|---|---|---|
-| 1 | `remark` type, `holon watch`, and remark outcomes in `holon.py`, with tests | M | Hard Stop yes (data format) |
-| 2 | `state-of-the-nation` journey: process, templates (invitation, questions, report page, exploration notes) and the steering skill | M | Hard Stop yes (sync) |
-| 3 | Editorial workshop: `run-workshop` editorial mode, `join-workshop`, the endorsement grid and change highlights on the report page | L | 1 |
-| 4 | `answer-questionnaire` interviewer mode and the soft seal | S | |
-| 5 | Publish: `doc-page` two-page PDF and `holon publish-check` | M | 1 |
-| 6 | Steps that hold sub-flows: `flows` in process definitions, step `runs`, completion, parent refresh, with tests | M | Hard Stop yes (data format) |
-| 7 | Sub-flows in the pages, and `plan-a-chapter` moved onto `flows` | S | 6 |
+| 1 | `state-of-the-nation` journey: process, templates (invitation, questions, report page with section ids and change highlights, exploration notes) and the steering skill | M | Hard Stop yes (sync) |
+| 2 | Editorial workshop: `run-workshop` editorial mode (listen, edit, read back, change log, endorsement round and grid) | M | 1 |
+| 3 | `answer-questionnaire` interviewer mode and the soft seal | S | |
+| 4 | Publish: `doc-page` two-page PDF and `holon publish-check` | M | 1 |
+| 5 | Steps that hold sub-flows: `flows` in process definitions, step `runs`, completion, parent refresh, with tests | M | Hard Stop yes (data format) |
+| 6 | Sub-flows in the pages, and `plan-a-chapter` moved onto `flows` | S | 5 |
 
-Before the pilot, issue 3 is tried for real in a scratch project with two sessions on one computer: a
-host and a member, with remarks pushed and picked up live. That is the one part that has to work in
-the room, and it is where a delay between a member's push and the editor's pull would show.
+Before the pilot, issue 2 is rehearsed in a scratch project: a mock report, the editor taking spoken
+remarks from several "people" and running the endorsement round. That is the part that has to work in
+the room.
 
-**Timing:** issues 1 to 5 take about two to three days of work, so a pilot team could run the cycle
-in the week of 14 December and finish before Christmas. Issues 6 and 7 take about one to two days
-and can follow straight after, or start in parallel because they touch different files.
+**Timing:** issues 1 to 4 take about two days of work, so a pilot team could run the cycle in the
+week of 14 December and finish before Christmas. Issues 5 and 6 take about one to two days and can
+follow straight after, or run in parallel because they touch different files.
 
 ## Open questions
 

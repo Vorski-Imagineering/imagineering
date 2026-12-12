@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 12 December 2026: Home is a dashboard
+
+- **Bars that stay put, panels that scroll.** Home fills the window like a game screen: the menu and a strip
+  with the project's name and its counters stay at the top, a bar with the next thing to do and questions to
+  ask the assistant (copied on a click) stays at the bottom, and between them four panels scroll on their
+  own: Waiting on you, Flows under way (each with a bar for how far along it is), Since your last visit, and
+  Next up with the suggested next steps. On a phone or a short window the page scrolls as one column and the
+  bottom bar stays.
+- **Every theme still applies.** The layout ships in `holon-pages.js`, ahead of the theme, so a project's
+  `theme.css` from before it (which sync never rewrites) skins the new frame without a change. New classes
+  for a theme to style are in `CLASSES.md` and shown on the theme preview page; an overdue counter is new.
+
 ## 11 December 2026: the start steps stay local and survive email
 
 - **A local session, and no Claude GitHub App.** The start steps (and `join-project`) say to start a **local**

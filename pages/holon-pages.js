@@ -51,7 +51,55 @@
       "border-left:1px solid var(--rule,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.08)}" +
       ".details[hidden]{display:none}" +
       ".details dl{margin:0}.details dt{margin-top:1rem;font-size:.85rem;opacity:.7}.details dd{margin:.15rem 0 0}" +
-      ".details ul{margin:.15rem 0 0;padding-left:1.1rem}";
+      ".details ul{margin:.15rem 0 0;padding-left:1.1rem}" +
+      /* Home's dashboard frame (<body class="hud">): bars top and bottom stay put, only the panels scroll.
+         The layout is scoped to body.hud so it wins over a theme from before it, which gives .stats, .yours
+         and headings page-flow sizes; the look (colours, borders, corners) is in :where(), so any theme wins. */
+      "body.hud{display:flex;flex-direction:column;height:100vh;height:100dvh;margin:0;overflow:hidden}" +
+      "body.hud>*{flex:none}body.hud>.board{flex:1 1 auto}" +
+      "body.hud .masthead{margin:0}" +
+      "body.hud .hud-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.2rem;margin:0;" +
+      "padding:.55rem clamp(.8rem,2vw,1.4rem)}" +
+      "body.hud .hud-strip h1{margin:0;font-size:1.2rem;line-height:1.3}" +
+      "body.hud .hud-strip .lede{flex:1 1 14rem;min-width:0;max-width:none;margin:0;font-size:.95rem;" +
+      "overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "body.hud .stats{display:flex;flex-wrap:nowrap;gap:.45rem;margin:0;max-width:100%;overflow-x:auto;scrollbar-width:none}" +
+      "body.hud .stat{flex:none;flex-direction:row;align-items:baseline;gap:.4rem;padding:.25rem .8rem;white-space:nowrap}" +
+      "body.hud .stat-number{font-size:1.05rem;line-height:1.3}" +
+      "body.hud .board{display:grid;gap:.8rem;min-height:0;max-width:none;margin:0;padding:.8rem clamp(.8rem,2vw,1.4rem);" +
+      "grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);" +
+      "grid-template-areas:'yours flows next' 'yours changed next'}" +
+      "body.hud .board>[data-area=yours]{grid-area:yours}body.hud .board>[data-area=flows]{grid-area:flows}" +
+      "body.hud .board>[data-area=changed]{grid-area:changed}body.hud .board>[data-area=next]{grid-area:next}" +
+      "body.hud .panel{display:flex;flex-direction:column;min-width:0;min-height:0;max-width:none;margin:0;padding:0}" +
+      "body.hud .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;padding:.65rem 1rem .5rem}" +
+      "body.hud .panel-head .section-title{margin:0;font-size:1rem;line-height:1.3}" +
+      "body.hud .panel-body{flex:1 1 auto;min-height:0;overflow:auto;padding:.2rem 1rem .8rem}" +
+      "body.hud .panel-sub{margin:.9rem 0 .2rem;font-size:.8rem}" +
+      "body.hud .panel .list{margin:0}" +
+      "body.hud .dock{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:0;" +
+      "padding:.6rem clamp(.8rem,2vw,1.4rem) calc(.6rem + env(safe-area-inset-bottom,0px))}" +
+      "body.hud .dock-say{flex:1 1 18rem;min-width:0;margin:0}" +
+      "body.hud .ask{display:flex;flex-wrap:wrap;gap:.4rem}" +
+      "@media (max-width:1100px){body.hud .board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);" +
+      "grid-template-areas:'yours flows' 'next changed'}}" +
+      /* A phone or a short window: the page scrolls as one column and the bar at the bottom stays. */
+      "@media (max-width:720px),(max-height:560px){body.hud{height:auto;min-height:100vh;overflow:visible}" +
+      "body.hud .board{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;" +
+      "grid-template-areas:'yours' 'next' 'flows' 'changed'}body.hud .panel,body.hud .panel-body{min-height:auto}" +
+      "body.hud .panel-body{overflow:visible}body.hud .dock{position:sticky;bottom:0;z-index:5}body.hud .ask{display:none}}" +
+      ":where(body.hud .hud-strip){border-bottom:1px solid #ddd;border-bottom-color:var(--rule,#ddd)}" +
+      ":where(body.hud .panel){background:#fff;background:var(--surface,#fff);border:1px solid #ddd;" +
+      "border-color:var(--rule,#ddd);border-radius:8px}" +
+      ":where(body.hud .panel-head){border-bottom:1px solid #ddd;border-bottom-color:var(--rule,#ddd)}" +
+      ":where(body.hud .panel-head .section-title,body.hud .panel-sub){letter-spacing:.06em;text-transform:uppercase}" +
+      ":where(body.hud .dock){background:#fff;background:var(--surface,#fff);border-top:1px solid #ddd;" +
+      "border-top-color:var(--rule,#ddd)}" +
+      ":where(.meter){display:block;height:6px;margin:.35rem 0 .15rem;border-radius:3px;overflow:hidden;" +
+      "background:rgba(127,127,127,.2)}" +
+      ":where(.meter>span){display:block;height:100%;border-radius:inherit;background:#2747c9;background:var(--accent,#2747c9)}" +
+      ":where(.meter-waiting>span){background:var(--waiting,#a86a12)}" +
+      ":where(.stat-alert .stat-number){color:var(--danger,#b42318)}";
     document.head.insertBefore(style, document.head.firstChild);
   })();
 
