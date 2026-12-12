@@ -41,6 +41,13 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.dock` | The bar along the bottom: what to do next and questions to ask the assistant |
 | `.dock-say` | The line of text in it |
 | `.ask` | The question buttons in it |
+| `.prompt` | Help's opening box: the prompt to paste to the assistant |
+| `.prompt-text` | The prompt itself |
+| `.tiles` | A grid of small tiles (Help's steps, things to say, pages) |
+| `.tile` | One tile: a bold line and a short one under it; a link or a button |
+| `.say` | A tile that copies something to say to the assistant |
+| `.path` | Tiles in order, with an arrow between each |
+| `.fold` | A list folded away until opened (Help's full lists) |
 | `.list` | A plain list of items |
 | `.item` | One item in it |
 | `.item-title` | Its title |

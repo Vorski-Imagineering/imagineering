@@ -199,19 +199,7 @@ HP.load(function () {
   say.appendChild(E("span", { "class": "muted" }, " Ask the assistant in your session. A click copies the question."));
   var ask = document.getElementById("ask");
   ["What's waiting on me?", "What should we do next?", "Wrap up"].forEach(function (q) {
-    var b = E("button", { "class": "button", type: "button" }, q);
-    b.addEventListener("click", function () {
-      function copied() { b.textContent = "Copied"; setTimeout(function () { b.textContent = q; }, 1200); }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(q).then(copied, function () {});
-      } else {
-        var t = E("textarea", {}, q);
-        document.body.appendChild(t); t.select();
-        try { document.execCommand("copy"); copied(); } catch (e) { /* nothing to copy with */ }
-        t.remove();
-      }
-    });
-    ask.appendChild(b);
+    ask.appendChild(HP.copyButton(q, q));
   });
 });
 </script>

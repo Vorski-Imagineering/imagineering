@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 12 December 2026: Help replaces About
+
+- **Help, second in the menu and always there.** About is now Help, straight after Home, and it never folds
+  into More. The file is still `about.html`, so old links keep working.
+- **It starts with a prompt.** The top of Help is the one thing to paste to the assistant, with a copy button
+  and three steps to start; opened from disk it also shows the project's folder to open. Then tiles: things
+  you can say (each copies itself), what each page shows, and how the work is organised (journey, flow,
+  steps, documents). The full lists of skills, journeys and kinds of document are folded away at the bottom;
+  a link to a journey from a flow's page opens its list.
+
 ## 12 December 2026: Home is a dashboard
 
 - **Bars that stay put, panels that scroll.** Home fills the window like a game screen: the menu and a strip
