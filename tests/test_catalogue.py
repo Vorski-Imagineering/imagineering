@@ -124,7 +124,8 @@ class PluginCatalogueTest(unittest.TestCase):
         entries = catalogue.build_catalogue(PLUGIN)
         processes = {e["id"]: e for e in entries if e["kind"] == "process"}
         types = {e["id"] for e in entries if e["kind"] == "type"}
-        self.assertEqual(set(processes), {"questionnaire", "meeting", "plan-a-chapter", "workshop", "research"})
+        self.assertEqual(set(processes), {"questionnaire", "meeting", "plan-a-chapter", "workshop", "research",
+                                            "state-of-the-nation"})
         self.assertEqual(types, {"questionnaire", "response", "summary", "decision", "to-do", "review",
                                  "plan-document", "agenda", "meeting-notes", "person", "workshop", "document"})
         for process in processes.values():

@@ -1,0 +1,180 @@
+<!doctype html>
+<!--
+  The State of the Nation report: one page that is the web report and, printed, the two-page PDF.
+  Copy beside report-print.css (holon template state-of-the-nation/report.html <folder>/) and fill every {{...}}.
+
+  - The seven sections keep their ids: remarks, the change log and the endorsement grid point to them.
+  - Shared direction is plain text. An emerging possibility is <p class="possibility">: it reads as an
+    exploration or an invitation, never a promise.
+  - class="web-only" keeps a passage out of the PDF; use it to bring the print down to two pages.
+  - Everything with class="workshop-only" is for the workshop and is removed before publishing, with the
+    reload line at the end and every class="changed". holon publish-check refuses a page that still has them.
+  - During the workshop, set data-focus on <main> to the id of the section on screen; the page keeps it in view.
+  - No personal contact details anywhere: organisation-level routes only.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{Project}}: State of the Nation {{year}}</title>
+<meta name="description" content="{{One sentence: who we are and where we're heading}}">
+<style>
+:root {
+  --ink: #1d2327; --muted: #5d676e; --paper: #fbfaf7; --surface: #ffffff; --rule: #e3e0d8;
+  --accent: #b5532a; --accent-soft: #f6e7df; --mark: #fff1a8; --ok: #2f7d4f; --warn: #b7791f; --no: #b33a3a;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.05rem/1.6 var(--sans); }
+main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+header.report-head { border-bottom: 3px solid var(--accent); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+.kicker { font: 600 .8rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 .75rem; }
+h1 { font: 600 clamp(2.2rem, 5vw, 3.2rem)/1.1 var(--serif); margin: 0 0 .75rem; text-wrap: balance; }
+.lede { font: 400 1.25rem/1.5 var(--serif); margin: 0; }
+h2 { font: 600 1.6rem/1.2 var(--serif); margin: 0 0 .75rem; }
+h2 .number { color: var(--accent); margin-right: .4rem; }
+h3 { font: 600 1.05rem/1.3 var(--sans); margin: 1.25rem 0 .25rem; }
+section.report-section { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 2rem; }
+section.report-section p { margin: .5rem 0; }
+ul { padding-left: 1.2rem; }
+li { margin: .25rem 0; }
+.possibility { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: .5rem .75rem; }
+.possibility::before { content: "An exploration: "; font-weight: 600; color: var(--accent); }
+.invitation { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: .75rem 1rem; margin: .75rem 0; }
+.invitation strong:first-child { display: block; color: var(--accent); }
+footer.report-foot { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
+
+/* What changed in the workshop: highlighted until the editor moves to the next section. */
+.changed { background: var(--mark); box-shadow: 0 0 0 2px var(--mark); border-radius: 2px; }
+/* The section on screen in the workshop. */
+main[data-focus] section.report-section.in-focus { outline: 3px solid var(--accent); outline-offset: .75rem; border-radius: 2px; }
+
+/* Workshop-only parts: removed before publishing. */
+.workshop-only { font-family: var(--sans); }
+.version { color: var(--muted); font-size: .9rem; }
+.to-discuss { border: 1px dashed var(--warn); border-radius: 6px; padding: .5rem .75rem; margin: .75rem 0; font-size: .95rem; }
+.to-discuss::before { content: "To discuss: "; font-weight: 600; color: var(--warn); }
+.versions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: .75rem 0; }
+.versions > div { border: 2px solid var(--warn); border-radius: 6px; padding: .5rem .75rem; }
+.versions .who { display: block; font-size: .85rem; color: var(--muted); }
+#endorsement { margin-top: 2.5rem; padding: 1.25rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+#endorsement table { border-collapse: collapse; width: 100%; font-size: .95rem; table-layout: fixed; }
+#endorsement thead th:first-child { width: 22%; }
+#endorsement th, #endorsement td { border: 1px solid var(--rule); padding: .35rem .5rem; text-align: center; }
+#endorsement th[scope="row"] { text-align: left; font-weight: 600; }
+#endorsement td[data-endorse=""]::after { content: "\2026"; color: var(--muted); }
+#endorsement td[data-endorse="yes"] { background: #e3f2e8; }
+#endorsement td[data-endorse="yes"]::after { content: "\2713"; color: var(--ok); font-weight: 700; }
+#endorsement td[data-endorse="change"] { background: #fbf0da; }
+#endorsement td[data-endorse="change"]::after { content: "\2713 +"; color: var(--warn); font-weight: 700; }
+#endorsement td[data-endorse="no"] { background: #f7e0e0; }
+#endorsement td[data-endorse="no"]::after { content: "not yet"; color: var(--no); font-weight: 600; }
+#endorsement td[data-endorse="parked"]::after { content: "parked"; color: var(--muted); }
+#endorsement .key { color: var(--muted); font-size: .85rem; }
+#endorsement .tests { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+#endorsement .tests li[data-passed="yes"]::before { content: "\2713 "; color: var(--ok); font-weight: 700; }
+#endorsement .tests li[data-passed=""]::before { content: "\25CB "; color: var(--muted); }
+</style>
+<!-- After the page's own style, so the print rules win. -->
+<link rel="stylesheet" href="report-print.css" media="print">
+</head>
+<body>
+<main data-focus="">
+  <header class="report-head">
+    <p class="kicker">State of the Nation {{year}}</p>
+    <h1>{{Project}}</h1>
+    <p class="lede">{{One or two sentences: who we are and where we're heading. The line a reader remembers.}}</p>
+    <p class="workshop-only version">Report v{{n}}, {{drafted or edited}} {{D Mon YYYY}}. Changes are highlighted.</p>
+  </header>
+
+  <section class="report-section" id="who-we-are" data-section="1" aria-labelledby="who-we-are-title">
+    <h2 id="who-we-are-title"><span class="number">1</span>Who we are and why it matters</h2>
+    <p>{{Who we are, what we do, for whom, and why it matters. From the baseline, as corrected by the team.}}</p>
+    <p class="web-only">{{More of the story, for the web report only.}}</p>
+  </section>
+
+  <section class="report-section" id="what-we-built" data-section="2" aria-labelledby="what-we-built-title">
+    <h2 id="what-we-built-title"><span class="number">2</span>{{year}}: what we built</h2>
+    <p>{{The celebration: the year's work in a few lines.}}</p>
+    <ul>
+      <li>{{Something we built or achieved}}</li>
+    </ul>
+  </section>
+
+  <section class="report-section" id="where-we-stand" data-section="3" aria-labelledby="where-we-stand-title">
+    <h2 id="where-we-stand-title"><span class="number">3</span>Where we stand today</h2>
+    <p>{{Products, services and capabilities, in plain words.}}</p>
+  </section>
+
+  <section class="report-section" id="what-excites-us" data-section="4" aria-labelledby="what-excites-us-title">
+    <h2 id="what-excites-us-title"><span class="number">4</span>{{next year}}: what excites us</h2>
+    <p>{{Shared direction: what the team broadly agrees on, at the level of vision and dreams.}}</p>
+    <p class="possibility">{{An emerging possibility, written as an exploration or an invitation.}}</p>
+    <aside class="workshop-only to-discuss">{{Where answers differed or were thin, as a concrete question for the room.}}</aside>
+  </section>
+
+  <section class="report-section" id="what-we-hope-to-achieve" data-section="5" aria-labelledby="what-we-hope-to-achieve-title">
+    <h2 id="what-we-hope-to-achieve-title"><span class="number">5</span>What we'd love to achieve</h2>
+    <p>{{Three to five outcomes we'd love to see by the end of next year, and what would be visibly different. Ambitions, not promises.}}</p>
+    <ul>
+      <li>{{An outcome}}</li>
+    </ul>
+  </section>
+
+  <section class="report-section" id="who-we-work-with" data-section="6" aria-labelledby="who-we-work-with-title">
+    <h2 id="who-we-work-with-title"><span class="number">6</span>Who we work with, and the value we create</h2>
+    <p>{{The people and organisations we serve and work with, and what we create together.}}</p>
+  </section>
+
+  <section class="report-section" id="join-us" data-section="7" aria-labelledby="join-us-title">
+    <h2 id="join-us-title"><span class="number">7</span>Join us</h2>
+    <p>{{Why someone would want to take part.}}</p>
+    <div class="invitation"><strong>Customers</strong> {{What we invite them to}}</div>
+    <div class="invitation"><strong>Partners</strong> {{...}}</div>
+    <div class="invitation"><strong>Collaborators</strong> {{...}}</div>
+    <div class="invitation"><strong>Future team members</strong> {{...}}</div>
+    <p>{{How to reach us: an organisation-level route (a website, a general address), never a person's email or phone.}}</p>
+  </section>
+
+  <!-- The endorsement round: one row per member, one column per section. The editor sets each cell's
+       data-endorse to yes, change (endorsed with a change), no, or parked (the section moved to the notes). -->
+  <section class="workshop-only" id="endorsement" aria-labelledby="endorsement-title">
+    <h2 id="endorsement-title">Endorsement</h2>
+    <table>
+      <thead><tr><th scope="col">Who</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th></tr></thead>
+      <tbody>
+        <tr data-person="{{person-id}}"><th scope="row">{{Name}}</th><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td></tr>
+      </tbody>
+    </table>
+    <p class="key">&#10003; endorsed &middot; &#10003; + endorsed with a change &middot; not yet &middot; parked: moved to the exploration notes</p>
+    <h3>The editorial tests, checked once out loud</h3>
+    <ul class="tests">
+      <li data-passed="">Clarity</li><li data-passed="">Credibility</li><li data-passed="">Direction</li><li data-passed="">Attractiveness</li><li data-passed="">Actionability</li>
+    </ul>
+  </section>
+
+  <footer class="report-foot">
+    <p>State of the Nation {{year}}, written together by the {{Project}} team and endorsed by everyone in it on {{D Mon YYYY}}. Ambitions here are ambitions, not promises.</p>
+  </footer>
+</main>
+<script>
+(function () {
+  // Keep the section on screen in view across the workshop's reloads.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';  // this script decides
+  var main = document.querySelector('main'), focus = main.getAttribute('data-focus');
+  var key = 'sotn-scroll:' + location.pathname, saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+  var section = focus && document.getElementById(focus);
+  if (section) section.classList.add('in-focus');
+  if (saved && saved.focus === focus) scrollTo(0, saved.y);
+  else if (section) section.scrollIntoView({ block: 'start' });
+  addEventListener('pagehide', function () {
+    try { sessionStorage.setItem(key, JSON.stringify({ focus: focus, y: scrollY })); } catch (e) {}
+  });
+})();
+</script>
+<!-- Shows edits on screen during the workshop. Remove this line once it is over. -->
+<script>setTimeout(function () { location.reload(); }, 5000);</script>
+</body>
+</html>

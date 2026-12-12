@@ -19,6 +19,28 @@ change it makes, and `migrations.json` lists them in order.
   you can say (each copies itself), what each page shows, and how the work is organised (journey, flow,
   steps, documents). The full lists of skills, journeys and kinds of document are folded away at the bottom;
   a link to a journey from a flow's page opens its list.
+## 12 December 2026: the State of the Nation journey
+
+- **A new journey, `state-of-the-nation`.** A team celebrates its year and tells the world, in a short public
+  report, who it is and where it is heading. Five steps: invite and prepare (the invitation, a draft in the
+  lead's name, and a factual baseline cited to the records), reflect (everyone answers five questions
+  alone), draft the report (v1 in shared direction, emerging possibilities, and exploration notes for the
+  team), an editorial workshop that ends with endorsement by name, and publish (a page and a two-page PDF).
+  The steering skill `state-of-the-nation` does the lead's steps; its prompts, questions and invitation are
+  templates, so their wording can change without changing the skill.
+- **`run-workshop` has an editorial mode.** The host's assistant edits a document live with the room, section
+  by section: highlights what changed, shows both versions when two people disagree, parks real
+  disagreements in the exploration notes, keeps a change log, and records each endorsement on the flow.
+  The question rounds are unchanged.
+- **`answer-questionnaire` has an interviewer mode** (at most two follow-ups a question, a read-back in the
+  person's words that they approve) **and a soft seal** (nobody is shown others' answers before giving
+  their own). Other questionnaires work as before.
+- **`holon publish-check <document>`** (reads only): the guard on the document's files, no sentence from a
+  response or the exploration notes word for word, every member's endorsement, and no workshop parts or
+  unfilled template text left. `--draft` checks only the first two.
+- **`holon doc-page --pdf <page>.html`** prints a page with its print stylesheet through a headless Chrome,
+  Chromium, Edge or Brave already on the computer, and says how many pages it came to.
+- No data format change and no migration. Projects get the journey on their next plugin update.
 
 ## 12 December 2026: Home is a dashboard
 
