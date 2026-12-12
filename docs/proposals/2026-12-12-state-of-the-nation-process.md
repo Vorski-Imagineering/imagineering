@@ -1,326 +1,348 @@
-# Proposal: the State of the Nation process
+# Spec: the State of the Nation process, and steps that hold sub-flows
 
-*Status: proposed. Nothing here is built. Written 12 December 2026 by Claude at Victor's request,
-against the plugin at commit `fe44f03`. Check it against the current code before building.*
+*Status: spec, version 2. Nothing here is built yet. Written 12 December 2026 by Claude at Victor's
+request, against the plugin at commit `140de19`. Version 1 (the proposal) was reviewed by Victor the
+same day. This version takes in his review and adds the design and the build plan.*
 
-Source: the ChatGPT thread "End of The Year Update plan" in The Coherence Company project, exported
-on 12 December 2026 (six messages; Victor's three turns and ChatGPT's three answers). The thread opens
-with "this is a great start", so an earlier draft of the report framework (an HTML report and a
-two-page PDF for each project) exists somewhere else and isn't covered here.
+Source: the ChatGPT thread "End of The Year Update plan" in The Coherence Company project, exported on
+12 December 2026 (six messages). A local copy is in `docs/sources/` and isn't committed.
 
-## Why
+## What changed since version 1
 
-Every Imagineering team (five or six projects) needs to tell the outside world, once a year, who it
-is, where it stands and where it is heading, and to invite people in. Victor wants one way of doing
-this that every team goes through. It has four stages: each person answers a few questions alone, the
-AI writes a draft report from those answers, the team works on that draft in a workshop, and then the
-report is published.
+Victor's review:
 
-That isn't a single flow. Several people take part, at different times, in steps that depend on each
-other: a questionnaire, a synthesis, a workshop, a sign-off and a publication. It may also run in six
-projects at once. The plugin can do most of the pieces today, but not the whole.
+1. **Start with an invitation that celebrates the year.** The process is a way of wrapping up the year
+   and building positive energy for the next one. It isn't another hard process.
+2. **The editorial workshop works the way the Coherence Company workshop did.** One person shares their
+   screen with the report on it. Everyone else speaks into their own AI, and what they say lands in the
+   document live.
+3. **Endorsement happens in the workshop**, not afterwards on each person's own time.
+4. **No runs across projects.** Each team runs the process once, on its own, in its own project.
+   (Version 1 meant one place where Victor could follow all six teams. That's not needed, so it's
+   dropped.)
+5. **Steps that hold sub-flows.** A step can be a collection of sub-flows. This is a general structure
+   for processes with more than one stage.
+6. **Spec it and build it quickly**, as the last thing designed and built this year.
 
-## What the thread settled
+## Part A: the State of the Nation process
 
-The thread moved in three turns. The last turn is the design to keep.
+### Why
 
-1. **First answer: a strategic planning workshop.** There were five questions on strategy, a 75 to
-   90 minute alignment workshop, a decision register, and the report treated as a by-product.
-2. **Victor corrected it.** The report *is* the point: outward communication, at a high level, with
-   no hundreds of hours of theorising. ChatGPT reframed the work as a **collaborative strategic
-   communication exercise**. It gave five outward-facing questions, a 45 to 60 minute *editorial*
-   workshop and about one hour of each person's attention, and named the principle **minimum viable
-   strategic clarity**.
-3. **Victor sharpened it.** Synthesise what we agree on and are all willing to say publicly. Note
-   clear disagreements and set them aside. That gave the three categories and the three workshop
-   lenses below. **"Coherence is not unanimity."**
+Every Imagineering team tells the outside world, once a year, who it is, where it stands, where it is
+heading and how others can take part. This should feel like a celebration of a year of hard work, not
+a planning exercise. It produces a public report: an HTML page and a two-page PDF.
 
-So the design principles are:
+### Principles (from the thread)
 
-- **Articulate, don't plan.** Write down the thinking that already exists. Don't start a strategy
-  process.
+- **Celebrate and articulate, don't plan.** Write down the thinking that already exists.
 - **Shared public direction, not complete internal alignment.** Publish what everyone is willing to
-  say. Park the rest.
-- **Ambitions as ambitions, not promises.** Saying "we're excited about X" doesn't commit anyone to
-  delivering X.
+  say. Park the rest. *Coherence is not unanimity.*
+- **Ambitions as ambitions, not promises.**
 - **Do not mistake silence for agreement.**
-- **Light.** About one hour per person, plus a final approval. December shouldn't turn into a
-  festival of strategic bureaucracy.
-- **Independent first, together second.** People answer alone before they see anyone else's answers,
-  which keeps the loudest voice from anchoring the rest.
+- **Light.** About an hour and a half of each person's time in all.
+- **Alone first, together second.** People answer before they see anyone else's answers.
 
-## The process at a glance
+### The process
 
-| # | Stage | Who | Time for each person | Makes |
+Process id `state-of-the-nation`. It is a short flow with five steps, all in one project.
+
+| # | Step | Who | Each person's time | Makes |
 |---|---|---|---|---|
-| 0 | **Prepare**: the AI reads the project's records and drafts the factual sections | the lead (the assistant does the work) | none | factual baseline |
-| 1 | **Reflect**: each person answers five questions alone, by voice or in writing | everyone | 10 to 15 min | one response each |
-| 2 | **Synthesise**: the AI writes draft report v1 plus internal exploration notes and the workshop agenda | the lead checks it | none (5 min to read the draft before the workshop) | report v1, exploration notes |
-| 3 | **Editorial workshop**: the team reviews the draft on screen while the AI edits it live | everyone | 45 to 60 min | report v2, more parked items |
-| 4 | **Endorse**: each person says whether they're happy for it to go out | everyone | 5 min | one endorsement each |
-| 5 | **Publish**: the HTML report and a two-page PDF | the lead | none | published report |
+| 1 | **Invite and prepare** | the lead (the assistant drafts) | none | the invitation, the factual baseline |
+| 2 | **Reflect** | everyone, alone | 10 to 15 min | one response each |
+| 3 | **Draft the report** | the assistant, checked by the lead | 5 min to read it | report v1, exploration notes |
+| 4 | **Editorial workshop** (ends with endorsement) | everyone, live | 60 to 75 min | report v2, endorsed |
+| 5 | **Publish** | the lead | none | the HTML report and the two-page PDF |
 
-Calendar for one team: about two weeks. Prepare and send out the questions on day 1. Answers are due
-by day 5. The draft goes round on day 6. Workshop on day 8. Endorsements by day 10. Publish on day 11.
+Calendar: about ten days. Invite on day 1, answers by day 5, the draft goes out on day 6, the workshop
+is on day 8 and publication on day 9.
 
-## Stage by stage
+### 1. Invite and prepare
 
-### 0. Prepare (the assistant, checked by the lead)
+**The invitation.** It is drafted for the lead to send in their own name. The default draft follows,
+and the lead changes it freely:
 
-The assistant reads the project's own record: home page, documents, decisions, finished flows, the
-last chapter's review. From that it drafts the **factual** sections of the report: who we are, what
-we have today (products, services, capabilities), and how we changed in 2026. Every claim cites the
-record it came from. Gaps are written as questions, never filled with guesses (the same rule as
-`look-back`). The lead reads it and corrects it.
+> **Let's celebrate the year, and tell the world where we're heading**
+>
+> We've done an enormous amount this year. Before the year closes, I'd love us to take a moment to
+> look at what we've built together, and to say clearly, to ourselves and to the world, what excites
+> us about 2027.
+>
+> It's light, and I hope it's fun:
+>
+> - **Ten to fifteen minutes on your own** by [date]: five questions about what excites you, talked
+>   through with your AI or written down. There are no wrong answers. We're after your own view.
+> - **One hour together** on [date]: we'll read the draft report the AI wrote from all our answers,
+>   make it ours, and send it out.
+>
+> What comes out is our State of the Nation: a short public report on who we are, what we've done and
+> where we're going, and an invitation for others to join us.
+>
+> Thank you for this year. [Name]
 
-This makes sure the people answering spend their time on judgement and direction, not on retelling
-facts the project already has.
+The invitation and its reminders are messages in the lead's name. They are drafts unless the lead's
+settings allow auto-send (as with `remind` today).
 
-### 1. Reflect (everyone, alone, 10 to 15 minutes)
+**The factual baseline.** The assistant reads the project's record (home page, documents, decisions,
+finished flows, the last chapter's review) and drafts the report's factual sections: who we are, what
+we have today, and how we changed in 2026, celebrating what was done. Every claim cites its record.
+Gaps are written as questions. The lead corrects it, and it is sent to everyone with the invitation so
+they all start from the same facts.
 
-The questions are fixed by the process, so nobody spends a week drafting them. The lead may change
-the wording.
+### 2. Reflect
 
-1. **What are we most excited about for 2027?** What do we want to bring into the world? What are the
-   most exciting possibilities and developments we see ahead?
-2. **What would we love to have achieved by the end of 2027?** What three to five meaningful outcomes
-   would make it a successful year? What would be visibly different?
-3. **Who do we want to work with, and what value can we create together?** Which customers,
-   communities, organisations or audiences? What can we offer them?
-4. **Who would we love to attract into our ecosystem?** Partners, collaborators, team members,
-   expertise and resources. What can we offer them in return?
-5. **What should the world understand about us that it perhaps doesn't yet?** What is distinctive
-   about our approach, capabilities, philosophy or direction? What part of our story are we not
-   telling well enough?
+These five questions come with the process. The lead may reword them.
 
-Each person also gets the factual baseline from stage 0, so everyone starts from the same facts.
+1. **What are we most excited about for 2027?**
+2. **What would we love to have achieved by the end of 2027?** Three to five outcomes, and what would
+   be visibly different.
+3. **Who do we want to work with, and what value can we create together?**
+4. **Who would we love to attract into our ecosystem**, and what can we offer them?
+5. **What should the world understand about us that it perhaps doesn't yet?**
 
-**How people answer:** they talk with an AI interviewer, by voice if they like (`transcribe` already
-turns a recording into text). It asks one question at a time and at most two short follow-ups per
-question, only where an answer is vague or especially interesting. It reads back a summary, and the
-person approves it before it is recorded. Nobody sees anyone else's answers until they have given
-their own.
+Each person answers in their own session with `answer-questionnaire` in **interviewer mode**. That
+means one question at a time and at most two short follow-ups per question, only where an answer is
+vague or especially interesting. Answering by voice is welcome. At the end the AI reads back a summary
+in the person's own words, and the person approves it before it is recorded.
 
-### 2. Synthesise (the assistant, checked by the lead)
+**Soft seal.** Until a person has given their own answers, the plugin's skills and pages don't show
+them anyone else's. Git can't keep the answers secret. The seal is there to stop the first answers
+setting the tone for everyone else.
 
-The assistant combines the baseline and every response into **draft report v1**, organised in three
-categories:
+### 3. Draft the report
 
-- **Shared direction**: what the team broadly agrees on and is comfortable saying publicly. This is
-  the backbone of the report.
-- **Emerging possibilities**: ideas that enrich the story but aren't commitments yet. In public they
-  appear as explorations or invitations to co-create.
-- **Areas for future exploration**: clear disagreements and unresolved strategic questions. These go
-  into a separate, **internal** exploration-notes document. They are never smoothed over in the report.
+The assistant writes **report v1** from the baseline and every response, in three categories:
 
-It also writes the **workshop agenda**: the three lenses, plus the three to five specific places in
-the draft where the team's answers differed or were thin. The draft goes to everyone a day or two
+- **Shared direction**: what the team broadly agrees on and is happy to say publicly. This is the
+  report's backbone.
+- **Emerging possibilities**: ideas that enrich the story without being commitments. In public they
+  read as explorations or invitations.
+- **For future exploration**: clear disagreements and open strategic questions. These go into the
+  internal **exploration notes**. They are never smoothed over in the report.
+
+The report's sections, each with a stable id that remarks point to:
+
+1. Who we are and why it matters
+2. 2026: what we built (the celebration)
+3. Where we stand today: products, services, capabilities
+4. 2027: what excites us
+5. What we'd love to achieve
+6. Who we work with, and the value we create
+7. Join us: invitations to customers, partners, collaborators and future team members
+
+The assistant also marks the three to five places in the draft where answers differed or were thin.
+These shape the workshop's agenda. The lead checks the draft, and it goes to everyone a day or two
 before the workshop.
 
-### 3. Editorial workshop (everyone, 45 to 60 minutes)
+### 4. The editorial workshop
 
-The team doesn't start from a blank whiteboard. The written report is on screen, and the AI edits it
-live while people talk. The team goes through it section by section under three lenses:
+The design is what worked in the Coherence Company workshop.
 
-1. **Recognition**: does this reflect who we are and where we collectively want to go?
-2. **Enrichment**: what would make the story richer, more compelling or more accurate?
-3. **Endorsement**: are we comfortable saying this publicly and inviting people to take part?
+**Set-up.**
 
-| Time | Focus |
-|---|---|
-| 0 to 10 min | Does this accurately represent who we are and where we stand? |
-| 10 to 30 min | Does the 2027 vision capture what excites us and where we're heading? |
-| 30 to 45 min | Are our invitations compelling, specific and relevant? |
-| 45 to 60 min | What is missing, misleading or unnecessary? The five editorial tests. |
+- **The host** shares their screen. On it is the report page, opened from their disk. It reloads every
+  few seconds, as the workshop page does today. The host's AI is **the editor**: it is the only one
+  that changes the report file.
+- **Everyone else** has their own AI session open in the project and tells it they are joining the
+  workshop (`join-workshop`). From then on, whatever they say to their AI about the report becomes a
+  **remark**.
+- Everyone is on the call too, talking normally. Remarks are for the words that should change the
+  document. Discussion stays human.
 
-If a real strategic disagreement comes up, the AI writes it into the exploration notes and the team
-moves on. It doesn't get to take over the workshop.
+**A remark** is one person's point on one section of the report. It is one of:
 
-### 4. Endorse (everyone, asynchronously, 5 minutes)
+- a **correction**
+- an **addition**
+- a **suggested wording**
+- a **concern**
+- a **question**
+- a **park** ("this is a real disagreement; set it aside")
+- an **endorsement** (at the end)
 
-After the workshop each person reads report v2 and gives one of three answers: **yes**, **yes with
-this change**, or **not this part**. A part that someone won't endorse is reworded or moved into the
-exploration notes. It is never published over that person's objection. The check is the thread's five
-editorial tests:
+The person's AI turns what they said into a remark and shows it back in one line ("Section 6,
+addition: 'regional business networks, not just conferences'"). It records the remark with
+`holon.py`, then commits and pushes it at once. Nobody waits for a turn, and nobody types unless they
+want to.
 
-- **Clarity**: can someone who doesn't know us understand what we do?
-- **Credibility**: are our achievements and capabilities represented accurately?
-- **Direction**: is it clear where we are heading in 2027?
-- **Attractiveness**: does the future we describe make people want to take part?
-- **Actionability**: do people know how they can take part?
+**The editor's loop.** The host's AI runs a watcher, `holon watch <report id>`, in the background. It
+pulls every few seconds and prints new remarks. For the section on screen, the editor works through
+the remarks:
 
-### 5. Publish (the lead)
+- It applies a correction or wording straight away.
+- It merges additions into the text.
+- When remarks conflict, it shows them side by side for the room to decide.
+- It moves a park into the exploration notes.
 
-The approved report becomes a **comprehensive HTML report** (for the wider ecosystem, readers and AI
-agents) and a **two-page PDF** (for prospective customers, partners and collaborators). Publishing
-anything outward is the lead's own act, on an explicit yes, like every other outward message in the
-plugin.
+It marks each remark **applied**, **merged**, **parked** or **declined (with why)**, so every person
+sees what happened to theirs. Changed words are highlighted on the page until the next section.
+
+Only the editor writes the report file. Everyone else adds records, and records merge one by one.
+That avoids merge conflicts.
+
+**Agenda** (60 to 75 minutes):
+
+| Time | Section | Lens |
+|---|---|---|
+| 0 to 5 | Opening: what we did this year, in two minutes | celebration |
+| 5 to 15 | 1 to 3: who we are, 2026, where we stand | **Recognition**: is this us? |
+| 15 to 35 | 4 to 6: 2027, achievements, who we work with | **Enrichment**: what would make it richer or truer? |
+| 35 to 45 | 7: join us | **Enrichment**: are the invitations specific and attractive? |
+| 45 to 60 | the whole report | **Endorsement** round |
+| 60 to 75 | buffer for what endorsement turns up | |
+
+**Endorsement in the room.** The editor calls the round. Each person tells their AI "I endorse it",
+or "I endorse it with this change", or "not section 5", and their AI records an endorsement remark.
+The page shows a grid of people against sections that fills in live.
+
+- If a section has an objection, the room rewords it there and then. If it can't be agreed, the
+  section moves to the exploration notes.
+- The five editorial tests are checked once, out loud: **clarity**, **credibility**, **direction**,
+  **attractiveness**, **actionability**.
+- When every present person has endorsed every remaining section, the editor marks the report
+  **approved**.
+- Anyone absent endorses afterwards with `my-part`, within 48 hours. If they say nothing, that is not
+  agreement: the lead asks them once more, and publishes without their sign-off only if they say so.
+
+**Fallback.** A member with no AI session just speaks, and the editor records the remark for them,
+which is how `run-workshop` captures answers today.
+
+### 5. Publish
+
+The approved report goes out as a styled **HTML report** (with `doc-page`) and a **two-page PDF**
+(printed from the same page with a two-page A4 print stylesheet by a headless browser). The
+**publish check** runs first:
+
+- the guard scan
+- no sentence from a response or the exploration notes appears word for word
+- every section is endorsed
+
+Publishing is the lead's own act, on an explicit yes.
 
 What it makes:
 
-| Deliverable | Who reads it | Where it lives |
+| Deliverable | Readers | Record |
 |---|---|---|
-| Two-page PDF | prospective customers, partners, collaborators | published |
-| HTML report | wider ecosystem, readers, AI agents | published |
-| Exploration notes | the team only | project record, never published |
+| HTML report and two-page PDF | public | `document`, `readers: public` |
+| Exploration notes | the team | `document`, `readers: the team` |
+| Responses | the team (soft seal until given) | `response` |
+| Remarks and endorsements | the team | `remark` (new) |
 
-The exploration notes are a short record. They create no obligation to do more strategy work.
+## Part B: steps that hold sub-flows
 
-## Across the teams
+### What I think
 
-Running this for six projects is a second layer: a **cohort**. One run in the parent (organisation)
-repository starts one State of the Nation run in each sub-project and watches them all. Its own last
-step gathers the published reports into an organisation-level overview, if one is wanted.
+Yes, it's the right general structure. Today a step can only *offer* other flows (`may_trigger`), and
+the link between them is kept by hand. "A step is a collection of sub-flows" gives a long process a
+clear shape:
 
-Recommended rollout:
+- `plan-a-chapter`'s "What are we doing" step is a questionnaire and then a workshop.
+- A research phase is a research run.
+- A future "launch an event" process holds a meeting, a questionnaire and a production run.
 
-1. **Pilot with one team** whose members are close to Victor, and run the full cycle once. Its
-   workshop write-up records "what we'd do differently", and `plan-workshop` already reads that before
-   the next workshop.
-2. **Then the other teams**, a few days apart rather than all on one day. Victor or the lead can then
-   facilitate each workshop, and the cohort page shows who still owes their answers in which team.
+The step shows its sub-flows and their states, and it finishes when the ones it needs are finished.
 
-## Mapping it onto the plugin
+**But State of the Nation doesn't need it.** All five of its steps involve the same people in one
+short flow. It reuses the questionnaire and workshop *skills* directly as its steps, which works with
+today's engine. Building it flat keeps it shippable this week. Building it on sub-flows would make the
+new structure a precondition for the pilot.
 
-What exists today and what this would use:
+So I recommend building both, in this order: State of the Nation first, flat. Then steps with
+sub-flows, with `plan-a-chapter` as the first process that uses them. If time runs short before the
+holidays, State of the Nation still ships.
 
-| Stage | Today | Fit |
+### Design
+
+**In the process definition** (`process.js`), a step gains `flows`:
+
+```js
+{ "id": "goals", "name": "What are we doing",
+  "flows": [
+    { "process": "questionnaire", "start": "auto",  "required": true, "preset": "templates/goals-questions.md" },
+    { "process": "workshop",      "start": "offer", "required": false }
+  ] }
+```
+
+- `start: "auto"` starts the sub-flow when the step opens, with the same participants and deadline.
+  `start: "offer"` offers it, as `may_trigger` does today.
+- `required: true` means the step can't finish until that sub-flow has finished.
+- `preset` is a template from the parent process's folder that the sub-flow's first step starts from,
+  for example the questions already filled in.
+- `may_trigger` keeps working. It is read as flows with `start: "offer"`, `required: false`, so no
+  migration is needed.
+- People can add any other sub-flow to a step by hand: `start-run <process> --parent <run> --step
+  <step>`.
+
+**In the run record:**
+
+- A step gains `runs`: the ids of the sub-flows started under it. This is a new, optional field on the
+  step record. Old data stays valid.
+- `start_run` takes `--step` alongside `--parent`, and checks that the step exists.
+- `step_complete`: a step with required sub-flows is complete when its people's parts are done (if it
+  has any) **and** every required sub-flow's run is finished.
+- When a sub-flow finishes, `holon.py` refreshes the parent step in the same write, so the parent moves
+  on without anyone doing it by hand.
+
+**In the pages:** a run's page lists each step's sub-flows under it, with their states and links. The
+About page shows a process's recipe: which steps start which flows.
+
+## New and changed
+
+| Kind | Name | Part |
 |---|---|---|
-| 0 Prepare | `look-back` (a cited review of the record) | close: needs a report template and the baseline sections |
-| 1 Reflect | `questionnaire` flow, `answer-questionnaire`, `transcribe` | close: needs preset questions and an interviewer mode |
-| 2 Synthesise | `summarise-responses` | partial: it summarises; it doesn't write a report in three categories |
-| 3 Workshop | `workshop` flow, `run-workshop` (live page) | partial: built for question rounds, not editing a document |
-| 4 Endorse | step with `who: everyone`, `holon give`; the agreement-methods proposal's `position` | close |
-| 5 Publish | `doc-page` (styled HTML) | partial: no two-page PDF |
-| Report record | `document` type with `readers`, `owner` and run roles `drafts` / `reviews` / `revises` | good as it is |
-| Whole process | a long run with steps that `may_trigger` child flows (like `plan-a-chapter`) | partial: child flows are only offered, never started as part of the recipe |
-| Cohort | run `parent` / `children` | missing: links work only inside one project |
+| Journey | `processes/state-of-the-nation/` with `PROCESS.md`, `process.js`, templates (invitation, questions, report outline, exploration notes, report page, print stylesheet) | A |
+| Skill (new) | `state-of-the-nation`: steers the flow and does steps 1, 3 and 5 | A |
+| Skill (new) | `join-workshop`: a member's side of a live editorial workshop (speak, get a remark, see what happened to it, endorse) | A |
+| Skill (changed) | `run-workshop`: an **editorial mode**, where the editor loop works on a document and its remarks | A |
+| Skill (changed) | `answer-questionnaire`: **interviewer mode** and the soft seal | A |
+| Skill (changed) | `doc-page`: two-page PDF output | A |
+| Type (new) | `remark`, with fields `on` (document id), `section`, `kind`, `text`, `wording`, `by`, `outcome`, `note` | A |
+| Command (new) | `holon watch <document>`: pull and print new remarks (read-only) | A |
+| Command (new) | `holon publish-check <document>`: guard, internal-text overlap, endorsements | A |
+| Engine | step `flows` in `process.js`, step `runs` in the run record, completion and parent refresh | B |
+| Pages | sub-flows on the run page, the recipe on the About page | B |
 
-The new journey would be `processes/state-of-the-nation/`, with `PROCESS.md`, `process.js`, templates
-(questions, report outline, exploration notes, the editorial workshop page, a print stylesheet for the
-PDF) and a steering skill, `state-of-the-nation`, in the same style as `plan-chapter`.
+## Hard Stops this needs a yes on
 
-## Do we need new structures? Yes, six
+- **What sync puts into projects:** the new journey, two new skills, three changed skills, two new
+  commands and page changes. All of it reaches every project on its next update.
+- **The data format:** a new record type (`remark`) and a new optional field on step records
+  (`runs`). Both are additive, so existing projects need no rewriting and no migration entry. Part B
+  also changes what `process.js` may contain.
+- **The sensitive-information guard:** the publish check *adds* a rule before publication. It
+  loosens nothing.
+- **Messages for someone:** the invitation, reminders and the workshop invite go in the lead's name,
+  as drafts unless their settings allow auto-send. Nothing about when sending is allowed changes.
 
-The plugin's journeys are one flow, or a long flow that *offers* shorter ones. This process is a
-**composed process**: a fixed recipe of stages, several of which are flows in their own right, with
-preset content and a hand-off from each stage to the next. Here is what that needs, in order of
-importance.
+`holon.py` stays the only writer. Members' AIs record remarks through it, and the editor changes the
+report file, which is a document file, not project data.
 
-1. **Steps that are sub-flows (composition).** A step that says `runs: {process: "questionnaire",
-   preset: "questions.md"}`. When the step opens, the child run is started and its content is
-   pre-filled. When the child finishes, the step is given. Today `may_trigger` only offers a flow and
-   leaves the link to be made by hand. `plan-a-chapter` would benefit from this too. *Changes
-   `process.js` and `runs.py`.*
-2. **Preset content (kits).** Questions, interviewer instructions, the synthesis brief and the report
-   outline come with the journey as templates. The lead can edit them, but doesn't draft them from
-   scratch. Mostly this is how templates already work. The new part is that `draft-questionnaire` can
-   start from a preset.
-3. **Answering blind.** Nobody sees the others' answers before giving their own. The plugin can't
-   enforce this, because everything committed to Git is readable. The proposal is a **soft seal**:
-   the plugin's own skills (`show`, `my-part`, `run-status`, the viewer) don't show another person's
-   response to someone who still owes theirs. That is enough to prevent anchoring. It isn't secrecy,
-   and it doesn't need the private storage the dialogue proposal discusses.
-4. **Internal and public material.** The report is marked `readers: public` and the exploration notes
-   `readers: the team`. A **publish check** stops anything from an internal record (a response, the
-   exploration notes) appearing word for word in a public document, and runs the guard over it. This
-   uses fields that already exist. Only the check is new.
-5. **Editing a document live in a workshop.** A workshop mode where the "slides" are the report's
-   sections. The AI edits the report file in place, with every change visible, and parked items go to
-   the exploration notes. It would be a new template, `editorial-workshop.html`, plus a mode in
-   `run-workshop`.
-6. **Runs across projects (cohorts).** A run in the parent repository whose children are runs in
-   sub-projects. Ids already carry the project's short name (`riverside:run/...`), so the format
-   allows it, but `start_run` requires the parent to be in the same project. Reading the children
-   needs the sub-projects checked out, which `sub-projects` already handles.
+## Build plan
 
-Smaller additions: an **interviewer mode** in `answer-questionnaire` (up to two follow-ups and a
-summary the person approves), a **three-category synthesis** template for `summarise-responses`, and
-**PDF output** for `doc-page` (a print stylesheet set to two A4 pages, printed by a headless browser).
+These would be tracker issues, worked in order. The first four make the pilot.
 
-Items 1 and 6 are the generic "more complex multi-stage process" structures Victor asked about. With
-them, the same shape could carry other recurring cycles: a yearly look-back, onboarding a cohort, or
-a programme review.
+| # | Issue | Size | Needs |
+|---|---|---|---|
+| 1 | `remark` type, `holon watch`, and remark outcomes in `holon.py`, with tests | M | Hard Stop yes (data format) |
+| 2 | `state-of-the-nation` journey: process, templates (invitation, questions, report page, exploration notes) and the steering skill | M | Hard Stop yes (sync) |
+| 3 | Editorial workshop: `run-workshop` editorial mode, `join-workshop`, the endorsement grid and change highlights on the report page | L | 1 |
+| 4 | `answer-questionnaire` interviewer mode and the soft seal | S | |
+| 5 | Publish: `doc-page` two-page PDF and `holon publish-check` | M | 1 |
+| 6 | Steps that hold sub-flows: `flows` in process definitions, step `runs`, completion, parent refresh, with tests | M | Hard Stop yes (data format) |
+| 7 | Sub-flows in the pages, and `plan-a-chapter` moved onto `flows` | S | 6 |
 
-## Hard Stops this touches
+Before the pilot, issue 3 is tried for real in a scratch project with two sessions on one computer: a
+host and a member, with remarks pushed and picked up live. That is the one part that has to work in
+the room, and it is where a delay between a member's push and the editor's pull would show.
 
-Building this needs a yes on each:
-
-- **What sync puts into projects**: a new journey, its skills and templates, and changes to
-  `run-workshop`, `answer-questionnaire`, `summarise-responses` and `doc-page`.
-- **The data format**: steps that run sub-flows (`runs` on a process step) and parents across
-  projects. No new record fields are planned, but the meaning of `parent` changes.
-- **The sensitive-information guard**: the publish check is a new rule beside the guard. It tightens
-  the guard and loosens nothing.
-- **Messages for someone**: the invitations to answer, reminders and the workshop invitation are sent
-  in the lead's name, as drafts unless their settings allow auto-send. Publication is the lead's act.
-
-## Suggested build order
-
-1. **Kit only, no engine changes:** the journey folder, its templates and the steering skill. Each
-   stage is run with today's flows (a questionnaire run, then a workshop run), linked by hand with
-   `--parent`. That is enough to pilot with one team now.
-2. Interviewer mode, the three-category synthesis and the editorial workshop mode.
-3. The publish check and PDF output.
-4. Steps that are sub-flows.
-5. Cohorts across projects.
-
-## The prompts
-
-These are the thread's prompts, brought up to its final position. ChatGPT rewrote the master prompt
-and the synthesiser after Victor's corrections, but not the interviewer or the live editor; those two
-are adapted here. `[PROJECT]` is filled in from the project's name.
-
-**Interviewer (stage 1):**
-
-> You are helping one member of [PROJECT] reflect, on their own, for the team's State of the Nation
-> report: an outward-facing look at 2026 and our direction for 2027. This is a communication
-> exercise, not strategic planning. Ask these five questions, one at a time: what are we most excited
-> about for 2027; what would we love to have achieved by the end of 2027; who do we want to work
-> with and what value can we create together; who would we love to attract into our ecosystem; what
-> should the world understand about us that it perhaps doesn't yet. Encourage concrete examples. Ask
-> at most two brief follow-ups per question, only where an answer is vague or especially interesting.
-> Don't steer them toward any existing view, and don't compare them with anyone else. Aim for 10 to
-> 15 minutes. At the end, read back a faithful summary organised by question, keeping their own words
-> and anything they're unsure about, and ask them to approve it before it is recorded.
-
-**Synthesiser (stage 2):**
-
-> Your objective is to identify and articulate the richest possible shared public narrative from the
-> team's individual perspectives and the project's documentation. Build on agreement and
-> complementary thinking; preserve distinctive insights where they enrich the shared story, even from
-> one participant. Distinguish established direction, shared ambitions and emerging possibilities.
-> Where clear disagreements arise, do not resolve them, reconcile them artificially or hide them in
-> vague language: record them separately as topics for future exploration. Do not mistake silence for
-> agreement. Communicate ambitions as ambitions, not promises; do not invent commitments. Produce
-> (1) the draft report, covering who we are and why it matters, where we stand today, how we evolved
-> in 2026, what excites us about 2027, what we hope to achieve and for whom, and how customers,
-> partners, collaborators and prospective team members can take part; (2) internal exploration
-> notes; (3) a workshop agenda naming the three to five places where the team most needs to look
-> together. The measure of success: an intelligent outsider quickly understands who we are, where we
-> are going, why it matters and how they might take part.
-
-**Live editor (stage 3):**
-
-> You are the live editor of [PROJECT]'s State of the Nation report during the team's editorial
-> workshop. The draft is on screen. Take the team through it section by section under three lenses:
-> recognition, enrichment, endorsement. Edit the report as people speak, keep their wording where you
-> can, and show what changed. Keep ambitions as ambitions. When a real strategic disagreement comes
-> up, record it in the exploration notes, say so in one line, and move on without trying to resolve
-> it. At the end of each section, say what changed and what still needs someone's endorsement. Keep
-> confidential and internal matters out of the public report.
-
-**Definition of done (stages 4 and 5):** the five editorial tests above. If the report passes them,
-publish it. It doesn't need a costed roadmap, every tension resolved, agreed KPIs or an operating
-plan.
+**Timing:** issues 1 to 5 take about two to three days of work, so a pilot team could run the cycle
+in the week of 14 December and finish before Christmas. Issues 6 and 7 take about one to two days
+and can follow straight after, or start in parallel because they touch different files.
 
 ## Open questions
 
-- **Where does the earlier report framework live?** The thread builds on one: which report sections
-  the HTML version has, and the two-page layout. The report template should start from it.
-- **Who leads each team's cycle:** Victor for all six, or each project's own lead with Victor
-  joining the workshops?
-- **Organisation overview:** do the six reports also become one Coherence Company or Vorski
-  Imagineering "state of the nation", or do they stay separate?
-- **Live or async workshop:** for a team that can't meet, can stage 3 be done as comments on the
-  draft instead? The design allows it; the thread assumed live.
+- **The earlier report framework.** The thread builds on an earlier draft of the HTML report and the
+  two-page layout. If it exists, the report template should start from it rather than from the
+  sections above.
+- **The pilot team**, and who hosts its workshop: Victor, or the team's own lead.
+- **Where the public report lives once published**: the project's site, the Imagineering site, or
+  both.
