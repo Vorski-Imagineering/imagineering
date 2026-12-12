@@ -110,7 +110,7 @@ class StartRunTest(RunCase, unittest.TestCase):
 
 class GiveTest(RunCase, unittest.TestCase):
     def draft_done(self):
-        self.start("--deadline", "2026-12-10")
+        self.start("--deadline", "2099-12-10")
         self.ok("add", "artifact", "--type", "questionnaire", "--title", "Goals questions",
                 "--run", "demo:run/goals-questionnaire", "--step", "draft", "--why", "drafted")
         self.ok("give", "demo:run/goals-questionnaire", "draft", "--artifact", "demo:questionnaire/goals-questions",
@@ -147,7 +147,7 @@ class GiveTest(RunCase, unittest.TestCase):
 
     def test_deadline_passing_never_completes(self):
         self.draft_done()
-        with at("2026-12-12T09:00:00+00:00"):
+        with at("2100-01-01T09:00:00+00:00"):
             self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "late", who="ana")
         self.assertEqual(self.step("answer")["band"], "waiting")
         self.assertEqual(self.step("answer")["state"], "deadline passed, still owed by Ben")
@@ -190,12 +190,12 @@ class OpenStepTest(RunCase, unittest.TestCase):
     def test_open_step_with_people(self):
         self.ok("start-run", "plan-a-chapter", "--title", "Chapter 3", "--participants", "ana", "--why", "x")
         self.ok("step", "demo:run/chapter-3", "goals", "--ask", "ana,ben", "--asked", "their goals",
-                "--due", "2026-12-10", "--why", "start goals")
+                "--due", "2099-12-10", "--why", "start goals")
         run = Project(self.root).get("demo:run/chapter-3")
         goals = next(s for s in run["steps"] if s["id"] == "goals")
         self.assertEqual(run["step"], "goals")
         self.assertEqual([p["person"] for p in goals["people"]], ["ana", "ben"])
-        self.assertEqual(goals["people"][1]["due"], "2026-12-10")
+        self.assertEqual(goals["people"][1]["due"], "2099-12-10")
         self.assertEqual(goals["band"], "waiting")
         self.assertEqual(goals["state"], "waiting on Ana and Ben for their goals")
 

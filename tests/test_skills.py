@@ -15,7 +15,8 @@ PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire
                   "meeting": {"plan-agenda", "log-meeting", "summarise-meeting"},
                   "plan-a-chapter": {"plan-chapter", "look-back"},
                   "workshop": {"plan-workshop", "run-workshop", "write-up-workshop"},
-                  "research": {"plan-research", "do-research"}}
+                  "research": {"plan-research", "do-research"},
+                  "state-of-the-nation": {"state-of-the-nation"}}
 DATA_FILES = re.compile(r"\b(runs\.js|people\.js|actions\.js|records\.js|holon\.js)\b")
 
 
@@ -159,6 +160,38 @@ class SkillsTest(unittest.TestCase):
         self.assertIn("What we'd do differently", write_up)
         self.assertIn('id="brief"', page)
         self.assertIn("90n", (PLUGIN / "processes" / "workshop" / "PROCESS.md").read_text(encoding="utf-8"))
+
+    def test_state_of_the_nation_journey(self):
+        folder = PLUGIN / "processes" / "state-of-the-nation"
+        steer = (folder / "skills" / "state-of-the-nation" / "SKILL.md").read_text(encoding="utf-8")
+        page = (folder / "templates" / "report.html").read_text(encoding="utf-8")
+        for section in ("who-we-are", "what-we-built", "where-we-stand", "what-excites-us", "what-we-hope-to-achieve",
+                        "who-we-work-with", "join-us"):
+            self.assertIn(f'id="{section}"', page)
+        workshop = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
+        reload_line = workshop[workshop.index("<!-- Shows edits"):workshop.index("</body>")]
+        self.assertIn(reload_line, page)  # the same reload line as the workshop page, removed when it ends
+        for needed in ('id="endorsement"', 'data-endorse=""', "workshop-only", ".changed", 'href="report-print.css"'):
+            self.assertIn(needed, page)
+        for template in ("invitation.md", "questions.md", "baseline.md", "exploration-notes.md", "prompts.md",
+                         "report-print.css"):
+            self.assertTrue((folder / "templates" / template).is_file(), template)
+            self.assertIn(template, steer)
+        for needed in ("soft seal", "draft in the lead's name", "Never send it", "publish-check", "doc-page --pdf",
+                       "explicit yes", "Gap"):
+            self.assertIn(needed, steer)
+
+    def test_editorial_workshop_and_interviewer_mode(self):
+        run = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("## Question rounds", "## Editorial mode", "both versions side by side", "exploration notes",
+                       "change log", "give <run id> workshop --person <id> --note", "Endorsing afterwards",
+                       "Silence is not agreement"):
+            self.assertIn(needed, run)
+        answer = (PLUGIN / "processes" / "questionnaire" / "skills" / "answer-questionnaire" / "SKILL.md").read_text(
+            encoding="utf-8")
+        for needed in ("## Interviewer mode", "at most two per question", "in their own words", "approve",
+                       "The soft seal", "ask one follow-up at most"):
+            self.assertIn(needed, answer)
 
     def test_draw_page_starts_from_the_template(self):
         text = (PLUGIN / "skills" / "draw-page" / "SKILL.md").read_text(encoding="utf-8")

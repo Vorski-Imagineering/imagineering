@@ -369,6 +369,111 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "process",
+  "id": "state-of-the-nation",
+  "name": "State of the Nation",
+  "purpose": "Celebrate the year and tell the world, in one short public report, who we are and where we are heading",
+  "length": "short",
+  "maturity": "draft",
+  "skills": [
+    "state-of-the-nation"
+  ],
+  "steps": [
+    {
+      "id": "invite-and-prepare",
+      "name": "Invite and prepare",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the invitation, the questions and the factual baseline",
+      "uses": [
+        "document",
+        "decision",
+        "review",
+        "summary"
+      ],
+      "makes": [
+        "questionnaire",
+        "document"
+      ],
+      "skill": "state-of-the-nation"
+    },
+    {
+      "id": "reflect",
+      "name": "Reflect",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "their answers",
+      "uses": [
+        "questionnaire",
+        "document"
+      ],
+      "makes": [
+        "response"
+      ],
+      "complete": {
+        "when": "all",
+        "or_deadline": true
+      },
+      "if_missing": "the lead decides to go on without them, and the draft says whose view is missing",
+      "skill": "answer-questionnaire"
+    },
+    {
+      "id": "draft-report",
+      "name": "Draft the report",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "report v1, checked",
+      "uses": [
+        "response",
+        "document"
+      ],
+      "makes": [
+        "document"
+      ],
+      "skill": "state-of-the-nation"
+    },
+    {
+      "id": "workshop",
+      "name": "Editorial workshop",
+      "who": {
+        "kind": "everyone",
+        "ref": "participants"
+      },
+      "gives": "their endorsement",
+      "uses": [
+        "document"
+      ],
+      "complete": {
+        "when": "all"
+      },
+      "if_missing": "they endorse afterwards with my-part; silence is not agreement",
+      "skill": "run-workshop"
+    },
+    {
+      "id": "publish",
+      "name": "Publish",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the published report",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "document"
+      ],
+      "skill": "state-of-the-nation"
+    }
+  ]
+},
+{
+  "kind": "process",
   "id": "workshop",
   "name": "Workshop",
   "purpose": "Work through questions together, facilitated live on a page that fills in as people answer",
@@ -723,7 +828,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "answer-questionnaire",
   "name": "answer-questionnaire",
-  "purpose": "Walk one person through answering a questionnaire, one question at a time, in their own words, and record their answers.",
+  "purpose": "Walk one person through answering a questionnaire, one question at a time, in their own words, and record their answers; in interviewer mode, with short follow-ups and a read-back summary they approve.",
   "process": "questionnaire"
 },
 {
@@ -756,6 +861,13 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "state-of-the-nation",
+  "name": "state-of-the-nation",
+  "purpose": "Steer a State of the Nation flow, the team's celebration of the year that ends in a short public report, and do its lead's steps - draft the invitation and the factual baseline, write report v1 from everyone's answers, and publish the endorsed report as a page and a two-page PDF.",
+  "process": "state-of-the-nation"
+},
+{
+  "kind": "skill",
   "id": "plan-workshop",
   "name": "plan-workshop",
   "purpose": "Build the page for a live workshop, one slide per step with a question for everyone, and have it approved before the day.",
@@ -765,7 +877,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "run-workshop",
   "name": "run-workshop",
-  "purpose": "Facilitate a workshop live: ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open.",
+  "purpose": "Facilitate a workshop live - ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open; or, in editorial mode, edit a document live with the room section by section and close with an endorsement round.",
   "process": "workshop"
 },
 {
