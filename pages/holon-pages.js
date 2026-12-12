@@ -40,6 +40,12 @@
       /* The menu is one line (links that don't fit move into More); hidden ones stay hidden whatever the theme says. */
       ".nav{align-items:center;flex-wrap:nowrap!important;flex:1 1 16rem;min-width:0}" +
       "nav.nav [hidden]{display:none!important}" +
+      /* The name small above the menu, which then has the whole width. */
+      "header.masthead.masthead-stacked{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.35rem;" +
+      "padding-top:.5rem;padding-bottom:.35rem}" +
+      "header.masthead.masthead-stacked .masthead-name,header.masthead.masthead-stacked .masthead-text{font-size:.78rem;gap:.4rem}" +
+      "header.masthead.masthead-stacked .masthead-logo{width:1.3rem;height:1.3rem}" +
+      "header.masthead.masthead-stacked>.nav{flex:none;width:100%}" +
       /* The compact menu: each icon over a small label, so more fit on one line. */
       "nav.nav.nav-compact{column-gap:.85rem}" +
       "nav.nav.nav-compact>a,nav.nav.nav-compact>.nav-more>summary{flex-direction:column;gap:.15rem;" +
@@ -710,17 +716,24 @@
         HP.el("span", { "class": "masthead-logo", "aria-hidden": "true" }),
         HP.el("span", { "class": "masthead-text" }, holon.name || "Project")]), nav]);
     document.body.insertBefore(header, document.body.firstChild);
-    /* The menu keeps to one line: links that don't fit go into More, from the right. */
-    /* Three steps as the window narrows: labels beside icons; then a compact bar, each icon over a small
-       label; then links move into More, from the right. Home and Help always stay. */
+    /* The menu keeps to one line, in steps as the window narrows: the project's name beside the menu; then
+       the name small above it, so the menu has the whole width; then links move into More, from the right,
+       keeping icons beside their labels; and when fewer than four would still show (a phone), each icon goes
+       over a small label so more fit. Home and Help always stay. */
     function fit() {
+      function over() { return nav.scrollWidth > nav.clientWidth + 1; }
       mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
+      header.classList.remove("masthead-stacked");
       nav.classList.remove("nav-compact");
-      if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add("nav-compact");
-      for (var i = mainLinks.length - 1; i > 1 && nav.scrollWidth > nav.clientWidth + 1; i--) {
-        mainLinks[i].hidden = true;
-        spares[i].hidden = false;
+      if (over()) header.classList.add("masthead-stacked");
+      function fold() {
+        mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
+        var shown = mainLinks.length;
+        for (var i = mainLinks.length - 1; i > 1 && over(); i--) { mainLinks[i].hidden = true; spares[i].hidden = false; shown--; }
+        return shown;
       }
+      /* Labels beside icons as long as four links still fit that way; fewer (a phone): the compact bar. */
+      if (fold() < Math.min(4, mainLinks.length)) { nav.classList.add("nav-compact"); fold(); }
       var inMore = moreLinks.some(function (l) { return (l[0] || "").split("/").pop() === currentName; }) ||
         links.some(function (l, i) { return mainLinks[i].hidden && (l[0] || "").split("/").pop() === currentName; });
       summary.className = inMore ? "nav-current" : "";
