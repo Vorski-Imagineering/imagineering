@@ -1293,7 +1293,7 @@ def cmd_publish_check(args):
 
     project = Project.find(args.root)
     result = publish.check(project, args.document, run_id=args.run, step_id=args.step,
-                           without=split_ids(args.without))
+                           without=split_ids(args.without), draft=args.draft)
     show(args, result, publish.report_lines(result))
     if not result["ok"]:
         raise SystemExit(1)
@@ -1307,6 +1307,8 @@ def register_publish_check(sub, common):
     p.add_argument("--run", help="the flow to check against (default: the flow the document belongs to)")
     p.add_argument("--step", default="workshop", help="the step that holds the endorsements (default: workshop)")
     p.add_argument("--without", help="people the lead has decided to publish without, comma separated")
+    p.add_argument("--draft", action="store_true",
+                   help="a draft: only the guard and the word-for-word check (endorsements come later)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_publish_check)
 

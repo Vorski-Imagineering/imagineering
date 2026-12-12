@@ -57,7 +57,7 @@ class PublishCheckCase(ProjectCase):
         self.write_report(CLEAN)
         (self.root / FOLDER / "exploration-notes.md").write_text(NOTES, encoding="utf-8")
         self.ok("add", "artifact", "--type", "document", "--title", "State of the Nation 2026", "--run", RUN,
-                "--step", "draft-report", "--set", 'readers="public"',
+                "--step", "draft-report", "--set", 'readers=["public"]',
                 "--set", f'files=["{FOLDER}/report.html"]', "--why", "v1")
         self.ok("add", "artifact", "--type", "document", "--title", "Exploration notes", "--run", RUN,
                 "--step", "draft-report", "--set", f'files=["{FOLDER}/exploration-notes.md"]', "--why", "kept")
@@ -168,6 +168,25 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         self.assertIn("the workshop's reload line", out)
         self.write_report(CLEAN.replace("<h2>Who", '<h2 class="changed">Who'))
         self.assertIn('class "changed"', self.check()[1])
+
+    def test_unfilled_template_text_is_caught(self):
+        self.endorse("ana")
+        self.endorse("ben")
+        self.write_report(CLEAN.replace("</main>", "<p>{{How to reach us}}</p></main>"))
+        code, out, _ = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("unfilled from the template: {{How to reach us}}", out)
+
+    def test_a_draft_is_checked_for_the_guard_and_internal_words_only(self):
+        code, out, _ = self.check("--draft")  # nobody has endorsed yet, and that's expected
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("  endorsements", out)
+        self.assertNotIn("Ready to publish.", out)
+        self.assertIn("The draft passes", out)
+        self.write_report(CLEAN.replace("</main>", f"<p>{BEN_SAYS}</p></main>"))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 1)
+        self.assertIn("from demo:response/ben-answers", out)
 
     def test_json(self):
         self.endorse("ana")

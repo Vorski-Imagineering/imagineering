@@ -83,7 +83,8 @@ start with their name when they speak to you ("Ana: in section 6..."), unless yo
 6. **Keep the change log** in the exploration notes' "Workshop change log": time, section, who, what changed,
    and the outcome: **applied**, **merged**, **parked**, or **declined** with why. Describe the change; don't
    paste the new wording into the log.
-7. **Read back** the changed section in a few lines, and what was parked. Wait for "next".
+7. **Read back** the changed section in a few lines, and what was parked. Remove the section's
+   `to-discuss` note once the room has dealt with it. Wait for "next".
 
 Keep to the document's level: ambitions, not promises; no plans or KPIs creeping in. Seek an explicit yes
 before anything is recorded as agreed.
@@ -91,17 +92,19 @@ before anything is recorded as agreed.
 **The endorsement round.** Call it by name, one person at a time. Each says "I endorse it", "I endorse it
 with this change", or "not section 5, because...". Fill their row of the endorsement grid as they answer: in
 each section's cell `data-endorse="yes"`, `"change"`, `"no"`, or `"parked"` when the section has moved to
-the notes. Record each answer on the flow at once, in their words:
+the notes. Record each endorsement on the flow at once, in their words:
 
 ```bash
 python3 .imagineering/holon give <run id> workshop --person <id> --note "endorsed" --why "endorsed in the workshop"
 python3 .imagineering/holon give <run id> workshop --person <id> --note "endorsed with a change: <section>, <what>" --why "..."
-python3 .imagineering/holon give <run id> workshop --person <id> --note "not yet: <section>, <why>" --why "..."
 ```
 
-- **An objection** to a section: the room rewords it there and then, and the objector is asked again; record
-  their new answer the same way (it replaces the last). If it can't be agreed, the section moves to the
-  exploration notes, its cells become `parked`, and endorsement is of what remains.
+Giving the step means "endorsed": a part given is a part done. So an objection is **not** given.
+
+- **An objection** to a section ("not section 5"): mark their cell `no`, log it in the change log, and the
+  room rewords the section there and then. Ask them again, and give their part when they endorse. If it
+  can't be agreed, the section moves to the exploration notes, its cells become `parked`, and endorsement is
+  of what remains. If they won't endorse at all, give nothing: their part stays owed, and the lead decides.
 - **The five editorial tests**, checked once, out loud, as the round closes: clarity, credibility,
   direction, attractiveness, actionability. Mark each on the page (`data-passed="yes"`).
 - **Approved** when every person present has endorsed every remaining section: say so, and set the
@@ -117,9 +120,9 @@ and push on the host's yes, so the absent can see it. Say who still owes an endo
 ### Endorsing afterwards
 
 For someone who missed the workshop (`my-part` hands them here). Show them the report page, the change log
-in the exploration notes, and what was parked. Go through it section by section as far as they want. Ask for
-their answer in the same three forms and record it on the `workshop` step with
-`give <run id> workshop --person <them> --note "..."`. Leave the page alone: the flow's record is what
-counts now, and the grid comes off at publication. A change they ask for isn't made here: record it in
-their note ("endorsed with a change: ..." or "not yet: ..."), and say the lead decides. Commit, and push on
-their yes.
+in the exploration notes, and what was parked. Go through it section by section as far as they want. When
+they endorse, record it on the `workshop` step with `give <run id> workshop --person <them> --note
+"endorsed"` (or "endorsed with a change: <section>, <what>"). Leave the page alone: the flow's record is what
+counts now, and the grid comes off at publication. A change they ask for isn't made here, and an objection
+isn't given: they tell the lead, and their part stays owed until
+the lead and they settle it. Commit, and push on their yes.

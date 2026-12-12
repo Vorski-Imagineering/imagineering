@@ -10,6 +10,29 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 12 December 2026: the State of the Nation journey
+
+- **A new journey, `state-of-the-nation`.** A team celebrates its year and tells the world, in a short public
+  report, who it is and where it is heading. Five steps: invite and prepare (the invitation, a draft in the
+  lead's name, and a factual baseline cited to the records), reflect (everyone answers five questions
+  alone), draft the report (v1 in shared direction, emerging possibilities, and exploration notes for the
+  team), an editorial workshop that ends with endorsement by name, and publish (a page and a two-page PDF).
+  The steering skill `state-of-the-nation` does the lead's steps; its prompts, questions and invitation are
+  templates, so their wording can change without changing the skill.
+- **`run-workshop` has an editorial mode.** The host's assistant edits a document live with the room, section
+  by section: highlights what changed, shows both versions when two people disagree, parks real
+  disagreements in the exploration notes, keeps a change log, and records each endorsement on the flow.
+  The question rounds are unchanged.
+- **`answer-questionnaire` has an interviewer mode** (at most two follow-ups a question, a read-back in the
+  person's words that they approve) **and a soft seal** (nobody is shown others' answers before giving
+  their own). Other questionnaires work as before.
+- **`holon publish-check <document>`** (reads only): the guard on the document's files, no sentence from a
+  response or the exploration notes word for word, every member's endorsement, and no workshop parts or
+  unfilled template text left. `--draft` checks only the first two.
+- **`holon doc-page --pdf <page>.html`** prints a page with its print stylesheet through a headless Chrome,
+  Chromium, Edge or Brave already on the computer, and says how many pages it came to.
+- No data format change and no migration. Projects get the journey on their next plugin update.
+
 ## 11 December 2026: the start steps stay local and survive email
 
 - **A local session, and no Claude GitHub App.** The start steps (and `join-project`) say to start a **local**

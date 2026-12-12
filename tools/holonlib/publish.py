@@ -8,7 +8,9 @@
 - **endorsements**: every member of the flow's endorsement step (`workshop`) has given their part with a note
   that starts "endorsed";
 - **workshop parts**: nothing for the workshop is left on the page (`workshop-only` parts, `changed`
-  highlights, the reload line).
+  highlights, the reload line), and nothing unfilled from the template (`{{...}}`).
+
+With `--draft`, only the guard and the word-for-word check: what must already hold while report v1 is written.
 
 Used by the State of the Nation journey before publishing; any flow with those parts can use it.
 """
@@ -26,6 +28,7 @@ SKIP_NOTES_HEADINGS = ("workshop change log",)  # the editor's log describes cha
 ENDORSED = re.compile(r"^\s*endorsed\b", re.I)
 LEFTOVER_CLASSES = ("workshop-only", "changed")
 RELOAD = re.compile(r"location\.reload\s*\(")
+PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,80}\}\}")
 
 
 class _Text(HTMLParser):
@@ -115,8 +118,9 @@ def _run_for(project, record, run_id):
     return (preferred or found)[0]
 
 
-def check(project, record_id, run_id=None, step_id="workshop", without=()):
-    """Every check, as a dict of {name: {"ok": bool, "lines": [...]}}; nothing is written."""
+def check(project, record_id, run_id=None, step_id="workshop", without=(), draft=False):
+    """Every check, as a dict of {name: {"ok": bool, "lines": [...]}}; nothing is written. A draft is checked
+    only for what must hold while it is still being written: the guard, and no internal words."""
     import guard
 
     record = project.require(record_id)
@@ -126,7 +130,7 @@ def check(project, record_id, run_id=None, step_id="workshop", without=()):
     results = {}
 
     # The document's own text.
-    pages, findings, missing = [], [], []
+    pages, findings, missing, scanned = [], [], [], []
     for rel in _paths(record):
         path = root / rel
         if guard.sensitive_name(rel):
@@ -139,13 +143,14 @@ def check(project, record_id, run_id=None, step_id="workshop", without=()):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         findings += [guard.describe(f).strip() for f in guard.scan_text(text, rel, allow)]
+        scanned.append(rel)
         if path.suffix.lower() in (".html", ".htm", ".md", ".txt"):
             pages.append((rel, text))
     notes = [f"{rel} is in the document's files but not on disk" for rel in missing]
     if not pages:
         raise Refused(f"{record_id} has no page or text file on disk to check (its files: "
                       f"{', '.join(_paths(record)) or 'none'}).")
-    results["guard"] = {"ok": not findings, "lines": findings or [f"nothing sensitive in {', '.join(r for r, _ in pages)}"]}
+    results["guard"] = {"ok": not findings, "lines": findings or [f"nothing sensitive in {', '.join(scanned)}"]}
 
     # Word for word: internal sentences that reached the page.
     public, leftovers = "", []
@@ -155,6 +160,9 @@ def check(project, record_id, run_id=None, step_id="workshop", without=()):
         leftovers += [f"{rel}: class \"{c}\"" for c in sorted(set(classes))]
         if RELOAD.search(text):
             leftovers.append(f"{rel}: the workshop's reload line")
+        unfilled = PLACEHOLDER.search(visible)
+        if unfilled:
+            leftovers.append(f"{rel}: unfilled from the template: {unfilled.group(0)}")
     haystack = " " + normalise(public) + " "
     sources, responses, notes_files = [], 0, 0
     for artifact_id in run.get("artifacts") or []:
@@ -181,6 +189,10 @@ def check(project, record_id, run_id=None, step_id="workshop", without=()):
     if not notes_files:
         notes.append(f"the flow has no {NOTES_NAME} among its documents' files, so only responses were compared")
     results["word for word"] = {"ok": not copied, "lines": copied or [said]}
+
+    if draft:
+        return {"document": record["id"], "run": run["id"], "checks": results,
+                "ok": all(c["ok"] for c in results.values()), "notes": notes, "draft": True}
 
     # Endorsements.
     step = next((s for s in run.get("steps") or [] if s.get("id") == step_id), None)
@@ -221,5 +233,7 @@ def report_lines(result):
         lines += ["      " + l for l in outcome["lines"]]
     lines += ["Note: " + n for n in result.get("notes") or []]
     failed = [n for n, c in result["checks"].items() if not c["ok"]]
-    lines.append("Ready to publish." if not failed else f"Not ready: {', '.join(failed)}.")
+    done = "The draft passes; endorsements and the tidy-up are checked before publishing." if result.get("draft") \
+        else "Ready to publish."
+    lines.append(done if not failed else f"Not ready: {', '.join(failed)}.")
     return lines

@@ -50,10 +50,10 @@ stops the first answers setting the tone.
 ```bash
 python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>: factual baseline" \
   --run <run id> --step invite-and-prepare --set purpose="the facts we all start from" \
-  --set readers='"the team"' --set owner=<lead> --set files='["<folder>/baseline.md"]' --why "baseline checked by <lead>"
+  --set readers='["the team"]' --set owner=<lead> --set files='["<folder>/baseline.md"]' --why "baseline checked by <lead>"
 python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>: invitation" \
   --run <run id> --step invite-and-prepare --set purpose="the lead's invitation to the team" \
-  --set readers='"the team"' --set owner=<lead> --set files='["<folder>/invitation.md"]' --why "invitation drafted"
+  --set readers='["the team"]' --set owner=<lead> --set files='["<folder>/invitation.md"]' --why "invitation drafted"
 python3 .imagineering/holon add artifact --type questionnaire --title "State of the Nation <year>: what excites us" \
   --run <run id> --step invite-and-prepare --set body="<why we're asking, from questions.md>" \
   --set files='["<folder>/questions.md"]' --set questions=- --why "the five questions" <<'JSON'
@@ -93,21 +93,20 @@ then `python3 .imagineering/holon step <run id> draft-report --why "drafting the
    workshop" in the notes. Name anyone who hadn't answered under "Missing voices".
 5. **Fill the endorsement grid** with one row per member (`data-person` = their id), cells empty. Set the
    version line to "Report v1".
-6. **Check**: `python3 .imagineering/holon guard scan-text < <folder>/report.html`, and
-   `python3 .imagineering/holon publish-check <report id>` once recorded. At this stage only the overlap
-   matters: it must find no sentence from a response or the notes. Endorsements and workshop parts are
-   expected to fail until step 5.
-7. **Record them:**
+6. **Record them:**
 
 ```bash
 python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>" --slug state-of-the-nation-<year> \
   --run <run id> --step draft-report --state "v1, drafted" --set purpose="our public report on who we are and where we're heading" \
-  --set readers='"public"' --set owner=<lead> --set files='["<folder>/report.html","<folder>/report-print.css"]' --why "report v1 from <n> answers"
+  --set readers='["public"]' --set owner=<lead> --set files='["<folder>/report.html","<folder>/report-print.css"]' --why "report v1 from <n> answers"
 python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>: exploration notes" \
   --run <run id> --step draft-report --set purpose="what we set aside for future exploration" \
-  --set readers='"the team"' --set owner=<lead> --set files='["<folder>/exploration-notes.md"]' --why "kept, not resolved"
+  --set readers='["the team"]' --set owner=<lead> --set files='["<folder>/exploration-notes.md"]' --why "kept, not resolved"
 ```
 
+7. **Check it:** `python3 .imagineering/holon publish-check <report id> --draft` runs the guard on the page
+   and looks for any sentence from a response or the notes that reached it word for word. Reword what it
+   finds in the team's voice.
 8. **The lead reads it** (about five minutes) and corrects it. Then
    `python3 .imagineering/holon give <run id> draft-report --artifact <report id> --why "v1 checked by <lead>"`.
    Draft a short note for the lead to send with it, a day or two before the workshop: the page to read, the
@@ -128,11 +127,12 @@ say-so, and the notes say whose is missing; then close the step:
    end; set `data-focus=""`. Update the footer's date.
 2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
    page, looks for any sentence from a response or the exploration notes that appears word for word, checks
-   every member's endorsement on the `workshop` step, and that no workshop parts are left. Fix what it finds,
+   every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are
+   left. Fix what it finds,
    in the page; never weaken the check. If the lead has decided to go on without someone's endorsement, add
    `--without <ids>`.
 3. **The PDF:** `python3 .imagineering/holon doc-page --pdf <folder>/report.html --pages 2` writes `report.pdf`
-   beside it and says how many pages it has. It must be two: if it runs over, mark longer passages
+   beside it and says how many pages it has. Two at most: if it runs over, mark longer passages
    `class="web-only"` (they stay in the web report) and print again. Open the PDF and look at it.
 4. **On the lead's explicit yes**, and only then:
 

@@ -35,7 +35,7 @@ h1 { font: 600 clamp(2.2rem, 5vw, 3.2rem)/1.1 var(--serif); margin: 0 0 .75rem; 
 h2 { font: 600 1.6rem/1.2 var(--serif); margin: 0 0 .75rem; }
 h2 .number { color: var(--accent); margin-right: .4rem; }
 h3 { font: 600 1.05rem/1.3 var(--sans); margin: 1.25rem 0 .25rem; }
-section.report-section { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 1rem; }
+section.report-section { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 2rem; }
 section.report-section p { margin: .5rem 0; }
 ul { padding-left: 1.2rem; }
 li { margin: .25rem 0; }
@@ -59,17 +59,19 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--acce
 .versions > div { border: 2px solid var(--warn); border-radius: 6px; padding: .5rem .75rem; }
 .versions .who { display: block; font-size: .85rem; color: var(--muted); }
 #endorsement { margin-top: 2.5rem; padding: 1.25rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
-#endorsement table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+#endorsement table { border-collapse: collapse; width: 100%; font-size: .95rem; table-layout: fixed; }
+#endorsement thead th:first-child { width: 22%; }
 #endorsement th, #endorsement td { border: 1px solid var(--rule); padding: .35rem .5rem; text-align: center; }
 #endorsement th[scope="row"] { text-align: left; font-weight: 600; }
 #endorsement td[data-endorse=""]::after { content: "\2026"; color: var(--muted); }
 #endorsement td[data-endorse="yes"] { background: #e3f2e8; }
 #endorsement td[data-endorse="yes"]::after { content: "\2713"; color: var(--ok); font-weight: 700; }
 #endorsement td[data-endorse="change"] { background: #fbf0da; }
-#endorsement td[data-endorse="change"]::after { content: "\2713 with a change"; color: var(--warn); }
+#endorsement td[data-endorse="change"]::after { content: "\2713 +"; color: var(--warn); font-weight: 700; }
 #endorsement td[data-endorse="no"] { background: #f7e0e0; }
 #endorsement td[data-endorse="no"]::after { content: "not yet"; color: var(--no); font-weight: 600; }
-#endorsement td[data-endorse="parked"]::after { content: "moved to the notes"; color: var(--muted); }
+#endorsement td[data-endorse="parked"]::after { content: "parked"; color: var(--muted); }
+#endorsement .key { color: var(--muted); font-size: .85rem; }
 #endorsement .tests { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
 #endorsement .tests li[data-passed="yes"]::before { content: "\2713 "; color: var(--ok); font-weight: 700; }
 #endorsement .tests li[data-passed=""]::before { content: "\25CB "; color: var(--muted); }
@@ -145,6 +147,7 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--acce
         <tr data-person="{{person-id}}"><th scope="row">{{Name}}</th><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td></tr>
       </tbody>
     </table>
+    <p class="key">&#10003; endorsed &middot; &#10003; + endorsed with a change &middot; not yet &middot; parked: moved to the exploration notes</p>
     <h3>The editorial tests, checked once out loud</h3>
     <ul class="tests">
       <li data-passed="">Clarity</li><li data-passed="">Credibility</li><li data-passed="">Direction</li><li data-passed="">Attractiveness</li><li data-passed="">Actionability</li>
@@ -158,6 +161,7 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--acce
 <script>
 (function () {
   // Keep the section on screen in view across the workshop's reloads.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';  // this script decides
   var main = document.querySelector('main'), focus = main.getAttribute('data-focus');
   var key = 'sotn-scroll:' + location.pathname, saved = null;
   try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
