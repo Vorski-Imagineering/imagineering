@@ -15,6 +15,8 @@ change it makes, and `migrations.json` lists them in order.
 - **Every page sits in the same frame.** A dark band holds the menu at the top and the assistant's bar at the
   bottom (the thing that stands out, and questions copied on a click); the page scrolls in a light panel
   between them. Home's panels sit in the same frame. Pages a project draws for itself get it too.
+- **Menu labels never break over two lines** ("Sub-projects" did at its hyphen); a label that doesn't fit
+  moves into More instead.
 - **Themed by four colours.** `--frame`, `--frame-ink`, `--frame-soft` and `--frame-accent`; left unset, the
   band is nearly black, tinted with the theme's accent, so every project's existing theme gets a frame that
   suits it. A logo sits on a light badge so a dark logo still shows.

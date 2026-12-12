@@ -40,7 +40,7 @@
       /* The menu is one line (links that don't fit move into More); hidden ones stay hidden whatever the theme says. */
       ".nav{align-items:center;flex-wrap:nowrap!important;flex:1 1 16rem;min-width:0}" +
       "nav.nav [hidden]{display:none!important}" +
-      ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem}" +
+      ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem;white-space:nowrap;flex:none}" +
       "nav.nav .nav-more-menu a{display:flex;align-items:center;gap:0.4rem}" +
       "nav.nav .nav-more>summary::after{content:none}" +
       /* The Documents page's ⓘ button and details panel, laid out ahead of a theme from before them. */
