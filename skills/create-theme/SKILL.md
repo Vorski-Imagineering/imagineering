@@ -18,7 +18,7 @@ If the source is a client's or another organisation's, check that the person ask
 
 ## 2. Map the brand onto the theme
 
-Start from the plugin's `default-theme.css` (in the plugin folder; `.imagineering/` only has the tools), which styles every class. Change its custom properties first (`--paper`, `--surface`, `--ink`, `--ink-soft`, `--rule`, `--accent`, `--waiting`, `--finished`, `--idle`, `--danger`, `--serif`, `--sans`), then individual rules only where the brand needs it.
+Start from the plugin's `default-theme.css` (in the plugin folder; `.imagineering/` only has the tools), which styles every class. Change its custom properties first (`--paper`, `--surface`, `--ink`, `--ink-soft`, `--rule`, `--accent`, `--waiting`, `--finished`, `--idle`, `--danger`, `--serif`, `--sans`), and the frame around every page (`--frame`, `--frame-ink`, `--frame-soft`, `--frame-accent`: a dark band by default, so pick the brand's darkest colour, and check its text against it as below), then individual rules only where the brand needs it.
 
 - **Bands keep their shapes.** Not started, active, waiting and finished are told apart by shape as well as colour. Change their colours, never remove the shapes.
 - **Waiting, overdue and gaps must stay visible.** If the brand has no warm or warning colour, choose one that sits well with it and say so in the sources file.

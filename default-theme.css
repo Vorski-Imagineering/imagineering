@@ -122,6 +122,16 @@ p, ul, ol { margin: 0 0 0.9rem; }
 .stat-number { font-family: var(--serif); font-size: 1.9rem; line-height: 1; color: var(--accent); }
 .stat-label { color: var(--ink-soft); font-size: 0.9rem; }
 
+/* ---- the frame around every page: a dark band with the menu on top and the assistant's bar below; the page
+   scrolls in a light panel between them. The layout ships in holon-pages.js; a theme sets the band's colours:
+   --frame (the band), --frame-ink (its text), --frame-soft (its quieter text), --frame-accent (the current
+   page's underline). ---- */
+
+.framed { --frame: color-mix(in srgb, var(--accent) 24%, #0f1115); --frame-ink: #f3f4f6; --frame-soft: rgba(255, 255, 255, 0.72);
+  --frame-accent: color-mix(in srgb, var(--accent) 55%, #fff); background: var(--frame); }
+.frame-body { background: var(--paper); }
+.dock { color: var(--frame-ink); }
+
 /* ---- Home's dashboard frame: bars top and bottom stay put, only the panels scroll ----
    The layout itself ships in holon-pages.js, so an older theme still gets it; a theme gives the look. */
 
@@ -142,7 +152,6 @@ p, ul, ol { margin: 0 0 0.9rem; }
 .meter { display: block; height: 6px; margin: 0.35rem 0 0.15rem; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .meter-waiting > span { background: var(--waiting); }
-.dock { background: var(--surface); border-top: 1px solid var(--rule); box-shadow: 0 -6px 18px color-mix(in srgb, var(--ink) 6%, transparent); }
 .dock-say .muted { margin-left: 0.3rem; }
 .ask .button { border-radius: 999px; font-size: 0.88rem; }
 

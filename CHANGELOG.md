@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 12 December 2026: one frame around every page
+
+- **Every page sits in the same frame.** A dark band holds the menu at the top and the assistant's bar at the
+  bottom (the thing that stands out, and questions copied on a click); the page scrolls in a light panel
+  between them. Home's panels sit in the same frame. Pages a project draws for itself get it too.
+- **Themed by four colours.** `--frame`, `--frame-ink`, `--frame-soft` and `--frame-accent`; left unset, the
+  band is nearly black, tinted with the theme's accent, so every project's existing theme gets a frame that
+  suits it. A logo sits on a light badge so a dark logo still shows.
+
 ## 12 December 2026: Help replaces About
 
 - **Help, second in the menu and always there.** About is now Help, straight after Home, and it never folds

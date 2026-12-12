@@ -40,10 +40,6 @@
     </div>
   </section>
 </main>
-<footer class="dock" aria-label="Ask the assistant">
-  <p class="dock-say" id="say"></p>
-  <div class="ask" id="ask"></div>
-</footer>
 <script>
 HP.load(function () {
   var E = HP.el, holon = HP.holon();
@@ -191,16 +187,6 @@ HP.load(function () {
     });
   }
 
-  /* The bar along the bottom: the one thing to do next, and questions to ask the assistant, copied on a click. */
-  var say = document.getElementById("say");
-  var mine = HP.me() ? HP.waiting(HP.me()) : [];
-  say.appendChild(E("strong", {}, suggestions.length ? suggestions[0].text : mine.length ?
-    "You have " + mine.length + (mine.length === 1 ? " part" : " parts") + " to give." : "Nothing stands out right now."));
-  say.appendChild(E("span", { "class": "muted" }, " Ask the assistant in your session. A click copies the question."));
-  var ask = document.getElementById("ask");
-  ["What's waiting on me?", "What should we do next?", "Wrap up"].forEach(function (q) {
-    ask.appendChild(HP.copyButton(q, q));
-  });
 });
 </script>
 </body>

@@ -57,9 +57,41 @@
       /* Home's dashboard frame (<body class="hud">): bars top and bottom stay put, only the panels scroll.
          The layout is scoped to body.hud so it wins over a theme from before it, which gives .stats, .yours
          and headings page-flow sizes; the look (colours, borders, corners) is in :where(), so any theme wins. */
-      "body.hud{display:flex;flex-direction:column;height:100vh;height:100dvh;margin:0;overflow:hidden}" +
-      "body.hud>*{flex:none}body.hud>.board{flex:1 1 auto}" +
-      "body.hud .masthead{margin:0}" +
+      /* The frame around every page (<body class="framed">, set by HP.masthead): a dark band holds the menu at
+         the top and the assistant's bar at the bottom, and the page scrolls in a light panel between them.
+         Its colours are --frame, --frame-ink and --frame-soft, which a theme may set; by default the band is
+         nearly black, tinted with the theme's accent. Scoped to body.framed so a theme from before it can't
+         undo it. */
+      "body.framed{display:flex;flex-direction:column;height:100vh;height:100dvh;margin:0;overflow:hidden;" +
+      "background:#15181d;background:var(--frame,color-mix(in srgb,var(--accent,#2747c9) 24%,#0f1115))}" +
+      "body.framed>*{flex:none}" +
+      "body.framed>.frame-body{flex:1 1 auto;min-height:0;overflow:auto;margin:0 .5rem;border-radius:12px;" +
+      "background:#f6f7f9;background:var(--paper,#f6f7f9);color:var(--ink,#1f2933)}" +
+      "body.framed>.masthead,body.framed>.dock{margin:0;background:transparent;border:0;box-shadow:none;" +
+      "color:#f3f4f6;color:var(--frame-ink,#f3f4f6)}" +
+      "body.framed>.masthead .masthead-name,body.framed>.masthead .masthead-text{color:#f3f4f6;color:var(--frame-ink,#f3f4f6)}" +
+      "body.framed>.masthead .masthead-logo{padding:3px;border-radius:7px;background-color:rgba(255,255,255,.92);" +
+      "background-origin:content-box;mix-blend-mode:normal}" +
+      "body.framed>.masthead .nav>a,body.framed>.masthead .nav-more>summary{color:rgba(255,255,255,.72);" +
+      "color:var(--frame-soft,rgba(255,255,255,.72));background:transparent}" +
+      "body.framed>.masthead .nav>a:hover,body.framed>.masthead .nav-more>summary:hover{color:var(--frame-ink,#f3f4f6)}" +
+      "body.framed>.masthead .nav>a.nav-current,body.framed>.masthead .nav-more>summary.nav-current{color:var(--frame-ink,#f3f4f6);" +
+      "border-bottom-color:#9fb0ff;border-bottom-color:var(--frame-accent,color-mix(in srgb,var(--accent,#2747c9) 55%,#fff))}" +
+      "body.framed>.dock{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;" +
+      "padding:.55rem clamp(.8rem,2vw,1.4rem) calc(.55rem + env(safe-area-inset-bottom,0px))}" +
+      "body.framed>.dock .dock-say{flex:1 1 18rem;min-width:0;margin:0}" +
+      "body.framed>.dock .muted{color:var(--frame-soft,rgba(255,255,255,.72))}" +
+      "body.framed>.dock .ask{display:flex;flex-wrap:wrap;gap:.4rem}" +
+      "body.framed>.dock .button{border-radius:999px;font-size:.88rem;color:var(--frame-ink,#f3f4f6);" +
+      "background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)}" +
+      "body.framed>.dock .button:hover{background:rgba(255,255,255,.16)}" +
+      "@media (max-width:720px){body.framed>.dock .ask{display:none}body.framed>.dock .dock-say{display:-webkit-box;" +
+      "-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}body.framed>.frame-body{margin:0 .25rem;border-radius:9px}}" +
+      "@media print{body.framed{display:block;height:auto;overflow:visible;background:#fff}" +
+      "body.framed>.frame-body{overflow:visible;margin:0}body.framed>.dock{display:none}" +
+      "body.framed>.masthead{color:#000}}" +
+      /* Home inside the frame: the panels scroll, not the page. */
+      "body.hud>.frame-body{display:flex;flex-direction:column;overflow:hidden}body.hud .board{flex:1 1 auto}" +
       "body.hud .hud-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.2rem;margin:0;" +
       "padding:.55rem clamp(.8rem,2vw,1.4rem)}" +
       "body.hud .hud-strip h1{margin:0;font-size:1.2rem;line-height:1.3}" +
@@ -79,24 +111,18 @@
       "body.hud .panel-body{flex:1 1 auto;min-height:0;overflow:auto;padding:.2rem 1rem .8rem}" +
       "body.hud .panel-sub{margin:.9rem 0 .2rem;font-size:.8rem}" +
       "body.hud .panel .list{margin:0}" +
-      "body.hud .dock{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:0;" +
-      "padding:.6rem clamp(.8rem,2vw,1.4rem) calc(.6rem + env(safe-area-inset-bottom,0px))}" +
-      "body.hud .dock-say{flex:1 1 18rem;min-width:0;margin:0}" +
-      "body.hud .ask{display:flex;flex-wrap:wrap;gap:.4rem}" +
       "@media (max-width:1100px){body.hud .board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);" +
       "grid-template-areas:'yours flows' 'next changed'}}" +
       /* A phone or a short window: the page scrolls as one column and the bar at the bottom stays. */
-      "@media (max-width:720px),(max-height:560px){body.hud{height:auto;min-height:100vh;overflow:visible}" +
+      "@media (max-width:720px),(max-height:560px){body.hud>.frame-body{display:block;overflow:auto}" +
       "body.hud .board{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;" +
       "grid-template-areas:'yours' 'next' 'flows' 'changed'}body.hud .panel,body.hud .panel-body{min-height:auto}" +
-      "body.hud .panel-body{overflow:visible}body.hud .dock{position:sticky;bottom:0;z-index:5}body.hud .ask{display:none}}" +
+      "body.hud .panel-body{overflow:visible}}" +
       ":where(body.hud .hud-strip){border-bottom:1px solid #ddd;border-bottom-color:var(--rule,#ddd)}" +
       ":where(body.hud .panel){background:#fff;background:var(--surface,#fff);border:1px solid #ddd;" +
       "border-color:var(--rule,#ddd);border-radius:8px}" +
       ":where(body.hud .panel-head){border-bottom:1px solid #ddd;border-bottom-color:var(--rule,#ddd)}" +
       ":where(body.hud .panel-head .section-title,body.hud .panel-sub){letter-spacing:.06em;text-transform:uppercase}" +
-      ":where(body.hud .dock){background:#fff;background:var(--surface,#fff);border-top:1px solid #ddd;" +
-      "border-top-color:var(--rule,#ddd)}" +
       ":where(.meter){display:block;height:6px;margin:.35rem 0 .15rem;border-radius:3px;overflow:hidden;" +
       "background:rgba(127,127,127,.2)}" +
       ":where(.meter>span){display:block;height:100%;border-radius:inherit;background:#2747c9;background:var(--accent,#2747c9)}" +
@@ -693,6 +719,7 @@
     if (window.ResizeObserver) new ResizeObserver(fit).observe(header);
     else window.addEventListener("resize", fit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    frame(header);
     document.title = (document.title ? document.title + ": " : "") + (holon.name || "Project");
   };
 
@@ -713,6 +740,44 @@
       }
     });
     return b;
+  };
+
+  /* The frame around every page: the page's own content moves into a panel that scrolls between the menu
+     and the assistant's bar. Whatever the page adds to <body> later goes into the panel too. */
+  function frame(header) {
+    var body = document.body;
+    if (!body.classList || body.classList.contains("framed")) return;
+    var panel = HP.el("div", { "class": "frame-body" });
+    function stays(n) {
+      return n === header || n === panel || n.nodeName === "SCRIPT" || n.id === "hp-banner" || n.id === "hp-outside" ||
+        (n.classList && n.classList.contains("dock"));
+    }
+    Array.prototype.slice.call(body.childNodes).forEach(function (n) { if (!stays(n)) panel.appendChild(n); });
+    body.insertBefore(panel, header.nextSibling);
+    body.appendChild(HP.dock());
+    body.classList.add("framed");
+    if (window.MutationObserver) new MutationObserver(function (changes) {
+      changes.forEach(function (c) {
+        Array.prototype.forEach.call(c.addedNodes, function (n) {
+          if (n.nodeType === 1 && !stays(n) && n.nodeName !== "TEXTAREA") panel.appendChild(n);
+        });
+      });
+    }).observe(body, { childList: true });
+  }
+
+  /* The assistant's bar at the bottom of every page: the one thing that stands out, and questions to ask,
+     copied on a click. */
+  HP.dock = function () {
+    var suggestions = HP.suggest(), me = HP.me(), mine = me ? HP.waiting(me) : [];
+    var lead = suggestions.length ? suggestions[0].text : mine.length ?
+      "You have " + mine.length + (mine.length === 1 ? " part" : " parts") + " to give." : "Nothing stands out right now.";
+    return HP.el("footer", { "class": "dock", "aria-label": "Ask the assistant" }, [
+      HP.el("p", { "class": "dock-say" }, [HP.el("strong", {}, lead),
+        HP.el("span", { "class": "muted" }, " Ask the assistant in your session. A click copies the question.")]),
+      HP.el("div", { "class": "ask" }, ["What's waiting on me?", "What should we do next?", "Wrap up"].map(function (q) {
+        return HP.copyButton(q, q);
+      }))
+    ]);
   };
 
   HP.param = function (name) {

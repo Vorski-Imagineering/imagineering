@@ -2,8 +2,15 @@
 
 A project's look is `.imagineering/viewer/theme.css`. The standard pages, and any page `draw-page` makes, use only the classes below, so a theme that styles them all styles every page. `default-theme.css` in the plugin is the reference; `create-theme` must cover the same list. `theme-preview.html` shows every one of them.
 
+Every page sits in the same frame: a dark band holds the menu at the top and the assistant's bar at the
+bottom, and the page scrolls in a light panel between them. A theme colours the band with four custom
+properties: `--frame` (the band), `--frame-ink` (its text), `--frame-soft` (quieter text) and `--frame-accent`
+(the current page's underline). Left unset, the band is nearly black, tinted with `--accent`.
+
 | Class | What it marks |
 |---|---|
+| `.framed` | On `<body>`: the page sits in the standard frame (every page that shows the menu) |
+| `.frame-body` | The light panel the page scrolls in, between the menu and the assistant's bar |
 | `.masthead` | The bar at the top of every page |
 | `.masthead-name` | The link home in it: the logo and the project's name |
 | `.masthead-logo` | The logo slot, empty and hidden unless the theme gives it a picture |
@@ -38,7 +45,7 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.stat-alert` | A total that needs attention (overdue items) |
 | `.meter` | How far along something is: a bar, filled by the span inside it |
 | `.meter-waiting` | … for something waiting on someone |
-| `.dock` | The bar along the bottom: what to do next and questions to ask the assistant |
+| `.dock` | The bar along the bottom of every page: what to do next and questions to ask the assistant |
 | `.dock-say` | The line of text in it |
 | `.ask` | The question buttons in it |
 | `.prompt` | Help's opening box: the prompt to paste to the assistant |
