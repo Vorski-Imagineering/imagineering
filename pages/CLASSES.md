@@ -28,6 +28,19 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.stat` | One total: a link to where its items are |
 | `.stat-number` | The number in it |
 | `.stat-label` | What it counts |
+| `.hud` | On `<body>`: the page is a dashboard, with bars top and bottom that stay put and panels that scroll (Home) |
+| `.hud-strip` | The line under the menu: the project's name, what it is for, and the counters |
+| `.board` | The panels between the bars |
+| `.panel` | One panel on the board, with a heading and contents that scroll |
+| `.panel-head` | A panel's heading line |
+| `.panel-body` | A panel's contents |
+| `.panel-sub` | A smaller heading inside a panel |
+| `.stat-alert` | A total that needs attention (overdue items) |
+| `.meter` | How far along something is: a bar, filled by the span inside it |
+| `.meter-waiting` | … for something waiting on someone |
+| `.dock` | The bar along the bottom: what to do next and questions to ask the assistant |
+| `.dock-say` | The line of text in it |
+| `.ask` | The question buttons in it |
 | `.list` | A plain list of items |
 | `.item` | One item in it |
 | `.item-title` | Its title |

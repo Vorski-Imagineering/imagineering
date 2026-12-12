@@ -33,6 +33,20 @@ change it makes, and `migrations.json` lists them in order.
   Chromium, Edge or Brave already on the computer, and says how many pages it came to.
 - No data format change and no migration. Projects get the journey on their next plugin update.
 
+## 12 December 2026: Home is a dashboard
+
+- **Bars that stay put, panels that scroll.** Home fills the window like a game screen: the menu and a strip
+  with the project's name and its counters stay at the top, a bar with the next thing to do and questions to
+  ask the assistant (copied on a click) stays at the bottom, and between them four panels scroll on their
+  own: Waiting on you, Flows under way (each with a bar for how far along it is), Since your last visit, and
+  Next up with the suggested next steps. On a phone or a short window the page scrolls as one column and the
+  bottom bar stays.
+- **Every theme still applies.** The layout ships in `holon-pages.js`, ahead of the theme, so a project's
+  `theme.css` from before it (which sync never rewrites) skins the new frame without a change. New classes
+  for a theme to style are in `CLASSES.md` and shown on the theme preview page; an overdue counter is new.
+- **The menu keeps to one line.** On every page, menu links that don't fit the window move into More, from
+  the right, and come back as it widens.
+
 ## 11 December 2026: the start steps stay local and survive email
 
 - **A local session, and no Claude GitHub App.** The start steps (and `join-project`) say to start a **local**
