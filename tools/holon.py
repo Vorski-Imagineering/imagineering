@@ -779,7 +779,20 @@ def cmd_doc_page(args):
         print(json.dumps(docpage.example_settings(), ensure_ascii=False, indent=2))
         return
     if not args.files:
-        raise Usage("doc-page: name the Markdown document(s) to make pages from")
+        raise Usage("doc-page: name the Markdown document(s) to make pages from, or with --pdf the page(s) to print")
+    if args.pdf:
+        from holonlib import pdf
+
+        for name in args.files:
+            if Path(name).suffix.lower() not in (".html", ".htm"):
+                raise Usage(f"doc-page --pdf: {name} isn't an HTML page")
+            try:
+                out, pages, browser = pdf.print_pdf(name)
+            except (FileNotFoundError, pdf.NoBrowser, RuntimeError, subprocess.TimeoutExpired) as problem:
+                raise Refused(str(problem))
+            wanted = f" (it should be {args.pages})" if args.pages and pages != args.pages else ""
+            print(f"Printed {out}: {pages} page{'s' if pages != 1 else ''}{wanted}, with {Path(browser).name}.")
+        return
     for name in args.files:
         source = Path(name)
         if not source.is_file() or source.suffix.lower() != ".md":
@@ -1178,6 +1191,9 @@ def build_parser():
     p.add_argument("--fetch", action="store_true", help="download the photos and map tiles its .page.json names")
     p.add_argument("--example-settings", action="store_true", help="print an example <document>.page.json")
     p.add_argument("--force", action="store_true", help="replace a page that was edited after doc-page made it")
+    p.add_argument("--pdf", action="store_true",
+                   help="print the named HTML page(s) to PDF beside them, with the page's print stylesheet")
+    p.add_argument("--pages", type=int, help="with --pdf: how many pages it should have; says so if it differs")
     p.set_defaults(func=cmd_doc_page)
 
     p = sub.add_parser("pre-commit", help="(called by the Git hook) refuse commits with sensitive information")
@@ -1272,7 +1288,30 @@ def _sub_projects_args(args):
     cmd_sub_projects(args)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects]
+def cmd_publish_check(args):
+    from holonlib import publish
+
+    project = Project.find(args.root)
+    result = publish.check(project, args.document, run_id=args.run, step_id=args.step,
+                           without=split_ids(args.without))
+    show(args, result, publish.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_publish_check(sub, common):
+    p = sub.add_parser("publish-check", parents=[common],
+                       help="before a document goes public: guard, no internal sentence word for word, every "
+                            "endorsement, no workshop parts left (reads only)")
+    p.add_argument("document", help="the document's id")
+    p.add_argument("--run", help="the flow to check against (default: the flow the document belongs to)")
+    p.add_argument("--step", default="workshop", help="the step that holds the endorsements (default: workshop)")
+    p.add_argument("--without", help="people the lead has decided to publish without, comma separated")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_publish_check)
+
+
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.
@@ -1299,7 +1338,7 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver,):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")

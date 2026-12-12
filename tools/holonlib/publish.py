@@ -1,0 +1,225 @@
+"""The publish check: what a document must pass before it goes public. It reads only; it changes nothing.
+
+`holon.py publish-check <document id>` looks at the document's files and the flow it belongs to:
+
+- **guard**: the sensitive-information scan (tools/guard.py) over the document's text files;
+- **word for word**: no sentence from a response in the flow, or from the flow's exploration notes, appears in
+  the document word for word (internal words stay internal);
+- **endorsements**: every member of the flow's endorsement step (`workshop`) has given their part with a note
+  that starts "endorsed";
+- **workshop parts**: nothing for the workshop is left on the page (`workshop-only` parts, `changed`
+  highlights, the reload line).
+
+Used by the State of the Nation journey before publishing; any flow with those parts can use it.
+"""
+
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+from .project import Refused
+
+MIN_WORDS = 8  # a shorter sentence ("We build tools for teams.") can match by chance
+TEXT_SUFFIXES = (".html", ".htm", ".md", ".txt", ".css")
+NOTES_NAME = "exploration-notes.md"
+SKIP_NOTES_HEADINGS = ("workshop change log",)  # the editor's log describes changes to the public text
+ENDORSED = re.compile(r"^\s*endorsed\b", re.I)
+LEFTOVER_CLASSES = ("workshop-only", "changed")
+RELOAD = re.compile(r"location\.reload\s*\(")
+
+
+class _Text(HTMLParser):
+    """The visible text of a page, and the workshop classes it still uses."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts, self.classes, self._skip = [], [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self._skip += 1
+        for name, value in attrs:
+            if name == "class" and value:
+                self.classes += [c for c in value.split() if c in LEFTOVER_CLASSES]
+        if tag in ("p", "li", "div", "section", "h1", "h2", "h3", "h4", "td", "th", "br", "aside", "blockquote"):
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.parts.append(data)
+
+
+def page_text(text, html=True):
+    if not html:
+        return text, []
+    parser = _Text()
+    parser.feed(text)
+    return "".join(parser.parts), parser.classes
+
+
+def normalise(text):
+    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    return " ".join(re.findall(r"[^\W_]+(?:'[^\W_]+)*", text.lower()))
+
+
+def sentences(text):
+    """Sentences of at least MIN_WORDS words, split at full stops, line ends and list marks."""
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    found = []
+    for line in text.splitlines():
+        line = re.sub(r"^\s*(?:[-*+]|\d+[.)]|#+|>|\|)\s*", "", line)
+        for piece in re.split(r"(?<=[.!?;:])\s+|\s+[–—]\s+|\|", line):
+            if len(normalise(piece).split()) >= MIN_WORDS:
+                found.append(piece.strip())
+    return found
+
+
+def _without_sections(markdown, headings):
+    kept, skipping = [], False
+    for line in markdown.splitlines():
+        match = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if match:
+            skipping = match.group(2).strip().lower() in headings
+        if not skipping:
+            kept.append(line)
+    return "\n".join(kept)
+
+
+def _paths(record):
+    found = []
+    for entry in record.get("files") or []:
+        path = entry if isinstance(entry, str) else (entry or {}).get("path") if isinstance(entry, dict) else None
+        if path and not re.match(r"^[a-z][a-z0-9+.-]*:", path, re.I):
+            found.append(path)
+    return found
+
+
+def _run_for(project, record, run_id):
+    if run_id:
+        return project.require(run_id, "run")
+    ids = [link.get("run") for link in record.get("runs") or [] if link.get("run")]
+    ids += [r["id"] for r in project.runs if record["id"] in (r.get("artifacts") or [])]
+    found = []
+    for rid in ids:
+        run = project.get(rid)
+        if run is not None and run not in found:
+            found.append(run)
+    if not found:
+        raise Refused(f"{record['id']} isn't part of a flow, so there are no answers or endorsements to check "
+                      "against. Name the flow with --run.")
+    preferred = [r for r in found if r.get("process") == "state-of-the-nation"]
+    return (preferred or found)[0]
+
+
+def check(project, record_id, run_id=None, step_id="workshop", without=()):
+    """Every check, as a dict of {name: {"ok": bool, "lines": [...]}}; nothing is written."""
+    import guard
+
+    record = project.require(record_id)
+    run = _run_for(project, record, run_id)
+    root = project.root
+    allow = guard.load_allow(root)
+    results = {}
+
+    # The document's own text.
+    pages, findings, missing = [], [], []
+    for rel in _paths(record):
+        path = root / rel
+        if guard.sensitive_name(rel):
+            findings.append(f"{rel}: a file that holds secrets or personal settings")
+        if not path.is_file():
+            if not rel.endswith("/"):
+                missing.append(rel)
+            continue
+        if path.suffix.lower() not in TEXT_SUFFIXES:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        findings += [guard.describe(f).strip() for f in guard.scan_text(text, rel, allow)]
+        if path.suffix.lower() in (".html", ".htm", ".md", ".txt"):
+            pages.append((rel, text))
+    notes = [f"{rel} is in the document's files but not on disk" for rel in missing]
+    if not pages:
+        raise Refused(f"{record_id} has no page or text file on disk to check (its files: "
+                      f"{', '.join(_paths(record)) or 'none'}).")
+    results["guard"] = {"ok": not findings, "lines": findings or [f"nothing sensitive in {', '.join(r for r, _ in pages)}"]}
+
+    # Word for word: internal sentences that reached the page.
+    public, leftovers = "", []
+    for rel, text in pages:
+        visible, classes = page_text(text, html=rel.lower().endswith((".html", ".htm")))
+        public += "\n" + visible
+        leftovers += [f"{rel}: class \"{c}\"" for c in sorted(set(classes))]
+        if RELOAD.search(text):
+            leftovers.append(f"{rel}: the workshop's reload line")
+    haystack = " " + normalise(public) + " "
+    sources, responses, notes_files = [], 0, 0
+    for artifact_id in run.get("artifacts") or []:
+        other = project.get(artifact_id)
+        if other is None or other["id"] == record["id"]:
+            continue
+        if other.get("type") == "response":
+            responses += 1
+            text = "\n".join(str(a.get("text") or "") for a in other.get("answers") or [] if isinstance(a, dict))
+            sources.append((other["id"], text))
+        for rel in _paths(other):
+            if Path(rel).name == NOTES_NAME and (root / rel).is_file():
+                notes_files += 1
+                kept = (root / rel).read_text(encoding="utf-8", errors="replace")
+                sources.append((rel, _without_sections(kept, SKIP_NOTES_HEADINGS)))
+    copied, counted = [], 0
+    for source, text in sources:
+        for sentence in sentences(text):
+            counted += 1
+            if " " + normalise(sentence) + " " in haystack:
+                copied.append(f"from {source}: \"{sentence}\"")
+    said = (f"{counted} sentences from {responses} response{'s' if responses != 1 else ''} and "
+            f"{notes_files} exploration notes file{'s' if notes_files != 1 else ''}; none on the page")
+    if not notes_files:
+        notes.append(f"the flow has no {NOTES_NAME} among its documents' files, so only responses were compared")
+    results["word for word"] = {"ok": not copied, "lines": copied or [said]}
+
+    # Endorsements.
+    step = next((s for s in run.get("steps") or [] if s.get("id") == step_id), None)
+    if step is None:
+        results["endorsements"] = {"ok": False, "lines": [f"{run['id']} has no step {step_id!r} to hold endorsements"]}
+    else:
+        people = [p["person"] for p in step.get("people") or []]
+        people += [p for p in run.get("participants") or [] if p not in people]
+        parts = {p["person"]: p for p in step.get("people") or []}
+        missing, excused, endorsed = [], [], 0
+        for person in people:
+            part = parts.get(person) or {}
+            if part.get("done") and ENDORSED.match(str(part.get("note") or "")):
+                endorsed += 1
+                continue
+            said = "no answer yet" if not part.get("done") else f"said \"{part.get('note') or 'nothing'}\""
+            (excused if person in without else missing).append(f"{_name(project, person)}: {said}")
+        lines = [f"{endorsed} of {len(people)} endorsed"]
+        lines += [f"not endorsed: {m}" for m in missing]
+        lines += [f"going on without, on the lead's say-so: {e}" for e in excused]
+        results["endorsements"] = {"ok": not missing and bool(people), "lines": lines}
+
+    results["workshop parts"] = {"ok": not leftovers,
+                                 "lines": [f"still on the page: {l}" for l in leftovers] or ["none left"]}
+    return {"document": record["id"], "run": run["id"], "checks": results,
+            "ok": all(c["ok"] for c in results.values()), "notes": notes}
+
+
+def _name(project, person_id):
+    person = project.get(person_id)
+    return person["name"] if person else person_id
+
+
+def report_lines(result):
+    lines = [f"Publish check for {result['document']} (flow {result['run']}):"]
+    for name, outcome in result["checks"].items():
+        lines.append(f"{'PASS' if outcome['ok'] else 'FAIL'}  {name}")
+        lines += ["      " + l for l in outcome["lines"]]
+    lines += ["Note: " + n for n in result.get("notes") or []]
+    failed = [n for n, c in result["checks"].items() if not c["ok"]]
+    lines.append("Ready to publish." if not failed else f"Not ready: {', '.join(failed)}.")
+    return lines

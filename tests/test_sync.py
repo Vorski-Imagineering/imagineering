@@ -229,7 +229,7 @@ class SyncTest(unittest.TestCase):
             install = Path(home) / "plugins" / "cache" / "vorski-imagineering" / "imagineering" / "1.0.5"
             (install / "tools").mkdir(parents=True)
             (install / "tools" / "holon.py").write_text("", encoding="utf-8")
-            self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()), install)
+            self.assertEqual(Path(self.shim("where", env=bare).stdout.strip()).resolve(), install.resolve())
 
     def test_a_commit_without_the_plugin_is_refused(self):
         self.init()

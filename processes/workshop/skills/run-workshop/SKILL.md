@@ -1,9 +1,14 @@
 ---
 name: run-workshop
-description: Facilitate a workshop live: ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open. Use for the "Hold the workshop" step, or when someone says "run the workshop", "run this workshop with us", "ask us each question and capture our answers", "start at slide 1".
+description: Facilitate a workshop live - ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open; or, in editorial mode, edit a document live with the room section by section and close with an endorsement round. Use for the "Hold the workshop" step, the State of the Nation "Editorial workshop" step, or when someone says "run the workshop", "ask us each question and capture our answers", "start at slide 1", "let's edit the report together", "endorse the report".
 ---
 
 # Run the workshop
+
+Two modes. **Question rounds** (below) for a workshop page with slides. **Editorial mode** when the room
+works on a document instead, such as the State of the Nation report: see "Editorial mode" further down.
+
+## Question rounds
 
 Find the page: `python3 .imagineering/holon status <run id> --json`; it is the workshop document's first file. If there is none yet, prepare it first with `plan-workshop`. Open it where everyone can see it.
 
@@ -27,8 +32,94 @@ Variations, when the group asks or the slide calls for it:
 - **A shared document** arrives: read it before the analysis and link it from the slide.
 - **Already covered:** use the earlier answer and ask only what is still unanswered.
 
-## When the last slide is done
+### When the last slide is done
 
 1. Remove the reload line at the end of the page. Pass the page through the guard: `python3 .imagineering/holon guard scan-text < <page>`, and remove contact details and anything else it flags.
 2. Record who took part: `python3 .imagineering/holon give <run id> hold --person <id> --why "took part in the workshop"` for each.
 3. Commit, and offer to write it up now with `write-up-workshop`.
+
+## Editorial mode
+
+The room edits one document together: the State of the Nation report, or any page the team wants to make
+its own. The host shares their screen with the page on it, opened from disk. Everyone talks on the call, and
+whatever is meant for the document is said to the host's assistant: you. You are **the editor**, the only one
+who changes the document. Discussion stays human; you take the words that should change the page.
+
+**Before it starts.** `python3 .imagineering/holon status <run id> --json` gives the document (for State
+of the Nation, the report and the exploration notes). Read the editor prompt
+(`python3 .imagineering/holon template state-of-the-nation/prompts.md`) and the places marked to discuss.
+Check the page still has its reload line at the end, open it, and ask the host to share it. Ask everyone to
+start with their name when they speak to you ("Ana: in section 6..."), unless you can tell who it is.
+
+**The agenda** (60 to 75 minutes; the State of the Nation sections):
+
+| Time | Section | Lens |
+|---|---|---|
+| 0 to 5 | Opening: what we did this year, in two minutes | celebration |
+| 5 to 15 | 1 to 3: who we are, this year, where we stand | **Recognition**: is this us? |
+| 15 to 35 | 4 to 6: next year, what we'd love to achieve, who we work with | **Enrichment**: what would make it richer or truer? |
+| 35 to 45 | 7: join us | **Enrichment**: are the invitations specific and attractive? |
+| 45 to 60 | the whole document | **Endorsement** round |
+| 60 to 75 | buffer for what endorsement turns up | |
+
+**For each section:**
+
+1. **Put it on screen.** Set `data-focus` on `<main>` to the section's id; the page scrolls there on its next
+   reload. Remove the `changed` highlights from the section before. Read out the lens, and the place marked
+   to discuss in this section, if there is one.
+2. **Listen.** Turn each point meant for the page into one of: a **correction**, an **addition**, a
+   **suggested wording**, a **concern**, a **question**, or a **park** ("this is a real disagreement; set it
+   aside"). Say it back in one line: "Section 6, addition from Ana: regional business networks, not just
+   conferences." Nobody waits for a turn.
+3. **Edit.** Apply a correction or a wording at once. Merge an addition into the text rather than tacking it
+   on. Wrap what changed in `<mark class="changed">` (or add `changed` to the element) so the room sees it on
+   the next reload. Answer a question from the records if you can; otherwise it is a concern for the room.
+4. **Two people want different things:** put both versions side by side in the section,
+   `<div class="workshop-only versions"><div><span class="who">Ana</span>...</div><div><span class="who">Ben</span>...</div></div>`,
+   and let the room choose. Then replace the pair with the choice.
+5. **A real disagreement:** park it. Move the passage out of the document into the exploration notes under
+   "For future exploration", with each view by name in the speaker's words, and say where it came from. Don't
+   let it take over the workshop. Coherence is not unanimity.
+6. **Keep the change log** in the exploration notes' "Workshop change log": time, section, who, what changed,
+   and the outcome: **applied**, **merged**, **parked**, or **declined** with why. Describe the change; don't
+   paste the new wording into the log.
+7. **Read back** the changed section in a few lines, and what was parked. Wait for "next".
+
+Keep to the document's level: ambitions, not promises; no plans or KPIs creeping in. Seek an explicit yes
+before anything is recorded as agreed.
+
+**The endorsement round.** Call it by name, one person at a time. Each says "I endorse it", "I endorse it
+with this change", or "not section 5, because...". Fill their row of the endorsement grid as they answer: in
+each section's cell `data-endorse="yes"`, `"change"`, `"no"`, or `"parked"` when the section has moved to
+the notes. Record each answer on the flow at once, in their words:
+
+```bash
+python3 .imagineering/holon give <run id> workshop --person <id> --note "endorsed" --why "endorsed in the workshop"
+python3 .imagineering/holon give <run id> workshop --person <id> --note "endorsed with a change: <section>, <what>" --why "..."
+python3 .imagineering/holon give <run id> workshop --person <id> --note "not yet: <section>, <why>" --why "..."
+```
+
+- **An objection** to a section: the room rewords it there and then, and the objector is asked again; record
+  their new answer the same way (it replaces the last). If it can't be agreed, the section moves to the
+  exploration notes, its cells become `parked`, and endorsement is of what remains.
+- **The five editorial tests**, checked once, out loud, as the round closes: clarity, credibility,
+  direction, attractiveness, actionability. Mark each on the page (`data-passed="yes"`).
+- **Approved** when every person present has endorsed every remaining section: say so, and set the
+  document's state: `python3 .imagineering/holon set <document id> state="endorsed in the workshop" --why "every member present endorsed it"`.
+- **Someone without their voice heard:** ask them by name and record their own answer. Never record an
+  endorsement nobody gave. Silence is not agreement.
+
+**When it ends.** Remove the reload line and set `data-focus=""`. Leave the endorsement grid and the other
+`workshop-only` parts: they come off when the report is published. Pass the page through the guard
+(`python3 .imagineering/holon guard scan-text < <page>`). Set the version line to the new version. Commit,
+and push on the host's yes, so the absent can see it. Say who still owes an endorsement.
+
+### Endorsing afterwards
+
+For someone who missed the workshop (`my-part` hands them here). Show them the report page, the change log
+in the exploration notes, and what was parked. Go through it section by section as far as they want. Ask for
+their answer in the same three forms and record it on the `workshop` step with
+`give <run id> workshop --person <them> --note "..."`. Leave the page alone: the flow's record is what
+counts now, and the grid comes off at publication. A change they ask for isn't made here: record it in
+their note ("endorsed with a change: ..." or "not yet: ..."), and say the lead decides. Commit, and push on
+their yes.

@@ -18,6 +18,7 @@
     "./processes/meeting/skills/",
     "./processes/workshop/skills/",
     "./processes/research/skills/",
-    "./processes/plan-a-chapter/skills/"
+    "./processes/plan-a-chapter/skills/",
+    "./processes/state-of-the-nation/skills/"
   ]
 }

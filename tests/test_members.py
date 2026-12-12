@@ -2,6 +2,7 @@
 
 import subprocess
 import unittest
+from pathlib import Path
 
 from tests.support import PLUGIN, ProjectCase, cli
 
@@ -87,7 +88,7 @@ class MembersTest(ProjectCase, unittest.TestCase):
         own.parent.mkdir(parents=True, exist_ok=True)
         own.write_text("Our own way.\n")
         self.assertEqual(cli(self.root, "prompt", "team-emails")[1], "Our own way.\n")
-        self.assertEqual(cli(self.root, "prompt", "team-emails", "--where")[1].strip(), str(own))
+        self.assertEqual(Path(cli(self.root, "prompt", "team-emails", "--where")[1].strip()).resolve(), own.resolve())
         own.unlink()
         self.assertEqual(cli(self.root, "prompt", "team-emails", "--where")[1].strip(),
                          str(PLUGIN / "prompts" / "team-emails.md"))
