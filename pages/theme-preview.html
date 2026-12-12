@@ -135,8 +135,9 @@
 <script>
 HP.load(function () {
   HP.masthead("theme-preview.html");
-  document.body.insertBefore(HP.el("div", { "class": "banner", role: "note" },
-    "This is how a problem banner looks."), document.querySelector(".page"));
+  var page = document.querySelector(".page");  /* inside the frame's panel now, not straight in <body> */
+  page.parentNode.insertBefore(HP.el("div", { "class": "banner", role: "note" },
+    "This is how a problem banner looks."), page);
 });
 </script>
 </body>
