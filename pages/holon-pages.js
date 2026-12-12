@@ -37,7 +37,9 @@
       ".icon svg{width:100%;height:100%}" +
       ".icon-chevron{width:0.9em;height:0.9em;transition:transform .15s}" +
       ".nav-more[open]>summary .icon-chevron{transform:rotate(180deg)}" +
-      ".nav{align-items:center}" +
+      /* The menu is one line (links that don't fit move into More); hidden ones stay hidden whatever the theme says. */
+      ".nav{align-items:center;flex-wrap:nowrap!important;flex:1 1 16rem;min-width:0}" +
+      "nav.nav [hidden]{display:none!important}" +
       ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem}" +
       "nav.nav .nav-more-menu a{display:flex;align-items:center;gap:0.4rem}" +
       "nav.nav .nav-more>summary::after{content:none}" +
@@ -638,21 +640,35 @@
       return HP.el("a", { href: l[2] ? HP.fileHref(l[0]) : HP.pages + l[0],
         "class": selected ? "nav-current" : null, "aria-current": selected ? "page" : null }, [HP.icon(l[3]), HP.el("span", {}, l[1])]);
     }
-    var nav = HP.el("nav", { "class": "nav", "aria-label": "Project pages" }, links.map(function (l) {
-      return anchor(l);
-    }).concat([HP.el("details", { "class": "nav-more" }, [
-      HP.el("summary", { "class": moreLinks.some(function (l) {
-        return (l[0] || "").split("/").pop() === currentName;
-      }) ? "nav-current" : null }, [HP.icon("more"), HP.el("span", {}, "More"),
-        HP.icon("chevron")]),
-      HP.el("div", { "class": "nav-more-menu" }, moreLinks.slice(0, 3).map(anchor).concat(own.length ?
-        [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
-    ])]));
+    /* Every main link also has a copy at the top of More, hidden until the link itself doesn't fit. */
+    var spares = links.map(function (l) { var a = anchor(l); a.hidden = true; return a; });
+    var mainLinks = links.map(anchor);
+    var summary = HP.el("summary", {}, [HP.icon("more"), HP.el("span", {}, "More"), HP.icon("chevron")]);
+    var nav = HP.el("nav", { "class": "nav", "aria-label": "Project pages" }, mainLinks.concat([
+      HP.el("details", { "class": "nav-more" }, [summary,
+        HP.el("div", { "class": "nav-more-menu" }, spares.concat(moreLinks.slice(0, 3).map(anchor)).concat(own.length ?
+          [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
+      ])]));
     var header = HP.el("header", { "class": "masthead" }, [
       HP.el("a", { "class": "masthead-name", href: HP.pages + "index.html" }, [
         HP.el("span", { "class": "masthead-logo", "aria-hidden": "true" }),
         HP.el("span", { "class": "masthead-text" }, holon.name || "Project")]), nav]);
     document.body.insertBefore(header, document.body.firstChild);
+    /* The menu keeps to one line: links that don't fit go into More, from the right. */
+    function fit() {
+      mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
+      for (var i = mainLinks.length - 1; i > 0 && nav.scrollWidth > nav.clientWidth + 1; i--) {
+        mainLinks[i].hidden = true;
+        spares[i].hidden = false;
+      }
+      var inMore = moreLinks.some(function (l) { return (l[0] || "").split("/").pop() === currentName; }) ||
+        links.some(function (l, i) { return mainLinks[i].hidden && (l[0] || "").split("/").pop() === currentName; });
+      summary.className = inMore ? "nav-current" : "";
+    }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(header);
+    else window.addEventListener("resize", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     document.title = (document.title ? document.title + ": " : "") + (holon.name || "Project");
   };
 

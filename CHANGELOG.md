@@ -21,6 +21,8 @@ change it makes, and `migrations.json` lists them in order.
 - **Every theme still applies.** The layout ships in `holon-pages.js`, ahead of the theme, so a project's
   `theme.css` from before it (which sync never rewrites) skins the new frame without a change. New classes
   for a theme to style are in `CLASSES.md` and shown on the theme preview page; an overdue counter is new.
+- **The menu keeps to one line.** On every page, menu links that don't fit the window move into More, from
+  the right, and come back as it widens.
 
 ## 11 December 2026: the start steps stay local and survive email
 
