@@ -146,6 +146,24 @@ p, ul, ol { margin: 0 0 0.9rem; }
 .dock-say .muted { margin-left: 0.3rem; }
 .ask .button { border-radius: 999px; font-size: 0.88rem; }
 
+/* ---- Help: the prompt to start with, tiles, and the full lists folded away ---- */
+
+.prompt { background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 1.2rem 1.4rem; margin: 0 0 2rem;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent); }
+.prompt-text { font-family: var(--serif); font-size: 1.25rem; line-height: 1.45; margin: 0 0 0.8rem; }
+.prompt-text::before { content: "\201C"; color: var(--accent); } .prompt-text::after { content: "\201D"; color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.7rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; padding: 0.8rem 1rem; background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 8px; color: var(--ink); text-decoration: none; text-align: left; font: inherit; }
+a.tile:hover, button.tile:hover { border-color: var(--accent); }
+.say { cursor: pointer; }
+.say > span:first-child { font-weight: 600; color: var(--accent); }
+.path > .tile { position: relative; }
+.path > .tile:not(:last-child)::after { content: "\2192"; position: absolute; right: -0.62rem; top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 700; }
+@media (max-width: 40rem) { .path > .tile:not(:last-child)::after { content: "\2193"; right: auto; left: 50%; top: auto; bottom: -0.95rem; transform: translateX(-50%); } }
+.fold { border-top: 1px solid var(--rule); }
+.fold > summary { cursor: pointer; padding: 0.7rem 0; font-weight: 600; }
+
 /* ---- lists and items ---- */
 
 .list { list-style: none; padding: 0; margin: 0 0 1rem; }

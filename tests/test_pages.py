@@ -55,8 +55,8 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
-        self.assertEqual(labels, ["Home", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "To-dos",
-                                  "History", "Time", "About"])
+        self.assertEqual(labels, ["Home", "Help", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
+                                  "To-dos", "History", "Time"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")

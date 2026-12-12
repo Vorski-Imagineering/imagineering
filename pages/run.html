@@ -33,7 +33,7 @@ HP.load(function () {
   function drawList() {
     document.title = "Flows: " + (HP.holon().name || "Project");
     main.appendChild(E("h1", {}, "Flows"));
-    main.appendChild(E("p", { "class": "lede" }, "Each flow is one time the team goes through a journey together, such as planning a chapter or asking everyone the same questions. The journeys are on the About page."));
+    main.appendChild(E("p", { "class": "lede" }, "Each flow is one time the team goes through a journey together, such as planning a chapter or asking everyone the same questions. The journeys are on the Help page."));
     var runs = HP.runs();
     if (!runs.length) {
       main.appendChild(E("p", { "class": "empty" }, "No flows yet. Ask the assistant in your session to start one, for example: let's plan the next chapter."));
