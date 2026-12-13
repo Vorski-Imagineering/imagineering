@@ -36,6 +36,25 @@ change it makes, and `migrations.json` lists them in order.
   you can say (each copies itself), what each page shows, and how the work is organised (journey, flow,
   steps, documents). The full lists of skills, journeys and kinds of document are folded away at the bottom;
   a link to a journey from a flow's page opens its list.
+## 13 December 2026: State of the Nation starts from the year's record
+
+- **Research comes first.** Before anyone is asked anything, the assistant reads what the year's record
+  already says: the project's records, its Git history and its sub-projects', meeting notes, and, on the
+  lead's yes, the team's shared conversations and email the lead's assistant can reach. The baseline it
+  writes holds the arc of the year, what we built, where we stand, what we learned and who we worked with,
+  each claim cited. It says nothing about next year, so nobody's answers are steered; what the record says
+  about next year goes to the synthesiser instead. Notes from messages and email never enter the project.
+- **New questions, each feeding a part of the report:** where we started the year and where we are now;
+  what we've learned; what we want to achieve next year; who we want alongside us; how we'd tell our story.
+  They ask about the whole journey, not one highlight.
+- **Three passes from answers to report:** points (one idea each, tagged by question and person), a **theme
+  map** sorted by a rule (shared: two or more people and nobody against; emerging: one person or only the
+  record; explore: people pull apart; gaps), then report v1, each section written from its question's
+  themes. The theme map is recorded as a summary, for the team only.
+- **The report has six sections:** who we are, our year, what we learned, where we're heading, who we're
+  for, join us.
+- No data format change and no migration.
+
 ## 12 December 2026: the State of the Nation journey
 
 - **A new journey, `state-of-the-nation`.** A team celebrates its year and tells the world, in a short public

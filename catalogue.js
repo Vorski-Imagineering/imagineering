@@ -385,7 +385,7 @@ HOLON.data("catalogue", [
         "kind": "person",
         "ref": "starter"
       },
-      "gives": "the invitation, the questions and the factual baseline",
+      "gives": "the invitation, the questions and the baseline from the year's record",
       "uses": [
         "document",
         "decision",
@@ -433,7 +433,8 @@ HOLON.data("catalogue", [
         "document"
       ],
       "makes": [
-        "document"
+        "document",
+        "summary"
       ],
       "skill": "state-of-the-nation"
     },
