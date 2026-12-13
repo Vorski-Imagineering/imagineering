@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 13 December 2026: a LinkedIn-article prompt
+
+- **New shared prompt, `linkedin-article`.** A long-form article in the author's own voice, about an idea, a way of working or an experiment, with an optional short post to share it. It sets out:
+  - how to find the one idea and learn the author's voice from their own words;
+  - what makes a good article: honest about where things stand, and careful with research;
+  - the same never-in-public rules as `build-in-public`, plus the author's private life;
+  - a guard scan, and the author posts it themselves.
+
+  Sync copies it into each project's `.imagineering/project/prompts/` when the project has none of that name.
+
 ## 12 December 2026: one frame around every page
 
 - **Every page sits in the same frame.** A dark band holds the menu at the top and the assistant's bar at the
