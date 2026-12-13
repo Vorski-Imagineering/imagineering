@@ -165,21 +165,27 @@ class SkillsTest(unittest.TestCase):
         folder = PLUGIN / "processes" / "state-of-the-nation"
         steer = (folder / "skills" / "state-of-the-nation" / "SKILL.md").read_text(encoding="utf-8")
         page = (folder / "templates" / "report.html").read_text(encoding="utf-8")
-        for section in ("who-we-are", "what-we-built", "where-we-stand", "what-excites-us", "what-we-hope-to-achieve",
-                        "who-we-work-with", "join-us"):
+        for section in ("who-we-are", "our-year", "what-we-learned", "where-were-heading", "who-were-for", "join-us"):
             self.assertIn(f'id="{section}"', page)
+        self.assertEqual(page.count('<td data-endorse=""></td>'), 6)  # one cell per section in the grid
         workshop = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
         reload_line = workshop[workshop.index("<!-- Shows edits"):workshop.index("</body>")]
         self.assertIn(reload_line, page)  # the same reload line as the workshop page, removed when it ends
         for needed in ('id="endorsement"', 'data-endorse=""', "workshop-only", ".changed", 'href="report-print.css"'):
             self.assertIn(needed, page)
         for template in ("invitation.md", "questions.md", "baseline.md", "exploration-notes.md", "prompts.md",
-                         "report-print.css"):
+                         "report-print.css", "theme-map.md"):
             self.assertTrue((folder / "templates" / template).is_file(), template)
             self.assertIn(template, steer)
         for needed in ("soft seal", "draft in the lead's name", "Never send it", "publish-check", "doc-page --pdf",
-                       "explicit yes", "Gap"):
+                       "explicit yes", "Gap", "only on\n   the lead's yes", "No statements about next year", "--type summary"):
             self.assertIn(needed, steer)
+        prompts = (folder / "templates" / "prompts.md").read_text(encoding="utf-8")
+        for needed in ("## Researcher", "pass 1: points", "pass 2: the theme map", "pass 3: report v1",
+                       "two or more people hold it, and nobody pulls against it", "never as what went wrong"):
+            self.assertIn(needed, prompts)
+        questions = (folder / "templates" / "questions.md").read_text(encoding="utf-8")
+        self.assertEqual(sum(1 for line in questions.splitlines() if line[:3] in {f"{n}. " for n in range(1, 6)}), 5)
 
     def test_editorial_workshop_and_interviewer_mode(self):
         run = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
