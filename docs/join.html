@@ -27,7 +27,7 @@
   <ul>
     <li>A GitHub account, with access to the project's repository. Whoever invited you will add you.</li>
     <li><a href="https://claude.com/claude-code">Claude Code</a> or Codex on your computer.</li>
-    <li>Git and Python 3. Most computers have them; your agent can help if yours doesn't.</li>
+    <li>Git and Python 3. If your computer doesn't have them, your agent installs them when you add the plugin: on Windows with winget, on a Mac with Apple's command line tools (never Homebrew), with one restart of the app at most.</li>
   </ul>
 
   <h2>Set up</h2>
@@ -40,7 +40,10 @@
 <pre><code>codex plugin marketplace add Vorski-Imagineering/imagineering
 codex plugin add imagineering@vorski-imagineering</code></pre>
     </li>
-    <li><strong>Get the project</strong>Clone the repository you were invited to, then open your agent in its folder. Your welcome email has the link.</li>
+    <li><strong>Get the project</strong>Ask your agent to join it, with the repository from your welcome email:
+<pre><code>Join the project: clone the GitHub repository owner/name into the folder
+Documents/Imagineering in my home folder.</code></pre>
+      It sets up what your computer still needs, signs you in to GitHub in your browser, accepts your invitation and clones the project. Then open your agent in that folder.</li>
     <li><strong>Introduce yourself</strong>Tell your agent who you are, for example:
 <pre><code>I'm Ana Silva. Set me up in this project, show the dashboard,
 and tell me what's waiting on me.</code></pre>

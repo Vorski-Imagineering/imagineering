@@ -3,8 +3,11 @@
 # computer (.imagineering/holon finds it; without it the commit is refused), then run the project's own
 # check, .imagineering/hooks/pre-commit.local, if it has one. Sync rewrites this file, never the local one.
 root=$(git rev-parse --show-toplevel) || exit 1
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "Commit refused: the sensitive-information check needs python3." >&2
-  exit 1
-fi
-exec python3 "$root/.imagineering/holon" pre-commit "$@"
+# python3, else py -3 or python (on Windows, python3 is often the Microsoft Store's stand-in, not Python).
+for python in python3 "py -3" python; do
+  if $python -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then
+    exec $python "$root/.imagineering/holon" pre-commit "$@"
+  fi
+done
+echo "Commit refused: the sensitive-information check needs Python 3." >&2
+exit 1

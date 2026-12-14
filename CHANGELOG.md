@@ -10,6 +10,27 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 14 December 2026: joining from a clean Windows or Mac computer
+
+- **The plugin comes first, then "Join the project".** The start prompt now adds the plugin (it is public, no
+  GitHub account needed) before the project is cloned, so the `join-project` skill is there to do the rest.
+  Adding the plugin needs Git, so on a computer without it that step installs Git and Python 3 first.
+- **`join-project` sets up the computer in one check and one batch.** It checks Git, Python 3 and the GitHub
+  sign-in, says in one line what is missing and how long it takes, then installs it all at once:
+  - **Windows:** `winget` installs Git and Python 3.12 together (approve each Windows prompt), then one
+    restart of the Claude app. GitHub sign-in is Git's own "Sign in with your browser" window on the first
+    clone; `gh` isn't needed, and the invitation is accepted on its GitHub page.
+  - **Mac:** never Homebrew. Apple's command line tools bring Git and Python 3; GitHub's `gh` is downloaded
+    into `~/.local/bin` with no password, and the browser sign-in happens while the tools install. No restart.
+- **`python3` on Windows.** It is often the Microsoft Store's stand-in, not Python. The plugin's session
+  hooks, the pre-commit check and the data merge driver now fall back to `py`, then `python`; the project's
+  AGENTS.md and the session-start note say to run `py .imagineering/holon` there.
+
+  Sync rewrites each project's pre-commit hook and AGENTS.md section on the next `doctor --fix`; the merge
+  driver is set per computer.
+- **For testers:** `docs/testing/join-on-a-clean-computer.md` is the script to time a join on a clean
+  computer.
+
 ## 14 December 2026: summaries by kind of meeting, always our own
 
 - **A summary fits the kind of meeting.** The `transcript-summary` prompt now starts from what kind of meeting

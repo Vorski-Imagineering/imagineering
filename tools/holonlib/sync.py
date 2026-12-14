@@ -141,8 +141,28 @@ def runs_from_plugin(root):
     return (Path(root) / SHIM).is_file() and not has_copy(root)
 
 
+def _windows():
+    return os.name == "nt"
+
+
+def python_command():
+    """How Git starts Python on this computer: python3, except on Windows, where python3 is often the
+    Microsoft Store's stand-in rather than Python; there the first of python3, the py launcher and python
+    that runs."""
+    if not _windows():
+        return "python3"
+    for candidate in ("python3", "py -3", "python"):
+        try:
+            if subprocess.run(candidate.split() + ["-c", ""], capture_output=True, timeout=20).returncode == 0:
+                return candidate
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return "python"
+
+
 def driver(root):
-    return DRIVER if (Path(root) / SHIM).is_file() else COPY_DRIVER
+    command = DRIVER if (Path(root) / SHIM).is_file() else COPY_DRIVER
+    return command.replace("python3", python_command(), 1)
 
 
 def _write(path, data, changed, root, executable=False):

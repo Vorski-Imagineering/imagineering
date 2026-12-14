@@ -4,14 +4,20 @@
       {
         "matcher": "startup|resume|clear|compact",
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"" }
+          {
+            "type": "command",
+            "command": "if python3 -c '' >/dev/null 2>&1; then python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"; elif py -3 -c '' >/dev/null 2>&1; then py -3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"; else python \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"; fi"
+          }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-end\"" }
+          {
+            "type": "command",
+            "command": "if python3 -c '' >/dev/null 2>&1; then python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-end\"; elif py -3 -c '' >/dev/null 2>&1; then py -3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session-end\"; else python \"${CLAUDE_PLUGIN_ROOT}/hooks/session-end\"; fi"
+          }
         ]
       }
     ]
