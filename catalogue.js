@@ -808,7 +808,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "summarise-meeting",
   "name": "summarise-meeting",
-  "purpose": "Sum up a long meeting that covered several topics and documents as a sectioned summary, in two passes over the whole transcript (one for the discussion, topic by topic; one for the decisions and actions, each with a timestamp and a quote), then merged, checked and kept beside the transcript with its page.",
+  "purpose": "Sum up a meeting from its transcript, in the summary that fits the kind of meeting it was (an exploration, a planning meeting, a round of updates, an interview, or a long meeting over many topics), with every point labelled decided, proposed, idea, view, report or question and whose it is. Two independent readings of the whole transcript, merged and checked, never from a recording service's summary, kept beside the transcript with its page and naming the prompt it followed.",
   "process": "meeting"
 },
 {

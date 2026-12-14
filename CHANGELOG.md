@@ -10,6 +10,27 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 14 December 2026: summaries by kind of meeting, always our own
+
+- **A summary fits the kind of meeting.** The `transcript-summary` prompt now starts from what kind of meeting
+  it was: an **exploration** (thinking aloud, "just my view"), a **planning** meeting, a round of
+  **updates**, an **interview**, or a **long** meeting over many topics (sectioned, with its kind's labels).
+  The reader's shapes (quick recap, decisions and actions, what's mine, themes) stay, and use the same labels.
+- **Every point is labelled and owned:** decided, proposed, idea, view, report or question, with whose it
+  is. An idea or a view is never written as a decision; a decision questioned again is *open again*, not
+  cancelled.
+- **Every summary names the prompt it followed.** A `Written following` line in its header (in chat, its
+  first line) gives the summary, the kind of meeting, and why.
+- **Never a recording service's summary.** Fathom's takeaways and action items turned an exploration call's
+  views into decisions. `summarise-meeting` and `log-meeting` no longer read them, even as candidates or as a
+  check, and a transcript kept in a project keeps only its header and the transcript.
+- **`summarise-meeting` sums up any meeting,** not only long ones: it picks the kind (and says why, or asks),
+  runs both readings, and its decisions reading now lists what *sounds like a decision but isn't one*.
+  `log-meeting` drafts from that summary and records no idea or view as a decision.
+
+  Projects keep their own copy of the prompt; `doctor` says the plugin's is newer, and
+  `holon.py prompt transcript-summary --update` takes it on the person's yes.
+
 ## 13 December 2026: a LinkedIn-article prompt
 
 - **New shared prompt, `linkedin-article`.** A long-form article in the author's own voice, about an idea, a way of working or an experiment, with an optional short post to share it. It sets out:

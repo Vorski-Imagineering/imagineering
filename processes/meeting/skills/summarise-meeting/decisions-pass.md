@@ -19,6 +19,19 @@ A decision is something the meeting settled about what will be done or how.
   someone disagreed, say so.
 - Each decision in one sentence anyone could act on.
 
+## Sounds like a decision, isn't one
+
+List separately every point a quick reader (or a machine summary) would take for a decision but that the
+transcript shows is not one:
+
+- an **idea**: floated to think about ("I wonder if…", "maybe we could…"), not put up for a decision;
+- a **view**: someone's own reading ("I think spring is not going"), especially where they said so ("this
+  is my personal opinion", "it doesn't need to be true");
+- an earlier decision **questioned, not undone**: it is open again, not cancelled.
+
+Give each with whose it is, the timestamp and the quote that shows what it is. In an exploration this list
+is often longer than the decisions, and it may be the only list with anything in it.
+
 ## Actions
 
 An action is something **someone took on**: "I'll do X", "I can do that by Friday", or a clear yes to being
@@ -45,6 +58,7 @@ or missing stretches too.
 ## Rules
 
 - Only what was said. Never add a decision, task, owner or date that isn't in the transcript.
+- A loose next step ("let's try Friday") is an action marked *tentative*.
 - Direct language: *is*, *will*; no hedges. Where it is unclear whether something was agreed, say so plainly
   and list it as proposed.
 
@@ -63,6 +77,10 @@ Markdown, in this shape, as your final report:
 
 | Who | What | By when | When said | Evidence |
 |---|---|---|---|---|
+
+## Sounds like a decision, isn't one
+
+- Idea / View / Open again (<who>): <the point> (hh:mm:ss, <who>: "<quote>")
 
 ## Asked, not taken on
 
