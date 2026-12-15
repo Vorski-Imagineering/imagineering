@@ -49,18 +49,22 @@ who changes the document. Discussion stays human; you take the words that should
 of the Nation, the report and the exploration notes). Read the editor prompt
 (`python3 .imagineering/holon template state-of-the-nation/prompts.md`) and the places marked to discuss.
 Check the page still has its reload line at the end, open it, and ask the host to share it. Ask everyone to
-start with their name when they speak to you ("Ana: in section 6..."), unless you can tell who it is.
+start with their name when they speak to you ("Ana: in section 4..."), unless you can tell who it is.
 
-**The agenda** (60 to 75 minutes; the State of the Nation sections):
+**The agenda** (60 minutes and a 15-minute buffer; the State of the Nation report's five sections):
 
 | Time | Section | Lens |
 |---|---|---|
-| 0 to 5 | Opening: what we did this year, in two minutes | celebration |
-| 5 to 15 | 1 to 3: who we are, this year, where we stand | **Recognition**: is this us? |
-| 15 to 35 | 4 to 6: next year, what we'd love to achieve, who we work with | **Enrichment**: what would make it richer or truer? |
-| 35 to 45 | 7: join us | **Enrichment**: are the invitations specific and attractive? |
-| 45 to 60 | the whole document | **Endorsement** round |
+| 0 to 5 | Opening: the year's arc, read in two minutes | celebration |
+| 5 to 15 | 1 Who we are and why it matters, 2 Our year | **Recognition**: is this us? |
+| 15 to 25 | 3 What we learned | **Recognition**: is it true, and said warmly? |
+| 25 to 40 | 4 Where we're heading: the next three to six months, then the bigger goals | **Enrichment**: what would make it richer or truer? Most places marked to discuss are here. |
+| 40 to 50 | 5 Join us | **Enrichment**: is the invitation specific and exciting? |
+| 50 to 60 | the whole document | **Endorsement** round, then the five editorial tests |
 | 60 to 75 | buffer for what endorsement turns up | |
+
+With two or three people, keep the times shorter rather than filling them. For another document, use its own
+sections with the same lenses.
 
 **For each section:**
 
@@ -69,7 +73,7 @@ start with their name when they speak to you ("Ana: in section 6..."), unless yo
    to discuss in this section, if there is one.
 2. **Listen.** Turn each point meant for the page into one of: a **correction**, an **addition**, a
    **suggested wording**, a **concern**, a **question**, or a **park** ("this is a real disagreement; set it
-   aside"). Say it back in one line: "Section 6, addition from Ana: regional business networks, not just
+   aside"). Say it back in one line: "Section 5, addition from Ana: regional business networks, not just
    conferences." Nobody waits for a turn.
 3. **Edit.** Apply a correction or a wording at once. Merge an addition into the text rather than tacking it
    on. Wrap what changed in `<mark class="changed">` (or add `changed` to the element) so the room sees it on
@@ -90,7 +94,7 @@ Keep to the document's level: ambitions, not promises; no plans or KPIs creeping
 before anything is recorded as agreed.
 
 **The endorsement round.** Call it by name, one person at a time. Each says "I endorse it", "I endorse it
-with this change", or "not section 5, because...". Fill their row of the endorsement grid as they answer: in
+with this change", or "not section 4, because...". Fill their row of the endorsement grid as they answer: in
 each section's cell `data-endorse="yes"`, `"change"`, `"no"`, or `"parked"` when the section has moved to
 the notes. Record each endorsement on the flow at once, in their words:
 
