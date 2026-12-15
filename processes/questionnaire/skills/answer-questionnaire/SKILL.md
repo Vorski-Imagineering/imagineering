@@ -33,6 +33,12 @@ python3 .imagineering/holon give <run id> <step> --artifact <response id> --why 
 
 ## Interviewer mode
 
+**Stay on the flow.** When the person names the flow ("help me answer the State of the Nation questions, flow
+`<run id>`... nothing else for now"), go straight to its questionnaire: pull, find it with
+`status <run id> --json`, and begin. Don't show the dashboard, other waiting items, suggestions or session
+notes, and don't offer other work until the response is recorded. Afterwards, one line on what's next in
+this flow is enough.
+
 A conversation rather than a form, ten to fifteen minutes, by voice or in writing. For State of the Nation,
 read the interviewer prompt first: `python3 .imagineering/holon template state-of-the-nation/prompts.md`.
 The steps above still hold, with these changes:

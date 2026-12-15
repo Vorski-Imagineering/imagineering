@@ -184,6 +184,10 @@ class SkillsTest(unittest.TestCase):
         for needed in ("## Researcher", "pass 1: points", "pass 2: the theme map", "pass 3: report v1",
                        "two or more people hold it, and nobody pulls against it", "never as what went wrong"):
             self.assertIn(needed, prompts)
+        invitation = (folder / "templates" / "invitation.md").read_text(encoding="utf-8")
+        for needed in ("(flow [run id])", "Nothing else for now", "Pull the latest from the repository"):
+            self.assertIn(needed, invitation)  # the answer prompt names the flow, so nothing else gets in the way
+        self.assertIn("answer prompt", steer)
         questions = (folder / "templates" / "questions.md").read_text(encoding="utf-8")
         self.assertEqual(sum(1 for line in questions.splitlines() if line[:3] in {f"{n}. " for n in range(1, 6)}), 5)
 
