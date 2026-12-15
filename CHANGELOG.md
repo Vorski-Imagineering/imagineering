@@ -67,6 +67,16 @@ change it makes, and `migrations.json` lists them in order.
   you can say (each copies itself), what each page shows, and how the work is organised (journey, flow,
   steps, documents). The full lists of skills, journeys and kinds of document are folded away at the bottom;
   a link to a journey from a flow's page opens its list.
+## 15 December 2026: State of the Nation's questions, as the team chose them
+
+- **The five questions:** where did we start the year, and where are we now; what will we focus on in the
+  next three to six months, and what bigger goals are we moving towards, even if we don't yet know where
+  they'll land; what did we learn this year; who do we need to join us next year, and why would it be
+  exciting for them; how do we fit into the bigger narratives in the world, looking back and forward.
+- **The report has five sections:** who we are and why it matters, our year, what we learned, where we're
+  heading (the next months concretely, the bigger goals as direction), and join us (which now also says who
+  we serve).
+
 ## 13 December 2026: State of the Nation starts from the year's record
 
 - **Research comes first.** Before anyone is asked anything, the assistant reads what the year's record

@@ -165,9 +165,9 @@ class SkillsTest(unittest.TestCase):
         folder = PLUGIN / "processes" / "state-of-the-nation"
         steer = (folder / "skills" / "state-of-the-nation" / "SKILL.md").read_text(encoding="utf-8")
         page = (folder / "templates" / "report.html").read_text(encoding="utf-8")
-        for section in ("who-we-are", "our-year", "what-we-learned", "where-were-heading", "who-were-for", "join-us"):
+        for section in ("who-we-are", "our-year", "what-we-learned", "where-were-heading", "join-us"):
             self.assertIn(f'id="{section}"', page)
-        self.assertEqual(page.count('<td data-endorse=""></td>'), 6)  # one cell per section in the grid
+        self.assertEqual(page.count('<td data-endorse=""></td>'), 5)  # one cell per section in the grid
         workshop = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
         reload_line = workshop[workshop.index("<!-- Shows edits"):workshop.index("</body>")]
         self.assertIn(reload_line, page)  # the same reload line as the workshop page, removed when it ends
