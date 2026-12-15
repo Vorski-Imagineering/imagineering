@@ -67,6 +67,15 @@ change it makes, and `migrations.json` lists them in order.
   you can say (each copies itself), what each page shows, and how the work is organised (journey, flow,
   steps, documents). The full lists of skills, journeys and kinds of document are folded away at the bottom;
   a link to a journey from a flow's page opens its list.
+## 15 December 2026: the State of the Nation invitation names its flow
+
+- **An answer prompt in the invitation.** It asks each member to paste a short prompt that names the flow
+  ("help me answer the State of the Nation 2026 questions (flow …). Nothing else for now."), so their
+  assistant goes straight to the questions instead of the dashboard and everything else waiting in the
+  project. Reminders from `remind` carry the same prompt.
+- **`answer-questionnaire` stays on the flow** when the person names it: no dashboard, other items or
+  suggestions until the answers are recorded.
+
 ## 15 December 2026: State of the Nation's questions, as the team chose them
 
 - **The five questions:** where did we start the year, and where are we now; what will we focus on in the

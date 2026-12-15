@@ -54,7 +54,9 @@ stops the first answers setting the tone.
 3. **The questions.** Copy `state-of-the-nation/questions.md` to the folder and fill in the year and dates.
    The lead may reword them; keep five, each feeding its part of the report.
 4. **The invitation.** Copy `state-of-the-nation/invitation.md` to the folder and fill it in: the dates, the
-   lead's name, the baseline. The lead changes it freely. It is a **draft in the lead's name**: show it to
+   lead's name, the baseline, and the **answer prompt** with this flow's run id. That prompt is how each
+   member reaches the questions without the rest of the project getting in the way: keep it as it is,
+   and never replace it with the project's general start prompt or "what's waiting on me?". The lead changes it freely. It is a **draft in the lead's name**: show it to
    copy, or put it in their mail drafts if a mail tool can. Never send it.
 5. **Check** each file with `python3 .imagineering/holon guard scan-text < <file>`: no contact details.
 6. **Record them**, once the lead has read and corrected them:
@@ -79,8 +81,10 @@ JSON
 
 ## 2. Reflect (each member, in their own session)
 
-Each person says "what's waiting on me?" and `my-part` hands them to `answer-questionnaire`, which runs in
-**interviewer mode** for this journey. While waiting, offer the lead reminders with `remind` (drafts).
+Each person pastes the answer prompt from the invitation, which names this flow, and `answer-questionnaire`
+runs in **interviewer mode** for it. ("What's waiting on me?" also gets there, through `my-part`, but brings
+the rest of the project with it.) While waiting, offer the lead reminders with `remind` (drafts); every
+reminder carries the same answer prompt, with the run id.
 
 If the deadline passes, nothing happens by itself. The lead decides to wait or go on. To go on:
 `python3 .imagineering/holon step <run id> reflect --band finished --state "went on without <names>" --why "<lead>'s call"`,
