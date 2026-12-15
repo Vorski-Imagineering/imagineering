@@ -3,7 +3,7 @@
   The State of the Nation report: one page that is the web report and, printed, the two-page PDF.
   Copy beside report-print.css (holon template state-of-the-nation/report.html <folder>/) and fill every {{...}}.
 
-  - The six sections keep their ids: the change log and the endorsement grid point to them. Each is written
+  - The five sections keep their ids: the change log and the endorsement grid point to them. Each is written
     from the themes of the question that feeds it (prompts.md); its <!-- from: --> comment names them, for the
     editor, and is removed before publishing.
   - Shared direction is plain text. An emerging possibility is <p class="possibility">: it reads as an
@@ -86,14 +86,14 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--acce
   <header class="report-head">
     <p class="kicker">State of the Nation {{year}}</p>
     <h1>{{Project}}</h1>
-    <p class="lede">{{One or two sentences: who we are and where we're heading, from the answers to question 5. The line a reader remembers.}}</p>
+    <p class="lede">{{One or two sentences: who we are and where we're heading, from the answers to questions 5 and 2. The line a reader remembers.}}</p>
     <p class="workshop-only version">Report v{{n}}, {{drafted or edited}} {{D Mon YYYY}}. Changes are highlighted.</p>
   </header>
 
   <section class="report-section" id="who-we-are" data-section="1" aria-labelledby="who-we-are-title">
-    <h2 id="who-we-are-title"><span class="number">1</span>Who we are</h2>
+    <h2 id="who-we-are-title"><span class="number">1</span>Who we are and why it matters</h2>
     <!-- from: question 5 themes, the baseline -->
-    <p>{{Who we are, what we do, for whom, and why it matters, in the team's voice.}}</p>
+    <p>{{Who we are, what we do, and the bigger story in the world our work belongs to, in the team's voice.}}</p>
     <p class="web-only">{{More of the story, for the web report only.}}</p>
   </section>
 
@@ -109,28 +109,23 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--acce
 
   <section class="report-section" id="what-we-learned" data-section="3" aria-labelledby="what-we-learned-title">
     <h2 id="what-we-learned-title"><span class="number">3</span>What we learned</h2>
-    <!-- from: question 2 themes, the baseline's changes of course -->
+    <!-- from: question 3 themes, the baseline's changes of course -->
     <p>{{What we now know and do differently, warm and brief. Never what went wrong.}}</p>
   </section>
 
   <section class="report-section" id="where-were-heading" data-section="4" aria-labelledby="where-were-heading-title">
     <h2 id="where-were-heading-title"><span class="number">4</span>{{next year}}: where we're heading</h2>
-    <!-- from: question 3 themes -->
-    <p>{{Shared direction: the future we want to bring about, at the level of vision and dreams. Ambitions, not promises.}}</p>
+    <!-- from: question 2 themes -->
+    <p>{{The next few months: what we'll focus on, concretely.}}</p>
+    <p>{{The bigger goals we're moving towards, as direction, not dates. Ambitions, not promises.}}</p>
     <p class="possibility">{{An emerging possibility, written as an exploration or an invitation.}}</p>
     <aside class="workshop-only to-discuss">{{Where answers differed or were thin, as a concrete question for the room.}}</aside>
   </section>
 
-  <section class="report-section" id="who-were-for" data-section="5" aria-labelledby="who-were-for-title">
-    <h2 id="who-were-for-title"><span class="number">5</span>Who we're for</h2>
+  <section class="report-section" id="join-us" data-section="5" aria-labelledby="join-us-title">
+    <h2 id="join-us-title"><span class="number">5</span>Join us</h2>
     <!-- from: question 4 themes, the baseline's who we worked with -->
-    <p>{{The people and organisations we serve and work with, and what we create together.}}</p>
-  </section>
-
-  <section class="report-section" id="join-us" data-section="6" aria-labelledby="join-us-title">
-    <h2 id="join-us-title"><span class="number">6</span>Join us</h2>
-    <!-- from: question 4 themes -->
-    <p>{{Why someone would want to take part.}}</p>
+    <p>{{Who we serve and work with, and why our journey is an exciting one to join.}}</p>
     <div class="invitation"><strong>Customers</strong> {{What we invite them to}}</div>
     <div class="invitation"><strong>Partners</strong> {{...}}</div>
     <div class="invitation"><strong>Collaborators</strong> {{...}}</div>
@@ -143,9 +138,9 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--acce
   <section class="workshop-only" id="endorsement" aria-labelledby="endorsement-title">
     <h2 id="endorsement-title">Endorsement</h2>
     <table>
-      <thead><tr><th scope="col">Who</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th></tr></thead>
+      <thead><tr><th scope="col">Who</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th></tr></thead>
       <tbody>
-        <tr data-person="{{person-id}}"><th scope="row">{{Name}}</th><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td></tr>
+        <tr data-person="{{person-id}}"><th scope="row">{{Name}}</th><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td><td data-endorse=""></td></tr>
       </tbody>
     </table>
     <p class="key">&#10003; endorsed &middot; &#10003; + endorsed with a change &middot; not yet &middot; parked: moved to the exploration notes</p>

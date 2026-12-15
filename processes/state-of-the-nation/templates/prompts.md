@@ -24,10 +24,10 @@ Each question feeds a known part of the report:
 | Question | Feeds |
 |---|---|
 | 1. Where did we start the year, and where are we now? | **Our year** |
-| 2. What have we learned? | **What we learned** |
-| 3. What do we want to achieve next year? | **Where we're heading** |
-| 4. Who do we want alongside us? | **Who we're for**, **Join us** |
-| 5. How would you tell our story to someone who doesn't know us? | **Who we are**, and the report's opening line |
+| 2. What will we focus on in the next three to six months, and what bigger goals are we moving towards? | **Where we're heading**: the near term as what we're doing next, the bigger goals as direction |
+| 3. What did we learn this year? | **What we learned** |
+| 4. Who do we need to join us, and why would it be exciting for them? | **Join us**, with who we serve from the record |
+| 5. How do we fit into the bigger narratives in the world? | **Who we are and why it matters**, and the report's opening line |
 
 ## Researcher: what the record already says
 
@@ -84,7 +84,7 @@ Ask the five questions one at a time. Take each answer as they give it, by voice
 follow-up, two at most, only where an answer is vague, abstract or especially interesting: "What would that
 look like?", "Who in particular?", "Can you give an example?". If they reach for one highlight, invite the
 whole journey: "And how did that fit the year as a whole?". If they slip into what went wrong, invite what
-we now know because of it. Don't argue, steer, add your own view, or turn it into a long interview. Ten to
+we now know because of it. On the bigger goals, don't press for where they'll land: a direction is enough. Don't argue, steer, add your own view, or turn it into a long interview. Ten to
 fifteen minutes in all.
 
 At the end, read back a short summary for each question in their own words, keeping what is distinctive,
@@ -137,6 +137,9 @@ is not a strategy, a plan, a roadmap or a set of KPIs.
   "we will".
 - **For future exploration** stays out of the report. It goes into the exploration notes, each view in its
   owner's words, by name. Never resolve it, reconcile it artificially or hide it in vague wording.
+- **Where we're heading** has two parts: what we'll focus on in the next months, written concretely, and
+  the bigger goals we're moving towards, written as direction. Never give the bigger goals a date or a
+  landing point the team didn't name.
 - **What we learned** is warm and brief: what we now know and do differently. Anything sharper goes to the
   exploration notes, not the report.
 - **Ambitions are ambitions, not promises.** Invent no commitment, number or date. A target that slipped in

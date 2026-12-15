@@ -98,7 +98,7 @@ the draft trustworthy: the team can see why each sentence is there.
    people, nobody against), **emerging** (one person or only the record, nobody against), **explore**
    (people pull apart), **gap**. Check that every person's points are somewhere; name missing voices.
 3. **Report v1.** Copy the templates: `python3 .imagineering/holon template state-of-the-nation/report.html
-   <folder>/`, the same for `report-print.css` and `exploration-notes.md`. Write the page's six sections,
+   <folder>/`, the same for `report-print.css` and `exploration-notes.md`. Write the page's five sections,
    keeping their ids, each from the themes of the question that feeds it (the table at the top of
    `prompts.md`), and the baseline's facts:
    - **shared direction**: plain text, the backbone, in the team's "we";
