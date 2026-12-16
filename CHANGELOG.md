@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: handover
+
+- **New skill `handover`** saves where a working thread stands as a note in `Documents/handovers/`, with an index,
+  so another person or session can continue it. It sorts each thread into a note or a mission (a flow on a
+  journey from the project's own catalogue, by five signals, siblings merged first). From a coordinating session it
+  lists the day's sessions, triages them in one list and asks each to write its own note; one session then records,
+  commits and pushes. Without the Claude desktop session tools it hands over the current session only.
+- **`wrap-up` offers it** when a thread continues. No change to the data format; nothing for projects to migrate.
+
 ## 16 December 2026: every project has a voice
 
 - **New shared prompts, copied into each project** like the others: `voice` (the project's own voice, from a

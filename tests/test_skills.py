@@ -10,7 +10,7 @@ import holon
 
 CORE = {"start-project", "start-run", "my-part", "run-status", "next-step", "remind", "check-in", "wrap-up", "find",
         "draw-page", "settings", "create-theme", "new-repo", "transcribe", "show-dashboard", "invite-member", "join-project",
-        "sub-projects", "publish-dashboard", "create-voice"}
+        "sub-projects", "publish-dashboard", "create-voice", "handover"}
 PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire", "summarise-responses"},
                   "meeting": {"plan-agenda", "log-meeting", "summarise-meeting"},
                   "plan-a-chapter": {"plan-chapter", "look-back"},
@@ -168,6 +168,30 @@ class SkillsTest(unittest.TestCase):
         self.assertLess(text.index("holon add artifact"), text.index("Run the `check-in` skill"))
         check_in = catalogue.front_matter(PLUGIN / "skills" / "check-in" / "SKILL.md")["description"]
         self.assertIn('("wrap up", "I\'m done for today"), use `wrap-up`', check_in)
+
+    def test_handover_sorts_threads_and_coordinates_safely(self):
+        text = (PLUGIN / "skills" / "handover" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("Documents/handovers/<YYYY-MM-DD>-<slug>.md", "Documents/handovers/index.md",
+                       "at least three of these hold", "Look for siblings first", "Merge first",
+                       "never from memory", "catalogue.js", "write the note file only", "git status --porcelain",
+                       "never `git add -A`", "Archive a session only after its note is pushed",
+                       "send_message` wakes a stopped session", "thinner than one the thread writes itself",
+                       "hand over the current session only", "holon guard scan-text", "--set files='[\"Documents/handovers/\"]'",
+                       "Only `holon` writes project data", "start-run"):
+            self.assertIn(needed, text)
+        # No fixed list of journeys, and nothing from any one project.
+        self.assertNotRegex(text, r"(?i)coherence|metis|christine|victor|/Users/|\bRFP\b|`bid`|`research`")
+        self.assertLess(text.index("Triage"), text.index("ask each session that needs a note"))
+        self.assertLess(text.index("Check git before"), text.index("Record and commit from this one session"))
+        self.assertLess(text.index("Record and commit from this one session"), text.index("Archive a session only after"))
+
+    def test_wrap_up_offers_handover_when_a_thread_continues(self):
+        text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("A thread that continues", text)
+        self.assertIn("`handover` skill", text)
+        self.assertLess(text.index("A thread that continues"), text.index("## 2. Ask what was learned"))
+        description = catalogue.front_matter(PLUGIN / "skills" / "handover" / "SKILL.md")["description"]
+        self.assertIn("`wrap-up`", description)
 
     def test_workshop_frames_invites_and_learns(self):
         plan = (PLUGIN / "processes" / "workshop" / "skills" / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
