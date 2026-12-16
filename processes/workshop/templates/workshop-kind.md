@@ -36,7 +36,7 @@ discussed so far possible?"). One question per slide.
 | Slide | Time | What the room does |
 |---|---|---|
 | Why we're here | 2 min | the brief read out |
-| One slide per question | an equal share each | the written answers on the left; on the right the steps: the open discussion, then one or two short questions that each ask one thing; for each, the host records the talk, the assistant writes each person's words into their Said today slot and the agreed answer into the step, reads it back for a yes, and the host checks it off |
+| One slide per question | an equal share each | the written answers on the left; on the right the steps: one or two short questions that each ask one thing, designed backwards from what the workshop must produce, with the open discussion first only where they differ from the written question; for each, the host records the talk, the assistant writes each person's words into their Said today slot and the agreed answer into the step, reads it back for a yes, and the host checks it off |
 | What we agreed | last 10 min | each direction, decision and to-do typed on its card, read back and confirmed |
 | Open questions | | only what the room put there |
 

@@ -8,8 +8,9 @@
   Fill every {{...}}. Each question is copied word for word from the questionnaire record.
   A question slide: the question we answered as its one heading; on the left everyone's written answer (a
   long one as a two-line gist its owner approved, the full answer folded below) with a Said today slot; on
-  the right the steps: the open discussion, then one or two short questions for the report section it feeds,
-  each asking one thing. Someone who hasn't answered: "To say in the room", and they speak first. Notes for
+  the right the steps: one or two short questions for the report section it feeds, each asking one thing,
+  designed backwards from what that section needs; the open discussion goes first only where those questions
+  differ from the one we answered (where they restate it, drop it). Someone who hasn't answered: "To say in the room", and they speak first. Notes for
   the facilitator stay in comments: nothing on screen is for the facilitator alone.
 -->
 <html lang="en">
@@ -125,7 +126,6 @@ html { font-size: 125%; }
 .ws-cele-built { max-width: 46rem; margin: 1.5rem auto; text-align: left; }
 .ws-cele-built:has(.ws-a:empty) { display: none; }
 .ws-cele-built h3 { font: 600 1rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); }
-.ws-cele-steps { margin: 1.5rem auto 0; max-width: 40rem; text-align: left; }
 @keyframes ws-pop { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(70vh) rotate(540deg); opacity: 0; } }
 .ws-confetti { position: fixed; top: -1rem; width: .6rem; height: .9rem; border-radius: 2px; pointer-events: none; z-index: 10; animation: ws-pop 2.4s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) { .ws-confetti { display: none; } }
@@ -195,7 +195,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Open discussion</p>
-            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -205,7 +205,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">For the report</p>
-            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -230,7 +230,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Open discussion</p>
-            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -240,7 +240,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">For the report</p>
-            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -265,7 +265,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Open discussion</p>
-            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -275,7 +275,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">For the report</p>
-            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -300,7 +300,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Open discussion</p>
-            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -310,7 +310,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">For the report</p>
-            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -335,7 +335,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Open discussion</p>
-            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -345,7 +345,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">For the report</p>
-            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
             <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
             <div class="ws-a"></div>
           </div>
@@ -360,7 +360,7 @@ html { font-size: 125%; }
        the left, live in a frame (its own reload line removed), the steps on the right. The assistant changes the
        document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. -->
   <section class="section workshop-slide" id="endorse" aria-labelledby="endorse-title">
-    <h2 id="endorse-title" tabindex="-1" class="ws-asked">Report v1, as it now stands</h2>
+    <h2 id="endorse-title" tabindex="-1" class="ws-asked">Report v1, written in the break from these slides</h2>
     <div class="ws-grid ws-review">
       <div class="ws-doc">
         <iframe src="report.html" title="Report v1"></iframe>
@@ -371,7 +371,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Read</p>
-            <p class="ws-q">Read report v1 on the left.</p>
+            <h3 class="ws-q">Read report v1 on the left.</h3>
             <p class="ws-order">Everyone, quietly, about five minutes</p>
             <div class="ws-a"></div>
           </div>
@@ -381,7 +381,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Feedback, round 1</p>
-            <p class="ws-q">What must change?</p>
+            <h3 class="ws-q">What must change?</h3>
             <p class="ws-order">Speaking order: {{everyone, by name}}</p>
             <div class="ws-a"></div>
           </div>
@@ -391,7 +391,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Endorse</p>
-            <p class="ws-q">Do you endorse the report as it now stands?</p>
+            <h3 class="ws-q">Ready to publish?</h3>
             <p class="ws-order">Speaking order: {{everyone, by name}}</p>
             <div class="ws-a"></div>
           </div>
@@ -408,9 +408,10 @@ html { font-size: 125%; }
     </div>
   </section>
 
-  <!-- The last slide of a closing or celebratory workshop: it ends on celebration, never planning. One line
-       on what was achieved, one line of the team's own framing in their words, What we built (filled from the
-       day, hidden while empty), and one step: publish. Checking it fires a short burst of confetti. -->
+  <!-- The last slide of a closing or celebratory workshop: pure celebration, never planning, and no step to
+       check. One line on what was achieved, one line of the team's own framing in their words, What we built
+       (filled from the day, hidden while empty). Arriving on it fires a short burst of confetti; a project may
+       add its own animation. -->
   <section class="section workshop-slide ws-celebrate" id="celebrate" aria-labelledby="celebrate-title">
     <div class="ws-cele-hero">
       <span class="masthead-logo" aria-hidden="true"></span>
@@ -421,20 +422,6 @@ html { font-size: 125%; }
     <div class="ws-cele-built">
       <h3>What we built</h3>
       <div class="ws-a"></div>
-    </div>
-    <div class="ws-steps ws-solo ws-cele-steps">
-      <ol class="ws-list">
-        <li class="ws-step" data-kind="decide">
-          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
-          <div class="ws-step-body">
-            <p class="ws-label">Publish</p>
-            <p class="ws-q">Shall we publish it?</p>
-            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
-            <div class="ws-a"></div>
-          </div>
-          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
-        </li>
-      </ol>
     </div>
   </section>
 
@@ -505,10 +492,17 @@ html { font-size: 125%; }
     if (at === -1) done.push(i); else done.splice(at, 1);
     try { localStorage.setItem(doneKey(slide), JSON.stringify(done)); } catch (e2) {}
     window.wsSteps();
-    if (at === -1 && slide.classList.contains('ws-celebrate')) confetti();
   });
-  // A short burst of confetti in the theme's colours when the celebration's step is checked; none for
-  // anyone who asked their system for less motion.
+  // Arriving on the celebration slide sets off a short burst, once per arrival.
+  function celebrate() {
+    var slide = document.querySelector('section.ws-celebrate');
+    if (!slide) return;
+    if (slide.hidden) { delete slide.dataset.celebrated; return; }
+    if (!slide.dataset.celebrated) { slide.dataset.celebrated = '1'; confetti(); }
+  }
+  addEventListener('hashchange', celebrate);
+  setTimeout(celebrate, 0);
+  // A short burst of confetti in the theme's colours; none for anyone who asked their system for less motion.
   function confetti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var colours = ['var(--ws-accent)', 'var(--ws-ink)', 'var(--ws-ghost)',

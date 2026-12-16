@@ -57,23 +57,26 @@ These come from the workshops that went wrong. No kind may drop them.
   the slides in order, what each draws on, where the file goes) and waits for the lead's yes. On 16 December
   2026 an assistant spent an evening writing a final report when the lead wanted a workshop page: one line
   would have caught it.
-- **The lead reviews the page the evening before** at the latest, never on the day: a walkthrough as the room
-  will see it, then the approval, one yes per item.
+- **The lead reviews the page the evening before** at the latest, never on the day: slide by slide, in their
+  own browser, as the room will see it; the lead says what each slide is for, and anything nobody can explain
+  is cut. Then the approval, one yes per item.
 - **No approval, no workshop.** `run-workshop` runs `holon workshop-ready <run id>` first and stops if the
   page isn't approved.
 - **Held live in Claude**, unless the kind says otherwise: the host serves the page over http and records
   each discussion in Claude; the assistant writes each person's words into their Said today slot and the
   agreed answer into the step, and reads it back for a yes; the host checks the step off. So every question
   slide has "We answered: <question>" as its one heading, the written answers on the left with a Said today
-  slot each, and on the right the steps to check off: the open discussion first, then one or two short
-  questions that each ask one thing, each step with its icon, speaking order and answer slot. The page swaps
+  slot each, and on the right the steps to check off: one or two short questions that each ask one thing,
+  designed backwards from what the output needs (the open discussion first only where they differ from the
+  written question), each step with its icon, speaking order and answer slot. The page swaps
   in edits with no reload, and nothing on screen is for the facilitator alone (notes go in comments). The
   structure is the plugin's; the look is the project's theme. On 16 December 2026 an assistant built a page
   with none of this, and the workshop could not be held as Victor holds them. `workshop-ready` checks the
   slots, the steps and the live-edit script.
 - **A celebration ends on celebration, never planning.** A closing or celebratory workshop (the State of
   the Nation's) ends on the celebration slide: the logo, "Congratulations", one line on what was achieved,
-  one of the team's own framing, What we built, and one step, Publish. No open-questions slide and no
+  one of the team's own framing, What we built, and no step to check (publishing is asked on the review
+  slide, "Ready to publish?"). No open-questions slide and no
   planning at the end; points parked during the day sit at the bottom of the review slide and are settled
   in its feedback round. Victor, 16 December 2026: "The last slide should be congratulations, celebrate,
   let's publish."

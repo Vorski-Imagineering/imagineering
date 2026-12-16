@@ -133,7 +133,7 @@ class StateOfTheNationWorkshopDryRun(ProjectCase, unittest.TestCase):
         self.assertEqual(code, 1, out)
         for name in ("page", "filled", "questions", "theme", "slides", "review", "live"):
             self.assertIn(f"PASS  {name}", out)
-        self.assertIn("5 question slides, each with a Said today slot per person; every step on 7 slides", out)
+        self.assertIn("5 question slides, each with a Said today slot per person; every step on 6 slides", out)
         self.assertIn("TODO  approved", out)
         self.assertIn("no workshop without it", out)
         self.assert_renders_with_the_theme(page)
@@ -155,11 +155,16 @@ class StateOfTheNationWorkshopDryRun(ProjectCase, unittest.TestCase):
                         encoding="utf-8")
         code, out, _ = self.ready("workshop-ready")
         self.assertIn("marked current or done in the file", out)
-        # The open discussion comes first.
-        page.write_text(good.replace("Discuss what you agree, what you differ, what comes to mind.", "What next?", 1),
+        # A step never asks the written question again word for word: it asks what the output needs.
+        asked = re.search(r'class="ws-asked">We answered: (.*?)</h2>', good).group(1)
+        page.write_text(re.sub(r'(<h3 class="ws-q">)[^<]*(</h3>)', lambda m: m.group(1) + asked + m.group(2), good, count=1),
                         encoding="utf-8")
         code, out, _ = self.ready("workshop-ready")
-        self.assertIn("step 1 isn't the open discussion", out)
+        self.assertIn("asks the written question again word for word", out)
+        # Every slide has a focusable h2: the slide script moves to it.
+        page.write_text(good.replace('<h2 id="brief-title" tabindex="-1">', '<h2 id="brief-title">', 1), encoding="utf-8")
+        code, out, _ = self.ready("workshop-ready")
+        self.assertIn("brief: no focusable h2", out)
         page.write_text(good, encoding="utf-8")
 
         # 5-6. The lead walks through it and approves it, one yes per item; now the journey is ready.
@@ -193,25 +198,26 @@ class StateOfTheNationWorkshopDryRun(ProjectCase, unittest.TestCase):
 def held_live_in_claude(case, page, live=True):
     """The page is built for a workshop held live in Claude, in the design Victor approved: the question we
     answered as the one heading, the written answers with an empty Said today slot each, the steps to check
-    off (the open discussion first, each with its icon, speaking order and an answer slot hidden until written
+    off (each with its question as an h3, its icon, speaking order and an answer slot hidden until written
     in), edits swapped in over http with no reload, the look from the project's theme, and nothing on screen
     for the facilitator alone."""
     text = page.read_text(encoding="utf-8")
     visible, _ = publish.page_text(text)
-    for needed in ('class="ws-asked">We answered:', "Discuss what you agree, what you differ, what comes to mind.",
+    for needed in ('class="ws-asked">We answered:', '<h3 class="ws-q">', "Ready to publish?",
                    ".ws-said:empty { display: none; }", ".ws-a:empty { display: none; }", "position: sticky",
                    'id="ws-i-discuss"', 'class="ws-check"', "localStorage", "window.wsSteps",
                    "var(--accent", "var(--ink", "var(--serif", 'class="masthead-logo"', 'class="ws-head"',
                    'class="ws-org"', 'aria-label="Previous slide"', "<progress", 'class="ws-doc"', "<iframe",
                    'class="ws-parked"', 'Nothing parked yet.', 'id="celebrate"', "Congratulations",
-                   "Shall we publish it?", "function confetti()", "prefers-reduced-motion: reduce"):
+                   "function confetti()", "prefers-reduced-motion: reduce", "addEventListener('hashchange', celebrate)"):
         case.assertIn(needed, text)
     case.assertEqual("data-workshop-live" in text, live, page.name)
     if live:  # the live swap leaves a document's frame alone; the frame is reloaded on its own
         case.assertIn("if (here.querySelector('.ws-doc'))", text)
         case.assertIn("querySelectorAll('.ws-doc iframe')", text)
     for gone in ("location.reload(", "text-wrap: balance", "rgba(", "is-current\"", "class=\"ws-step is-",
-                 'class="lede"', 'id="report"'):
+                 'class="lede"', 'id="report"', '<p class="ws-q">', "Shall we publish it?",
+                 "Do you endorse the report as it now stands?"):
         case.assertNotIn(gone, text)
     for gone in ("For the facilitator", "Analysis", "Second round", "Round 1", "What we heard"):
         case.assertNotIn(gone, visible)
@@ -321,6 +327,25 @@ class WorkshopKindsTest(unittest.TestCase):
             self.assertEqual(slides[-1], "celebrate", name)
             self.assertNotIn("open-questions", slides, name)
             self.assertLess(text.index('class="ws-parked"'), text.index('id="celebrate"'))  # on the review slide
+            celebration = text[text.index('id="celebrate"'):].split("</section>", 1)[0]
+            self.assertNotIn("ws-step", celebration, name)  # pure celebration: no step, no checkbox
+            self.assertNotIn("ws-check", celebration, name)
+            # Questions, a break in which the report is written, then the report to review.
+            self.assertIn("written in the break", text)
+
+    def test_the_questions_are_designed_backwards_from_the_output(self):
+        # The final learnings of 16 December 2026, from the State of the Nation's preparation.
+        plan = (PLUGIN / "processes/workshop/skills/plan-workshop/SKILL.md").read_text(encoding="utf-8")
+        for needed in ("design the short questions backwards from the output", "one slide at a time, in chat",
+                       "No ranking or superlatives", "Never re-ask a written question word for word",
+                       "The open prompt only where it adds something", "Split \"X and Y\" into two steps",
+                       "slide by slide, in their own browser", "anything\nnobody can explain is cut",
+                       "focusable `h2`"):
+            self.assertIn(needed, plan)
+        run = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text(encoding="utf-8")
+        for needed in ("a terminal tab the host keeps open", "never the file path", "in that browser",
+                       "a break", "Ready to publish?"):
+            self.assertIn(needed, run)
 
 
 class TemplatesShowNoGuidanceTest(unittest.TestCase):
@@ -349,7 +374,11 @@ OLD_RULES = ("never run question slides", "edits report v1", "editorial mode", "
              "round line", "Round 1:", "Second round", "second round", "workshop-round-line",
              # The approved design (16 December 2026): steps with answer slots, edits swapped in, no reload.
              "What we heard", "workshop-heard", "workshop-said", "The page reloads every few seconds",
-             "Where report v1 stands", "## Changing a document on screen")
+             "Where report v1 stands", "## Changing a document on screen",
+             # The final learnings (16 December 2026): the open prompt only where it adds something, the
+             # celebration without a step, publishing asked on the review slide.
+             "step 1 is always the open discussion", "the open discussion first, then",
+             "Shall we publish it?", "Do you endorse the report as it now stands?")
 
 
 class NoOldRuleLeftTest(unittest.TestCase):

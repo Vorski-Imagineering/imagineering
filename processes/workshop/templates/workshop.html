@@ -119,7 +119,6 @@ html { font-size: 125%; }
 .ws-cele-built { max-width: 46rem; margin: 1.5rem auto; text-align: left; }
 .ws-cele-built:has(.ws-a:empty) { display: none; }
 .ws-cele-built h3 { font: 600 1rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); }
-.ws-cele-steps { margin: 1.5rem auto 0; max-width: 40rem; text-align: left; }
 @keyframes ws-pop { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(70vh) rotate(540deg); opacity: 0; } }
 .ws-confetti { position: fixed; top: -1rem; width: .6rem; height: .9rem; border-radius: 2px; pointer-events: none; z-index: 10; animation: ws-pop 2.4s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) { .ws-confetti { display: none; } }
@@ -166,8 +165,9 @@ html { font-size: 125%; }
 
   <!-- Copy this section once per question. The question we answered is the one heading, word for word. Left:
        each person's written answer, with a Said today slot the assistant fills in the room. Right: the steps,
-       step 1 always the open discussion, then one or two short questions that each ask one thing (data-kind
-       report or decide; the icon's badge follows it). The answer slot of a step stays hidden until the
+       one or two short questions that each ask one thing, designed backwards from what the output needs
+       (data-kind report or decide; the icon's badge follows it), and before them the open discussion only
+       where those questions differ from the one we answered (where they restate it, delete that step). The answer slot of a step stays hidden until the
        assistant writes the agreed answer in it; the host checks steps off on screen. Nothing for the
        facilitator goes on screen: the notes go in a comment like the one below. -->
   <section class="section workshop-slide" id="{{slide-id}}" aria-labelledby="{{slide-id}}-title">
@@ -184,7 +184,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Open discussion</p>
-            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
             <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
             <div class="ws-a"></div>
           </div>
@@ -194,7 +194,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Decide</p>
-            <p class="ws-q">{{One short question that asks one thing}}</p>
+            <h3 class="ws-q">{{One short question that asks one thing}}</h3>
             <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
             <div class="ws-a"></div>
           </div>
@@ -221,7 +221,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Read</p>
-            <p class="ws-q">Read {{the document}} on the left.</p>
+            <h3 class="ws-q">Read {{the document}} on the left.</h3>
             <p class="ws-order">Everyone, quietly, about five minutes</p>
             <div class="ws-a"></div>
           </div>
@@ -231,7 +231,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Feedback, round 1</p>
-            <p class="ws-q">What must change?</p>
+            <h3 class="ws-q">What must change?</h3>
             <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
             <div class="ws-a"></div>
           </div>
@@ -241,7 +241,7 @@ html { font-size: 125%; }
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Endorse</p>
-            <p class="ws-q">Do you endorse {{the document}} as it now stands?</p>
+            <h3 class="ws-q">Ready to publish?</h3>
             <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
             <div class="ws-a"></div>
           </div>
@@ -273,20 +273,6 @@ html { font-size: 125%; }
     <div class="ws-cele-built">
       <h3>What we built</h3>
       <div class="ws-a"></div>
-    </div>
-    <div class="ws-steps ws-solo ws-cele-steps">
-      <ol class="ws-list">
-        <li class="ws-step" data-kind="decide">
-          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
-          <div class="ws-step-body">
-            <p class="ws-label">Publish</p>
-            <p class="ws-q">Shall we publish it?</p>
-            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
-            <div class="ws-a"></div>
-          </div>
-          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
-        </li>
-      </ol>
     </div>
   </section>
 
@@ -373,10 +359,17 @@ html { font-size: 125%; }
     if (at === -1) done.push(i); else done.splice(at, 1);
     try { localStorage.setItem(doneKey(slide), JSON.stringify(done)); } catch (e2) {}
     window.wsSteps();
-    if (at === -1 && slide.classList.contains('ws-celebrate')) confetti();
   });
-  // A short burst of confetti in the theme's colours when the celebration's step is checked; none for
-  // anyone who asked their system for less motion.
+  // Arriving on the celebration slide sets off a short burst, once per arrival.
+  function celebrate() {
+    var slide = document.querySelector('section.ws-celebrate');
+    if (!slide) return;
+    if (slide.hidden) { delete slide.dataset.celebrated; return; }
+    if (!slide.dataset.celebrated) { slide.dataset.celebrated = '1'; confetti(); }
+  }
+  addEventListener('hashchange', celebrate);
+  setTimeout(celebrate, 0);
+  // A short burst of confetti in the theme's colours; none for anyone who asked their system for less motion.
   function confetti() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var colours = ['var(--ws-accent)', 'var(--ws-ink)', 'var(--ws-ghost)',

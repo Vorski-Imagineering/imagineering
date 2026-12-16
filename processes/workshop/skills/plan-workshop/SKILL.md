@@ -29,15 +29,23 @@ So every question slide has, as the template builds it:
 - **one heading**, the question we answered, word for word: "We answered: <question>", large, in full ink,
   the full width;
 - **on the left, the written answers**, one card per person, each with an empty Said today slot;
-- **on the right, the steps**, in a panel that stays in view: step 1 the open discussion ("Discuss what you
-  agree, what you differ, what comes to mind."), then one or two short questions that each ask one thing,
-  so nobody rambles (for State of the Nation, drawn from what each report section needs). Each step has its
-  icon (a question mark with a badge for its kind: `discuss`, `report` or `decide`), the speaking order, an
-  empty answer slot and a check button.
+- **on the right, the steps**, in a panel that stays in view: one or two short questions that
+  each ask one thing, so nobody rambles, designed backwards from what the output needs (stage 3); before them, the open
+  discussion ("Discuss what you agree, what you differ, what comes to mind.") goes first **only where it
+  adds something**: where the short questions differ from the question we answered. Where they restate it,
+  drop the open prompt and go straight to the short questions: answering them with everyone's answers on
+  screen is the discussion. Each step has its question as an `h3`, its icon (a question mark with a badge
+  for its kind: `discuss`, `report` or `decide`), the speaking order, an empty answer slot and a check
+  button.
 
-Where the workshop ends in endorsing a written document (the State of the Nation's report), it has a
-**review slide**: the document itself on the left, live in a frame, and the steps on the right: read,
-feedback round 1 ("What must change?"), endorse. The document must not reload itself (take out its reload
+Every slide has one focusable `h2`, its title (`id="<slide>-title"`, `tabindex="-1"`): the slide script
+moves to it, and breaks on a slide without one. On a question slide it is "We answered: ...".
+
+Where the workshop produces a written document (the State of the Nation's report), the question slides are
+followed by **a break**, in which you write the document from the slides, and then a **review slide**: the
+document itself on the left, live in a frame, and the steps on the right: Read (quietly, about five
+minutes), "Feedback, round 1" ("What must change?", in rounds), and "Ready to publish?". Parked points sit at
+its bottom, settled in the feedback round. The document must not reload itself (take out its reload
 line): the workshop page reloads the frame when the file changes. Where there is no such document, delete the
 template's review slide.
 
@@ -134,6 +142,23 @@ and goes into the record first. Where there's no questionnaire, shape the questi
 what they're trying to make happen: "What is the minimum viable X we need to make the plan discussed so far
 possible?"
 
+**Then design the short questions backwards from the output.** For each slide, name what the output needs
+from it (for the State of the Nation, the report template's section it feeds; otherwise whatever the
+workshop produces), ask what the written answers plus the discussion will **not** give, and write the
+closing questions to fill exactly that gap. Walk the lead through it **one slide at a time, in chat**, not on
+the page: what the slide feeds, what the discussion gives, what it won't, and the question you propose. Wait
+for their yes on each before the next.
+
+The rules for those questions, Victor's from the State of the Nation of 16 December 2026:
+
+- **Short and pointed.** Don't give people room to ramble.
+- **One thing each.** Split "X and Y" into two steps.
+- **No ranking or superlatives**: no "proudest", "most important", "#1", "first".
+- **Never re-ask a written question word for word.** Ask them to choose from what they wrote: "Which bigger
+  stories are we part of?" became "Which story do we tell in the report?".
+- **The open prompt only where it adds something**: where the short questions differ from the written
+  question. Where they restate it, drop it.
+
 ### 4. Page
 
 **Say what you'll build, then wait for a yes.** Before writing the page, tell the lead in three to five lines:
@@ -177,8 +202,8 @@ step of the kind's agenda. **For each slide, fill in and show the person:**
   approves their own gist before the day.** Someone who answers in the room has "To say in the room" in
   their place. Under each person, an empty **Said today** slot with their id
   (`<div class="ws-said" data-said="<id>"></div>`), and the cards in the speaking order;
-- **the steps**: the open discussion first, then one or two short questions, each asking one thing, with
-  its kind (`data-kind="report"` or `"decide"`, and the icon's badge to match); the **speaking order** on
+- **the steps**: the short questions agreed in stage 3, each asking one thing, as `h3`, with the open
+  discussion before them only where it adds something; each with its kind (`data-kind="report"` or `"decide"`, and the icon's badge to match); the **speaking order** on
   every step: shuffle it from slide to slide, those who answered in writing after those who didn't;
 - **your notes in the slide's comment**, never on screen: what the answers share and where they differ, and
   the follow-up worth asking.
@@ -195,19 +220,23 @@ questions typed onto their cards in the room, each read back and confirmed. The 
 starts **empty**: nothing goes on it before the room puts it there. **A closing or celebratory workshop** (the State
 of the Nation's) **ends on celebration, never planning**: its last slide is the template's celebration
 ("Congratulations", one line on what was achieved, one of the team's own framing, What we built, and one
-step: Publish); delete What we agreed and Open questions. Its points parked during the day go in the review
+no step and no checkbox: pure celebration); delete What we agreed and Open questions. The question
+of publishing is the review slide's last step, "Ready to publish?". Its points parked during the day go in the review
 slide's Parked points, which start empty ("Nothing parked yet.") and are settled in the feedback round.
 
 When the page is filled, `python3 .imagineering/holon workshop-ready <run id>` must show everything but the
 approval passing: the questions word for word, nothing left to fill, the theme linked, no guidance showing,
 the live-edit script in place, and on every question slide a Said today slot for each person and the
-steps, the open discussion first.
+steps, none asking the written question again, and a focusable `h2` on every slide.
 
 ### 5. Walkthrough
 
-With the lead, **the evening before at the latest**. Open slide 1 in the browser as the room will see it
-(full screen, the shared-screen size) and ask: **"Would someone who's never seen this know what to do?"** Then
-go through each slide the same way. Serve it over http as `run-workshop` says, write a line into one step's
+With the lead, **the evening before at the latest**, **slide by slide, in their own browser** as the room
+will see it (full screen, the shared-screen size). On each slide the lead says what it is for; **anything
+nobody can explain is cut.** Ask too: **"Would someone who's never seen this know what to do?"** This is where
+the real problems show: on 16 December 2026 Victor found every one of them this way (questions small and
+grey, a slide with no point, a report slide that didn't show the report, planning at the end of a
+celebration). Serve it over http as `run-workshop` says, write a line into one step's
 answer slot and watch it appear within 2 seconds, where you are, without the page jumping; check a step off
 and see the next one light up; then take the line out and undo the check. Fix what they find on the
 page, not in chat.
