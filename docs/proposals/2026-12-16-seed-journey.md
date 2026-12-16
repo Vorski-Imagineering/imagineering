@@ -1,6 +1,6 @@
 # Proposal: the Seed journey, from an idea to a finished project
 
-*Status: design, 16 December 2026, checked by a reviewer, waiting for Victor's approval. It comes from a conversation about making it
+*Status: design, 16 December 2026, checked by a reviewer, approved by Victor 16 December 2026. It comes from a conversation about making it
 seamless to add a new project to Holons. Victor's words on what was clumsy: "setting up the repo, setting up and
 starting up the plugin, creating the theme, it should all be more seamless". And on where ideas start: "maybe
 there needs to be a lighter place where we start before we set up a whole repository… Usually it starts with a

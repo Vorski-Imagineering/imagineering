@@ -440,7 +440,7 @@ HOLON.data("catalogue", [
     },
     {
       "id": "workshop",
-      "name": "Editorial workshop",
+      "name": "Workshop",
       "who": {
         "kind": "everyone",
         "ref": "participants"
@@ -453,7 +453,7 @@ HOLON.data("catalogue", [
         "when": "all"
       },
       "if_missing": "they endorse afterwards with my-part; silence is not agreement",
-      "skill": "run-workshop"
+      "skill": "plan-workshop"
     },
     {
       "id": "publish",
@@ -889,14 +889,14 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "plan-workshop",
   "name": "plan-workshop",
-  "purpose": "Build the page for a live workshop, one slide per step with a question for everyone, walking the person through framing, readiness, questions, page, walkthrough and approval, and have it approved before the day.",
+  "purpose": "The way into every workshop - read the journey's workshop kind and its worked example, walk the lead through framing, readiness, questions, page, walkthrough and approval, and have the page approved the evening before; on the day, or for an endorsement afterwards, hand on to the skill that holds it.",
   "process": "workshop"
 },
 {
   "kind": "skill",
   "id": "run-workshop",
   "name": "run-workshop",
-  "purpose": "Facilitate a workshop live - ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open; or, in editorial mode, edit a document live with the room section by section and close with an endorsement round.",
+  "purpose": "Hold a workshop live in Claude on its approved page - the host shares the page and records each slide's talk, and the assistant writes what each person said onto the slide, then what the room agrees and where it differs, reads it back for a yes and collects what is still open; review a written document on screen in rounds until everyone endorses it, where the agenda says so. Reached through plan-workshop, which every workshop starts from. Use on the day of any workshop (the Workshop journey's \"Hold the workshop\", the State of the Nation workshop), or when someone says \"start the workshop\", \"ask us each question and capture our answers\", \"start at slide 1\", \"endorse the report\".",
   "process": "workshop"
 },
 {

@@ -744,6 +744,10 @@ def cmd_template(args):
         raise Refused(f"{args.to} already exists; nothing was copied")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(source.read_bytes())
+    if layout.exists(root):
+        from holonlib import docfolder
+
+        docfolder.relink_file(root, target)  # the page's links to the viewer, for where it landed
     print(f"Copied the {args.name} template to {target}")
 
 
@@ -1358,11 +1362,30 @@ def cmd_sotn_ready(args):
 
 def register_sotn_ready(sub, common):
     p = sub.add_parser("sotn-ready", parents=[common],
-                       help="is a State of the Nation flow ready for its editorial workshop: answers, theme map, "
-                            "report v1, live page (reads only)")
+                       help="is a State of the Nation flow ready for its workshop: answers, theme map, report v1, "
+                            "the approved workshop page (reads only)")
     p.add_argument("run", help="the flow's id")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_sotn_ready)
+
+
+def cmd_workshop_ready(args):
+    from holonlib import workshopready
+
+    project = Project.find(args.root)
+    result = workshopready.check(project, args.run)
+    show(args, result, workshopready.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_workshop_ready(sub, common):
+    p = sub.add_parser("workshop-ready", parents=[common],
+                       help="is a flow's workshop page ready for the room: recorded, filled, the questions word for "
+                            "word, the project's theme, live, approved (reads only)")
+    p.add_argument("run", help="the flow's id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_workshop_ready)
 
 
 def cmd_chat_export(args):
@@ -1386,8 +1409,122 @@ def register_chat_export(sub, common):
     p.set_defaults(func=cmd_chat_export)
 
 
+def cmd_documents_folder(args):
+    from holonlib import docfolder
+
+    if args.set:
+        project = Project.find(args.root)
+        who = log.who_am_i(project.root, args.who)
+        why = need_why(args)
+        try:
+            change = docfolder.set_documents_folder(project, args.set)
+        except docfolder.Refused as problem:
+            raise Refused(str(problem))
+        if change is None:
+            print(f"The documents folder already is {docfolder.clean(args.set)}.")
+            return
+        project.save()
+        project.log(who, "set the documents folder", [f"{project.short}:holon/{project.short}"], why, change=change)
+        print(f"Documents go in {docfolder.clean(args.set)}/ from now on.")
+        return
+    root = find_root(args.root)
+    slug = None
+    if args.run:
+        slug = docfolder.flow_slug(Project(root).require(args.run, "run")["id"])
+    elif args.slug:
+        slug = args.slug
+    try:
+        folder = docfolder.require(root)
+        target = docfolder.flow_folder(root, slug) if slug else folder
+    except docfolder.Refused as problem:
+        raise Refused(str(problem))
+    if args.make:
+        (root / target).mkdir(parents=True, exist_ok=True)
+    result = {"documents": folder, "folder": target, "viewer": docfolder.viewer_href(root, target)}
+    show(args, result, [target])
+
+
+def register_documents_folder(sub, common):
+    p = sub.add_parser("documents-folder", parents=[common],
+                       help="where a flow's documents go: <documents folder>/<flow>/ (never .imagineering/); "
+                            "--set records the project's documents folder")
+    p.add_argument("slug", nargs="?", help="a flow or area's short name: prints <documents folder>/<slug>")
+    p.add_argument("--run", help="a flow's id: prints its folder, <documents folder>/<flow slug>")
+    p.add_argument("--make", action="store_true", help="make the folder if it isn't there yet")
+    p.add_argument("--set", metavar="FOLDER", help="record FOLDER (relative to the project) as its documents folder")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_documents_folder)
+
+
+def cmd_move_documents(args):
+    from holonlib import directory, docfolder
+
+    project = Project.find(args.root)
+    try:
+        plan = docfolder.plan_moves(project.root, split_ids(args.ids) if args.ids else None)
+    except docfolder.Refused as problem:
+        raise Refused(str(problem))
+    if not plan:
+        print("No document keeps files in .imagineering/data/. Nothing to move.")
+        return
+    lines = [f"{record['id']}: {old} -> {new}" for record, moves in plan for old, new in moves]
+    if args.dry_run:
+        show(args, [{"id": r["id"], "moves": m} for r, m in plan], ["Would move:"] + lines)
+        return
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    targets = [new for _, moves in plan for _, new in moves]
+    taken = [t for t in targets if (project.root / t.rstrip("/")).exists()] + \
+        [t for t in set(targets) if targets.count(t) > 1]
+    if taken:
+        raise Refused("Nothing was moved: " + ", ".join(sorted(set(taken))) + " would be overwritten. Move those by "
+                      "hand, or rename them first.")
+    sources = set()
+    for record, moves in plan:
+        for old, new in moves:
+            try:
+                docfolder.move_file(project.root, old, new)
+            except docfolder.Refused as problem:
+                raise Refused(f"{problem} (records already moved are saved; run move-documents again for the rest)")
+            sources.add((project.root / old.rstrip("/")).parent)
+        record = project.get(record["id"])
+        before = list(record.get("files") or [])
+        renamed = dict(moves)
+        after = []
+        for entry in before:
+            if isinstance(entry, dict) and entry.get("path") in renamed:
+                after.append(dict(entry, path=renamed[entry["path"]]))
+            elif isinstance(entry, str) and entry in renamed:
+                after.append(renamed[entry])
+            else:
+                after.append(entry)
+        record["files"] = after
+        if "updated" in record:
+            record["updated"] = model.today()
+        project.save()
+        project.log(who, "changed files", [record["id"]], why, change={"files": [before, after]})
+    print("Moved:\n" + "\n".join(lines))
+    left = sorted({p.relative_to(project.root).as_posix() for s in sources if s.is_dir()
+                   for p in s.rglob("*") if p.is_file()})
+    if left:
+        print("Still in .imagineering/data/, in no record: " + ", ".join(left) + ". Move them beside the documents "
+              "by hand (git mv) if they belong to them.")
+    directory.write(project.root)
+
+
+def register_move_documents(sub, common):
+    p = sub.add_parser("move-documents", parents=[common],
+                       help="move documents kept in .imagineering/data/ into the project's documents folder "
+                            "(git mv, the records' files updated); only on the person's yes")
+    p.add_argument("ids", nargs="?", help="the records to move, comma separated (default: every one)")
+    p.add_argument("--dry-run", action="store_true", help="say what would move, and move nothing")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_move_documents)
+
+
 EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site, register_sotn_ready,
-                  register_chat_export]
+                  register_workshop_ready,
+                  register_chat_export, register_documents_folder, register_move_documents]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.
@@ -1414,7 +1551,7 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_chat_export):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_workshop_ready, cmd_chat_export):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")

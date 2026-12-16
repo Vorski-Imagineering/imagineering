@@ -1,25 +1,29 @@
-"""Is a State of the Nation flow ready for its editorial workshop? `holon.py sotn-ready <run id>`. Reads only.
+"""Is a State of the Nation flow ready for its workshop? `holon.py sotn-ready <run id>`. Reads only.
 
-It looks at what the workshop stands on, in the flow's folder (`.imagineering/data/artifacts/document/<run
-slug>/`) and its record:
+It looks at what the workshop stands on, in the flow's folder (where its report or theme map is recorded,
+else `<documents folder>/<run slug>/`) and its record:
 
 - **answers**: who has given their answers in the Reflect step, and who still owes them, or the lead's
   recorded choice to go on without them;
 - **theme map**: it holds the record's points (written in step 1), and the answers once they are in;
 - **report**: report.html exists, and whether it is v0 (sections from the record, the rest still to write)
   or v1 (every section written);
-- **live page**: the report page still has the workshop's reload line, so edits show on the shared screen.
+- **workshop page**: the page plan-workshop built from the journey's workshop kind is recorded on the flow,
+  filled, carries the five questions word for word, takes the project's theme, refreshes itself and is
+  approved by the lead (the checks of `workshop-ready`, workshopready.py).
 
-The editorial workshop edits report v1. If v1 isn't there yet, it says what to do first rather than letting
-the room drift into question rounds.
+The workshop goes through everyone's answers question by question, then where report v1 stands, then
+endorsement. Without report v1 there is nothing to show on its report slide, and without an approved page
+there is no workshop: it says what to do first, in order.
 """
 
 import re
 from pathlib import Path
 
+from . import directory, docfolder, workshopready
+
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,200}\}\}")
 SECTION = re.compile(r'<section class="report-section" id="([a-z0-9-]+)"[^>]*>(.*?)</section>', re.S)
-RELOAD = re.compile(r"location\.reload\s*\(")
 TEMPLATE_ROW = re.compile(r"\[a plain phrase\]")
 
 
@@ -46,9 +50,25 @@ def voices(who):
     return [n.strip() for n in re.split(r"[,;/&]| and ", bare) if n.strip() and n.strip() not in ("—", "-")]
 
 
+FLOW_FILES = ("report.html", "theme-map.md", "baseline.md")
+
+
 def folder_for(project, run):
+    """The flow's folder: where its report (or theme map, or baseline) is recorded, else the default,
+    <documents folder>/<run slug>/ (docfolder.py)."""
+    recorded = {}
+    for _, record in project.records():
+        if any((link.get("run") if isinstance(link, dict) else link) == run["id"] for link in record.get("runs") or []):
+            for rel in directory.paths(record):
+                recorded.setdefault(Path(rel).name, rel)
+    for name in FLOW_FILES:
+        if name in recorded:
+            return project.root / Path(recorded[name]).parent
     slug = run["id"].split("/", 1)[1]
-    return project.root / ".imagineering" / "data" / "artifacts" / "document" / slug
+    try:
+        return project.root / docfolder.flow_folder(project.root, slug)
+    except docfolder.Refused:
+        return project.root / "Documents" / slug
 
 
 def _name(project, person_id):
@@ -116,7 +136,7 @@ def check(project, run_id):
     if not report.is_file():
         results["report"] = {"ok": False, "lines": [f"no {rel}/report.html"]}
         next_steps.append("Write the report: v0 from the record while people answer (step 1), v1 once the answers "
-                          "are in (step 3). The editorial workshop edits v1; there is nothing to edit without it.")
+                          "are in (step 3). The workshop's report slide shows it.")
     else:
         html = report.read_text(encoding="utf-8", errors="replace")
         sections = SECTION.findall(html)
@@ -129,13 +149,17 @@ def check(project, run_id):
             lines.append(f"still to write: {', '.join(unwritten)}")
         results["report"] = {"ok": version == "v1", "lines": lines}
         if version != "v1":
-            next_steps.append("Finish report v1 before the workshop (step 3): the room edits a written report; "
-                              "it doesn't write one from questions.")
-        results["live page"] = {"ok": bool(RELOAD.search(html)),
-                                "lines": ["the page refreshes itself, so edits show on the shared screen"
-                                          if RELOAD.search(html) else
-                                          "the reload line is gone: put it back from the template before the "
-                                          "workshop"]}
+            next_steps.append("Finish report v1 before the workshop (step 3), so its report slide has a written "
+                              "report to show.")
+
+    # The workshop page, from plan-workshop.
+    ws = workshopready.check(project, run["id"])
+    lines = []
+    for name, outcome in ws["checks"].items():
+        lines += [f"{name}: {line}" for line in outcome["lines"]]
+    results["workshop page"] = {"ok": ws["ok"], "lines": lines}
+    if not ws["ok"]:
+        next_steps += ws["next"]
 
     ok = all(c["ok"] for c in results.values())
     return {"run": run["id"], "folder": str(rel), "checks": results, "ok": ok, "version": version,
@@ -143,12 +167,12 @@ def check(project, run_id):
 
 
 def report_lines(result):
-    lines = [f"Ready for the editorial workshop? {result['run']} ({result['folder']}):"]
+    lines = [f"Ready for the workshop? {result['run']} ({result['folder']}):"]
     for name, outcome in result["checks"].items():
         lines.append(f"{'PASS' if outcome['ok'] else 'TODO'}  {name}")
         lines += ["      " + l for l in outcome["lines"]]
     if result["ok"]:
-        lines.append("Ready: run the editorial workshop on report v1.")
+        lines.append("Ready: run the workshop on the approved page (run-workshop).")
     else:
         lines.append("Not ready yet. In order:")
         lines += [f"  {n}. {s}" for n, s in enumerate(result["next"], 1)]

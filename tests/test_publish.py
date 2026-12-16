@@ -10,7 +10,7 @@ from holonlib import pdf, publish
 
 RUN = "demo:run/state-of-the-nation-2026"
 REPORT = "demo:document/state-of-the-nation-2026"
-FOLDER = ".imagineering/data/artifacts/document/state-of-the-nation-2026"
+FOLDER = "Documents/state-of-the-nation-2026"
 ANA_SAYS = "I would love us to open a small studio where neighbours can learn to repair their own bikes."
 BEN_SAYS = "Honestly I think we should stop chasing conferences and go where the regional business networks meet."
 PARKED = "Whether we should become a cooperative owned by its members is still a real question for us."
@@ -160,12 +160,15 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         self.endorse("ana")
         self.endorse("ben")
         page = (PLUGIN / "processes" / "state-of-the-nation" / "templates" / "report.html").read_text(encoding="utf-8")
-        self.write_report(page.replace("{{", "").replace("}}", ""))
+        self.write_report(page.replace("{{", "").replace("}}", "").replace(
+            "</body>", "<script>setTimeout(function () { location.reload(); }, 5000);</script></body>"))
         code, out, _ = self.check()
         self.assertEqual(code, 1)
         self.assertIn("FAIL  workshop parts", out)
         self.assertIn('class "workshop-only"', out)
         self.assertIn("the workshop's reload line", out)
+        self.write_report(CLEAN.replace("</body>", "<script data-workshop-live>/* live */</script></body>"))
+        self.assertIn("the workshop's live-edit script", self.check()[1])
         self.write_report(CLEAN.replace("<h2>Who", '<h2 class="changed">Who'))
         self.assertIn('class "changed"', self.check()[1])
 
