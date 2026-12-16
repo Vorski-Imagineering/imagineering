@@ -43,11 +43,11 @@ Leave blank whatever the sources do not say. Do not invent, and do not ask the p
 
 ## Record it
 
-Each source and the brief is one document:
+Each source and the brief is one document. A source's `purpose` says what kind of source it is, in a few words: `a ChatGPT thread`, `pasted notes`, `a file`, `a link` (or `links`). When the seed grows, each carried document says it was captured "from <purpose>", so keep it to that one phrase:
 
 ```bash
 python3 .imagineering/holon add artifact --type document --title "<what it is>" \
-  --set folder=Seeds/<slug> --set files='["Seeds/<slug>/sources/<file>"]' \
+  --set folder=Seeds/<slug> --set files='["Seeds/<slug>/sources/<file>"]' --set purpose="a ChatGPT thread" \
   --run <run id> --step capture --why "seed source"
 python3 .imagineering/holon add artifact --type document --title "Seed brief: <working name>" \
   --set folder=Seeds/<slug> --set files='["Seeds/<slug>/brief.md"]' \

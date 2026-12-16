@@ -22,9 +22,11 @@ change it makes, and `migrations.json` lists them in order.
   (owner, repository, folder, look, documents, where it is listed, and anything missing or blocking) and writes
   nothing. After `new-repo` has made the repository, `holon.py grow <run> --apply --into "<folder>"` copies the
   parent's look, carries the seed's documents in (each with a line saying which seed it came from), lists the
-  sub-project in the parent's record (or, in Holons, returns the `bin/holons add …` line to run) and finishes the
-  flow as "grew into <owner>/<repo>". Running it again changes nothing but a "checked" time.
-- **Parking is finishing the flow** with a reason ("parked: …"); bringing it back reopens the decision step.
+  sub-project in the parent's record (or, in Holons, returns the `bin/holons add …` line to run), keeps the new
+  clone out of the parent's Git, and finishes the flow and its Grow step as "grew into <owner>/<repo>". Running it
+  again writes nothing.
+- **Parking and dropping finish the flow** with a reason ("parked: <what would bring it back>", "dropped:
+  <reason>"); bringing a parked seed back reopens the decision step. A parked or dropped seed doesn't grow.
 - No data migration: the journey and the command reach every project with `sync` or `upgrade`.
 
 ## 16 December 2026: every project has a voice

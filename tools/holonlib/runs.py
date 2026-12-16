@@ -74,6 +74,8 @@ def _sync_run(run):
     current = next((s for s in run["steps"] if s["id"] == run.get("step")), None)
     if current is None or current["band"] == "finished":
         if all(s["band"] == "finished" for s in run["steps"]):
+            if run.get("band") == "finished":
+                return  # a finished run keeps its outcome ("grew into …"); a later give doesn't reopen it
             run["state"] = "all steps done"
             run["band"] = "active"
         return

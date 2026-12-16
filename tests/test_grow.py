@@ -105,6 +105,32 @@ class HolonsTest(GrowCase):
         plan = self.plan()
         self.assertEqual(plan["look"], {"how": "default", "from": None})
 
+    def test_unthemed_holon_project_falls_to_sibling_and_says_so(self):
+        # sync always writes theme.css; a copy of the default is not a look of its own (item 4)
+        self.project(self.root / "Vorski Imagineering", "vi", themed=False)
+        sibling = self.project(self.root / "Vorski Imagineering" / "Sib", "sib")
+        self.holons([{"id": "s", "name": "Sib", "holon": "Vorski Imagineering",
+                      "checkouts": [{"path": "Vorski Imagineering/Sib", "type": "primary"}]}])
+        brief(self.root, holon="Vorski Imagineering")
+        plan = self.plan()
+        self.assertEqual(plan["parent"], "vi")
+        self.assertEqual(plan["look"]["how"], "copy")
+        self.assertEqual(plan["look"]["from"], "Vorski Imagineering/Sib/.imagineering/viewer/theme.css")
+        self.assertIn("no theme of its own", plan["look"]["note"])
+        shutil.rmtree(sibling)
+        plan = self.plan()
+        self.assertEqual((plan["look"]["how"], plan["look"]["from"]), ("default", None))
+        self.assertIn("no theme of its own", plan["look"]["note"])
+
+    def test_holon_project_brief_uses_the_holons_owner(self):
+        # a brief naming <holon>/<project> takes the owner of its holon, not "*" (item 6)
+        self.project(self.root / "The Coherence Company" / "Coco Control", "coco")
+        brief(self.root, holon="The Coherence Company/Coco Control")
+        plan = self.plan()
+        self.assertEqual(plan["owner"], "TheCoherenceCompany")
+        self.assertEqual(plan["folder"], "The Coherence Company/Coco Control/Riverside Commons")
+        self.assertEqual(plan["parent"], "coco")
+
     def test_unknown_holon_is_missing_not_guessed(self):
         brief(self.root, holon="Nowhere")
         plan = self.plan()
@@ -200,6 +226,12 @@ class RecordTest(GrowCase):
         self.assertEqual(plan["listing"], "record")
         self.assertEqual(plan["look"], {"how": "copy", "from": ".imagineering/viewer/theme.css"})
 
+    def test_unthemed_parent_keeps_the_default(self):
+        self.project(self.root, "gaia", themed=False)  # theme.css equal to default-theme.css
+        git(self.root, "remote", "add", "origin", "git@github.com:TheCoherenceCompany/gaia.git")
+        brief(self.root)
+        self.assertEqual(self.plan()["look"], {"how": "default", "from": None})
+
     def test_non_github_remote_means_missing_owner(self):
         self.project(self.root, "gaia")
         git(self.root, "remote", "add", "origin", "git@gitlab.com:Acme/gaia.git")
@@ -249,11 +281,9 @@ class ApplyTest(GrowCase):
         self.project(self.root, "gaia")
         git(self.root, "remote", "add", "origin", "git@github.com:TheCoherenceCompany/gaia.git")
         shutil.copy(PLUGIN / "catalogue.js", self.root / ".imagineering" / "catalogue.js")
-        run = {"id": self.RUN, "process": "seed", "title": "Riverside Commons", "state": "", "band": "active",
-               "step": "develop", "started": "2026-12-01", "participants": []}
-        project = Project(self.root)
-        project.runs.append(run)
-        project.save()
+        self.ok("add", "person", "--name", "Victor", "--organisation", "V", "--role", "t", "--why", "x")
+        self.ok("start-run", "seed", "--title", "Riverside Commons", "--participants", "victor", "--slug", SLUG,
+                "--why", "new idea")
         brief(self.root)
         seed = self.root / "Seeds" / SLUG
         (seed / "sources").mkdir()
@@ -263,6 +293,29 @@ class ApplyTest(GrowCase):
         (self.root / ".imagineering" / "viewer" / "theme" / "SOURCES.md").write_text("Parent sources.\n",
                                                                                      encoding="utf-8")
         self.new = self.project(self.root / "Riverside Commons", "riverside", themed=False, name="Riverside Commons")
+        self.walk_to_decide()
+        self.decision = self.decide()
+
+    def ok(self, *args, root=None):
+        code, out, err = cli(root or self.root, *args)
+        self.assertEqual(code, 0, err)
+        return out
+
+    def walk_to_decide(self):
+        """Capture and develop given, Share closed as not needed and Decide opened, as develop-seed says."""
+        self.ok("give", self.RUN, "capture", "--why", "captured")
+        self.ok("give", self.RUN, "develop", "--why", "concept ready")
+        self.ok("step", self.RUN, "share", "--band", "finished", "--state", "not needed", "--why", "no sharing")
+        self.ok("step", self.RUN, "decide", "--why", "time to decide")
+
+    def decide(self):
+        """The grow decision, recorded at Decide (its part not yet given). Returns its id."""
+        return self.ok("add", "artifact", "--type", "decision", "--title", "Riverside Commons: grow", "--run",
+                       self.RUN, "--step", "decide", "--state", "agreed", "--set", "decided_on=2026-12-16",
+                       "--set", 'by=["victor"]', "--set", "body=Grow it.", "--why", "seed decision").split()[-1]
+
+    def step(self, step_id):
+        return next(s for s in Project(self.root).get(self.RUN)["steps"] if s["id"] == step_id)
 
     def apply(self, new=None, why="grow"):
         return grow.apply(Project(self.root), self.RUN, new or self.new, "victor", why)
@@ -382,6 +435,101 @@ class ApplyTest(GrowCase):
             self.assertRegex(doc["body"], r'^From the seed "Riverside Commons" in Gaia, captured \d{1,2} [A-Z][a-z]{2} '
                                           r'\d{4} from .+\.$')
         self.assertTrue(any("from the seed's files." in d["body"] for d in docs))
+
+    def test_apply_closes_the_grow_step_and_decide(self):
+        # item 1: the Grow step is given and finished with the outcome; Decide is closed with its decision
+        self.apply()
+        grow_step, decide = self.step("grow"), self.step("decide")
+        state = "grew into TheCoherenceCompany/riverside-commons"
+        self.assertEqual((grow_step["band"], grow_step["state"]), ("finished", state))
+        self.assertTrue(all(p["done"] for p in grow_step["people"]))
+        self.assertEqual(decide["band"], "finished")
+        self.assertEqual(decide["people"][0]["artifact"], self.decision)
+        run = Project(self.root).get(self.RUN)
+        self.assertEqual((run["band"], run["state"]), ("finished", state))
+        self.assertNotIn(self.RUN, self.ok("waiting", "--person", "victor"))
+        # a later give or step doesn't rewrite the outcome
+        self.ok("give", self.RUN, "decide", "--why", "again")
+        self.ok("step", self.RUN, "share", "--band", "finished", "--state", "not needed", "--why", "again")
+        run = Project(self.root).get(self.RUN)
+        self.assertEqual((run["band"], run["state"]), ("finished", state))
+
+    def test_apply_with_decide_already_given(self):
+        self.ok("give", self.RUN, "decide", "--artifact", self.decision, "--why", "decided")
+        self.apply()
+        self.assertEqual(self.step("grow")["band"], "finished")
+        self.assertEqual(Project(self.root).get(self.RUN)["band"], "finished")
+
+    def test_apply_says_when_the_decision_was_never_recorded(self):
+        project = Project(self.root)
+        project.artifacts["decision"] = [d for d in project.artifacts["decision"] if d["id"] != self.decision]
+        project.get(self.RUN)["artifacts"].remove(self.decision)
+        project.save()
+        lines = self.apply()
+        self.assertTrue(any("decision" in line and "never recorded" in line for line in lines), lines)
+        self.assertNotEqual(self.step("decide")["band"], "finished")
+        self.assertEqual(self.step("grow")["band"], "finished")
+
+    def test_apply_refuses_a_parked_or_dropped_seed(self):
+        # item 12
+        for state in ("parked: waiting for funding", "dropped: someone else does it"):
+            self.ok("set", self.RUN, "band=finished", f"state={state}", "--why", "x")
+            with self.assertRaises(Refused) as caught:
+                self.apply()
+            self.assertIn("Bring it back", str(caught.exception))
+            self.assertEqual(Project(self.new).artifacts.get("document", []), [])
+
+    def test_origin_from_purpose_first_sentence_never_body(self):
+        # item 3: purpose is the source; only its first sentence; a shared concept's body never leaks
+        self.ok("add", "artifact", "--type", "document", "--title", "The thread", "--set", f"folder=Seeds/{SLUG}",
+                "--set", f'files=["Seeds/{SLUG}/sources/thread.md"]', "--set",
+                "purpose=a ChatGPT thread. Exported on a Tuesday.", "--set", "body=Shared as a PDF with Anna.",
+                "--why", "seed source")
+        self.ok("add", "artifact", "--type", "document", "--title", "Concept: Riverside Commons", "--set",
+                f"folder=Seeds/{SLUG}", "--set", f'files=["Seeds/{SLUG}/concept.md"]', "--set",
+                "body=Shared as a PDF on 16 Dec 2026 with Anna and Ben.", "--why", "concept")
+        self.apply()
+        bodies = {d["title"]: d["body"] for d in Project(self.new).artifacts["document"]}
+        self.assertTrue(bodies["The thread"].endswith("from a ChatGPT thread."), bodies["The thread"])
+        self.assertTrue(bodies["Concept: Riverside Commons"].endswith("from the seed's files."))
+        self.assertFalse(any("Anna" in b for b in bodies.values()))
+
+    def test_same_titled_sources_are_both_carried(self):
+        # item 8: matched on the destination path, not the title
+        (self.root / "Seeds" / SLUG / "sources" / "other.md").write_text("Other.\n", encoding="utf-8")
+        for name in ("thread.md", "other.md"):
+            self.ok("add", "artifact", "--type", "document", "--title", "Notes", "--set", f"folder=Seeds/{SLUG}",
+                    "--set", f'files=["Seeds/{SLUG}/sources/{name}"]', "--why", "seed source")
+        self.apply()
+        docs = Project(self.new).artifacts["document"]
+        self.assertEqual(len(docs), 4)
+        self.assertEqual(sum(1 for d in docs if d["title"] == "Notes"), 2)
+
+    def test_apply_keeps_the_clone_out_of_the_parents_git(self):
+        # item 5
+        lines = self.apply()
+        exclude = Path(git(self.root, "rev-parse", "--git-path", "info/exclude").stdout.strip())
+        exclude = exclude if exclude.is_absolute() else self.root / exclude
+        self.assertIn("/Riverside Commons/", exclude.read_text(encoding="utf-8").splitlines())
+        self.assertTrue(any("exclude" in line for line in lines), lines)
+        status = git(self.root, "status", "--porcelain", "--untracked-files=all").stdout
+        self.assertNotIn("Riverside Commons", status)
+        self.apply()
+        self.assertEqual(exclude.read_text(encoding="utf-8").count("/Riverside Commons/"), 1)
+
+    def test_holons_add_line_carries_related_for_a_holon_project(self):
+        # item 10
+        shutil.rmtree(self.root / "Riverside Commons")
+        self.holons([{"id": "vorski-imagineering-vi", "name": "vi", "holon": "Vorski Imagineering",
+                      "checkouts": [{"path": "Vorski Imagineering", "type": "primary"}]}])
+        self.project(self.root / "Vorski Imagineering", "vi")
+        brief(self.root, holon="Vorski Imagineering")
+        new = self.project(self.root / "Vorski Imagineering" / "Riverside Commons", "riverside", themed=False,
+                           name="Riverside Commons")
+        lines = self.apply(new)
+        self.assertIn('Run: bin/holons add Vorski-Imagineering/riverside-commons --holon "Vorski Imagineering" '
+                      '--path "Vorski Imagineering/Riverside Commons" --related vorski-imagineering-vi', lines)
+        self.assertFalse(any("exclude" in line for line in lines))
 
     def test_cli_apply_needs_into_and_why(self):
         code, _, err = cli(self.root, "grow", self.RUN, "--apply", "--why", "x")

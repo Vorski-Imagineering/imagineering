@@ -8,11 +8,13 @@ from __future__ import annotations
 import filecmp
 import json
 import os
+import re
 import shutil
+import subprocess
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-from . import artifacts, catalogue, layout, model, subprojects
+from . import artifacts, catalogue, layout, model, runs, subprojects
 from .project import NotAProject, Project, Refused, document_folders
 
 SEEDS = "Seeds"
@@ -75,7 +77,12 @@ def _holons_owner(root, holon):
     owners = data.get("github") if isinstance(data, dict) else None
     if not isinstance(owners, dict):
         return None
-    return owners.get(holon) or owners.get("*") or None
+    return owners.get(_holon_name(holon)) or owners.get("*") or None
+
+
+def _holon_name(holon):
+    """The holon itself, from a brief's `<holon>` or `<holon>/<project>`."""
+    return PurePosixPath(str(holon).replace("\\", "/")).parts[0]
 
 
 def _holons_holon(root, holon):
@@ -95,7 +102,7 @@ def _holons_holon(root, holon):
 def _newest_themed_sibling(root, data, holon):
     best = None
     for repo in data.get("repositories") or []:
-        if not isinstance(repo, dict) or repo.get("holon") != holon:
+        if not isinstance(repo, dict) or repo.get("holon") != _holon_name(holon):
             continue
         for checkout in repo.get("checkouts") or []:
             path = checkout.get("path") if isinstance(checkout, dict) else None
@@ -183,7 +190,7 @@ def plan(project, run_id):
         if brief[key] is None:
             missing.append(f"{label} (the brief's {key} is blank)")
 
-    owner = folder = parent = copy_from = None
+    owner = folder = parent = copy_from = look_note = None
     data = subprojects.portfolio(root)
     if data is not None:  # in Holons
         holon = _holons_holon(root, brief["holon"])
@@ -198,9 +205,12 @@ def plan(project, run_id):
             folder = f"{holon}/{name}" if name else None
             holon_folder = Path(root) / holon
             parent = _holon_project(holon_folder)
-            if parent is not None:
+            if parent is not None and _has_theme_of_its_own(holon_folder):
                 copy_from = _theme(holon_folder)
             else:
+                if parent is not None:
+                    look_note = (f"{holon} is a project with no theme of its own, so the look comes from "
+                                 "the newest themed project in the holon, or is the default.")
                 copy_from = _newest_themed_sibling(root, data, holon)
                 if copy_from is not None:
                     copy_from = _theme(copy_from)
@@ -214,8 +224,10 @@ def plan(project, run_id):
             missing.append("the GitHub owner (the parent has no remote on github.com)")
         folder = name
         parent = project.short
-        copy_from = _theme(root)
+        copy_from = _theme(root) if _has_theme_of_its_own(root) else None
     look = _look(root, brief["look"], copy_from)
+    if look_note and not brief["look"]:
+        look["note"] = look_note
     stated = brief["look"]
     if stated and not stated.lower().startswith(("http://", "https://")) and not _named(root, stated).exists():
         missing.append(f"the look the brief names ({stated}) isn't a web address or a file I can find")
@@ -314,12 +326,9 @@ def _document_lines(project, plan_, run, new_root, who, why):
             copied.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(Path(project.root) / path, copied)
             done.append(f"Copied {path} to {destination}.")
-        known = any(d.get("title") == title and d.get("folder") == folder
-                    or destination in _paths_of(d) for d in new.artifacts.get("document", []))
-        if known:
+        if any(destination in _paths_of(d) for d in new.artifacts.get("document", [])):
             continue
-        source = (parent_doc or {}).get("body") or (parent_doc or {}).get("purpose") or "the seed's files"
-        source = str(source).strip().rstrip(".")
+        source = _first_sentence((parent_doc or {}).get("purpose")) or "the seed's files"
         captured = _long_date((parent_doc or {}).get("created"))
         body = (f'From the seed "{run.get("title")}" in {project.holon.get("name")}, captured {captured} '
                 f"from {source}.")
@@ -331,6 +340,15 @@ def _document_lines(project, plan_, run, new_root, who, why):
     return done
 
 
+def _first_sentence(text):
+    """The first sentence of a document's purpose, without its full stop; None when blank. A body is never used:
+    it can say who a document was shared with."""
+    text = " ".join(str(text or "").split())
+    if not text:
+        return None
+    return re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0].rstrip(".").strip() or None
+
+
 def _listing_lines(project, plan_, target, who, why):
     where = os.path.relpath(target, Path(project.root).resolve()).replace(os.sep, "/")
     listed = [e for e in subprojects.listed(project.root)[1]
@@ -339,7 +357,9 @@ def _listing_lines(project, plan_, target, who, why):
         if listed:
             return []
         line = f'Run: bin/holons add {plan_["owner"]}/{plan_["repo"]} --holon "{_holon_of(plan_)}" --path "{where}"'
-        return [line + ("" if plan_["private"] else " --public")]
+        related = _portfolio_id(project.root, PurePosixPath(plan_["folder"]).parent.as_posix()) \
+            if plan_["parent"] else None
+        return [line + ("" if plan_["private"] else " --public") + (f" --related {related}" if related else "")]
     if listed:
         return []
     entry = {"name": plan_["name"], "path": where,
@@ -348,22 +368,106 @@ def _listing_lines(project, plan_, target, who, why):
     return [f"Listed {plan_['name']} as a sub-project at {where}."]
 
 
+def _portfolio_id(root, path):
+    """The portfolio id of the repository checked out at path (relative to the Holons root), or None."""
+    for repo in (subprojects.portfolio(root) or {}).get("repositories") or []:
+        if not isinstance(repo, dict):
+            continue
+        for checkout in repo.get("checkouts") or []:
+            if isinstance(checkout, dict) and subprojects.clean_path(checkout.get("path")) == path:
+                return repo.get("id") or None
+    return None
+
+
+def _exclude_lines(project, plan_, target):
+    """Outside Holons the clone sits inside the parent's checkout: keep it out of the parent's Git, so a later
+    `git add -A` there can't stage it as an embedded repository. Holons ignores its top-level folders already."""
+    if plan_["listing"] != "record":
+        return []
+
+    def git(*args):
+        try:
+            out = subprocess.run(["git", "-C", str(project.root), *args], capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return out.stdout.strip() if out.returncode == 0 else None
+
+    top = git("rev-parse", "--show-toplevel")
+    path = git("rev-parse", "--git-path", "info/exclude")
+    if not top or not path:
+        return []
+    top = Path(top).resolve()
+    if not target.is_relative_to(top) or target == top:
+        return []
+    exclude = Path(path) if Path(path).is_absolute() else Path(project.root) / path
+    line = "/" + PurePosixPath(target.relative_to(top)).as_posix() + "/"
+    old = exclude.read_text(encoding="utf-8") if exclude.is_file() else ""
+    if line in old.splitlines():
+        return []
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    exclude.write_text(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n", encoding="utf-8")
+    return [f"Kept {line} out of the parent's Git (its .git/info/exclude)."]
+
+
 def _holon_of(plan_):
     return PurePosixPath(plan_["folder"]).parts[0]
 
 
+def _step(run, step_id):
+    return next((s for s in run.get("steps") or [] if s.get("id") == step_id), None)
+
+
+def _give_step(project, run_id, step_id, who, why, artifact=None):
+    """Give the Lead's part on a step through the runs functions, opening it first when it hasn't started."""
+    run = project.require(run_id, "run")
+    step = _step(run, step_id)
+    if step["band"] == "not started":
+        runs.open_step(project, run_id, step_id, who, why)
+        step = _step(project.require(run_id, "run"), step_id)
+    owed = [p["person"] for p in step.get("people") or [] if not p.get("done")]
+    lead = owed[0] if owed else (run.get("responsible") or who)
+    runs.give(project, run_id, step_id, lead, who, why, artifact=artifact)
+
+
+def _decision_at_decide(project, run_id):
+    for kind, record in project.records():
+        if kind == "artifact" and record.get("type") == "decision" and any(
+                isinstance(l, dict) and l.get("run") == run_id and l.get("step") == "decide"
+                for l in record.get("runs") or []):
+            return record["id"]
+    return None
+
+
 def _finish_lines(project, plan_, who, why):
-    run = project.require(plan_["run"], "run")
+    run_id = plan_["run"]
+    run = project.require(run_id, "run")
     state = f"grew into {plan_['owner']}/{plan_['repo']}"
+    lines = []
+    decide = _step(run, "decide")
+    if decide is not None and decide.get("band") != "finished":
+        decision = _decision_at_decide(project, run_id)
+        if decision is None:
+            lines.append("The decision to grow was never recorded at Decide: record it with develop-seed "
+                         "(add the decision with --run and --step decide); Decide is left open.")
+        else:
+            _give_step(project, run_id, "decide", who, why, artifact=decision)
+            lines.append(f"Closed Decide with the decision {decision}.")
+    grow_step = _step(project.require(run_id, "run"), "grow")
+    if grow_step is not None and (grow_step.get("band") != "finished" or grow_step.get("state") != state):
+        if any(not p.get("done") for p in grow_step.get("people") or []) or grow_step.get("band") == "not started":
+            _give_step(project, run_id, "grow", who, why)
+        runs.open_step(project, run_id, "grow", who, why, band="finished", state=state)
+        lines.append(f"Gave the Lead's part on Grow: {state}.")
+    run = project.require(run_id, "run")
     if run.get("band") == "finished" and run.get("state") == state:
-        return []
+        return lines
     change = {k: [run.get(k), v] for k, v in (("band", "finished"), ("state", state)) if run.get(k) != v}
     run.update(band="finished", state=state)
     if "updated" in run:
         run["updated"] = model.today()
     project.save()
     project.log(who, "changed " + ", ".join(change), [run["id"]], why, change=change)
-    return [f"Finished the seed: {state}."]
+    return lines + [f"Finished the seed: {state}."]
 
 
 def _require_its_own(target, plan_):
@@ -385,6 +489,9 @@ def apply(project, run_id, new_root, who, why):
         raise Refused(f"No run {run_id!r}; holon.py runs lists them.")
     if run.get("process") != "seed":
         raise Refused(f"{run_id} is a {run.get('process')} flow, not a seed; only a seed grows.")
+    if run.get("band") == "finished" and str(run.get("state") or "").startswith(("parked:", "dropped:")):
+        raise Refused(f"{run_id} is {run['state']}. Bring it back and decide grow first (develop-seed); "
+                      "not growing it.")
     target = _safe_target(project.root, new_root)
     try:
         Project(target)
@@ -403,5 +510,6 @@ def apply(project, run_id, new_root, who, why):
     lines = _look_lines(project, plan_, target, who, why)
     lines += _document_lines(project, plan_, run, target, who, why)
     lines += _listing_lines(project, plan_, target, who, why)
+    lines += _exclude_lines(project, plan_, target)
     lines += _finish_lines(project, plan_, who, why)
     return lines

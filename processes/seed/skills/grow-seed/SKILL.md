@@ -31,7 +31,7 @@ It prints JSON: `name`, `short`, `repo`, `owner`, `private`, `folder`, `kind`, `
 
 ## 3. Show the plan, get one yes
 
-In a few lines: owner/repository and private or public, the folder, the look (copied from the parent, made from a website, or the default), the documents that will be carried in, and where it will be listed (the parent's sub-projects, or the Holons portfolio). Ask once. Wait for a clear yes before anything on GitHub. A yes to "grow it" earlier is not this yes.
+In a few lines: owner/repository and private or public, the folder, the look (copied from the parent, made from a website, or the default; if `look` has a `note`, say it, since the look then isn't the holon project's own), the documents that will be carried in, and where it will be listed (the parent's sub-projects, or the Holons portfolio). Ask once. Wait for a clear yes before anything on GitHub. A yes to "grow it" earlier is not this yes.
 
 ## 4. Make the repository and the project
 
@@ -45,12 +45,12 @@ From the parent's folder:
 python3 .imagineering/holon grow <run id> --apply --into "<folder>" --why "<the plan's why>"
 ```
 
-It copies the look, carries the documents in with their origin, lists the sub-project, finishes the flow as "grew into <owner>/<repo>", and prints plain lines of what it did. Say them briefly. Running it again is safe: it skips what is done.
+It copies the look, carries the documents in with their origin, lists the sub-project, keeps the new clone out of the parent's Git (outside Holons, through the parent's `.git/info/exclude`), closes Decide with the recorded decision, gives the Lead's part on Grow and finishes the flow as "grew into <owner>/<repo>", and prints plain lines of what it did. If it says the decision was never recorded, record it with develop-seed and run it again. It refuses a seed that was parked or dropped: bring it back and decide grow first. Say them briefly. Running it again is safe: it skips what is done.
 
 ## 6. Carry out any line it returns
 
 - **`Run create-theme with <from>`:** in the new project's folder, run `create-theme` with that website or brand guide.
-- **`Run: bin/holons add <owner>/<repo> --holon "<holon>" --path "<folder>"`** (with ` --public` when public): in Holons, run that exact line from the Holons root. It lists the project in the portfolio; never edit the portfolio by hand.
+- **`Run: bin/holons add <owner>/<repo> --holon "<holon>" --path "<folder>"`** (with ` --public` when public, and ` --related <id>` when the holon project it belongs to is in the portfolio): in Holons, run that exact line from the Holons root. It lists the project in the portfolio; never edit the portfolio by hand.
 
 ## 7. Commit and push both
 

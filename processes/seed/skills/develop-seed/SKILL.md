@@ -37,17 +37,18 @@ Never offered unprompted, and never sent without a yes. When asked:
 - **A PDF:** make the page with `doc-page`, then `python3 .imagineering/holon doc-page --pdf Seeds/<slug>/concept.html`.
 - **A Google Doc**, where that connector exists, made from the concept.
 
-Record what was shared in the concept's `body`, with the date and who it went to:
+Record what was shared in the concept's `body`, with the date and who it went to. Add to the body, never replace it: read it first with `python3 .imagineering/holon show <concept id>`, and set it to what was there followed by the new sentence (each share keeps its own line):
 
 ```bash
-python3 .imagineering/holon set <concept id> body="Shared as a PDF on <D Mon YYYY> with <who>." --why "concept shared"
+python3 .imagineering/holon set <concept id> body="<the body as it was> Shared as a PDF on <D Mon YYYY> with <who>." --why "concept shared"
 python3 .imagineering/holon give <run id> share --artifact <concept id> --why "shared"
 ```
 
-If sharing is not needed, close the step plainly:
+Giving Share opens Decide by itself. If sharing is not needed, close the step plainly, then open Decide (closing a step this way doesn't move the journey on, and a decision can't be given on a step that hasn't started):
 
 ```bash
 python3 .imagineering/holon step <run id> share --band finished --state "not needed" --why "no sharing needed"
+python3 .imagineering/holon step <run id> decide --why "ready to decide"
 ```
 
 ## Decide: grow, park or drop
@@ -82,7 +83,7 @@ When someone says "bring <name> back" or what was waiting has happened, find the
 
 ```bash
 python3 .imagineering/holon find --type run --text "<name>" --band finished
-python3 .imagineering/holon step <run id> decide --band active --why "<what brought it back>"
+python3 .imagineering/holon step <run id> decide --band active --state "brought back: <what brought it back>" --why "<what brought it back>"
 ```
 
 Then continue from the concept: another round, or a new decision.
