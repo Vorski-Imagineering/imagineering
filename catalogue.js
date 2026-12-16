@@ -376,7 +376,8 @@ HOLON.data("catalogue", [
   "maturity": "draft",
   "skills": [
     "capture-seed",
-    "develop-seed"
+    "develop-seed",
+    "grow-seed"
   ],
   "steps": [
     {
@@ -448,6 +449,7 @@ HOLON.data("catalogue", [
         "ref": "starter"
       },
       "gives": "the new project",
+      "skill": "grow-seed",
       "uses": [
         "document",
         "decision"
@@ -978,6 +980,13 @@ HOLON.data("catalogue", [
   "id": "develop-seed",
   "name": "develop-seed",
   "purpose": "Carry a seed forward from its brief to a decision: rounds of writing the concept, deeper work as its own flow (research, a meeting, a questionnaire, a workshop), sharing the concept when asked, and the decision to grow, park or drop, including bringing a parked seed back.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
+  "id": "grow-seed",
+  "name": "grow-seed",
+  "purpose": "Grow a seed into a finished project with one yes - the GitHub repository, its clone, the project, the person as a member, the parent's look (or one made from a website), the seed's documents carried in, and its place in the parent's list of sub-projects - then commit and push both and show the new dashboard. Asks only for what the seed does not already say.",
   "process": "seed"
 },
 {

@@ -61,7 +61,7 @@ python3 .imagineering/holon add artifact --type decision --title "<working name>
 python3 .imagineering/holon give <run id> decide --artifact <decision id> --why "decided"
 ```
 
-- **Grow:** the journey moves on to its last step, `grow` (its own skill, `grow-seed`, arrives in a later release; until then say so and leave the flow open).
+- **Grow:** the journey moves on to its last step, `grow` (its own skill, `grow-seed`; offer to run it now).
 - **Park:** finish the flow and say what would bring it back:
 
 ```bash

@@ -31,4 +31,4 @@ The Lead is the member who starts the flow, unless they name someone else.
 
 ## Skills
 
-`capture-seed` (Capture) and `develop-seed` (Develop, Share and Decide, including parking, dropping and bringing a seed back). `grow-seed` follows for the last step.
+`capture-seed` (Capture) and `develop-seed` (Develop, Share and Decide, including parking, dropping and bringing a seed back). `grow-seed` (Grow: one yes, then the repository, the project, its look, its documents and its place in the parent's list of sub-projects).

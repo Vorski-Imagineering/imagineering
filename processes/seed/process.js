@@ -74,6 +74,7 @@ HOLON.data("process", [
         "ref": "starter"
       },
       "gives": "the new project",
+      "skill": "grow-seed",
       "uses": [
         "document",
         "decision"

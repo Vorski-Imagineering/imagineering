@@ -18,6 +18,7 @@ class SeedProcessTest(unittest.TestCase):
         self.assertEqual(seed["may_trigger"], ["research", "meeting", "questionnaire", "workshop"])
         self.assertEqual(seed["name"], "Seed an idea")
         self.assertEqual(seed["length"], "long")
+        self.assertEqual(seed["skills"], ["capture-seed", "develop-seed", "grow-seed"])
         for step in seed["steps"]:
             self.assertEqual(step["who"], {"kind": "person", "ref": "starter"})
 
