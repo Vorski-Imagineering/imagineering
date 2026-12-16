@@ -174,6 +174,8 @@ def _append_lines(path, lines, changed, root):
 
 STANDARD_PAGE = '<meta name="generator" content="imagineering">'
 SKIP_DIRS = {".git", ".agents", "node_modules", "settings"}
+# In the folder holon.py site build writes: its copies are never the project's own pages (site.py).
+SITE_MARKER = ".imagineering-site"
 
 
 def _page_title(text, path):
@@ -185,7 +187,8 @@ def _html_files(root):
     """Every .html file under root, without going into another Git repository (a folder with its own .git)."""
     for folder, dirs, files in os.walk(root):
         here = Path(folder)
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (here / d / ".git").exists())
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (here / d / ".git").exists()
+                         and not (here / d / SITE_MARKER).exists())
         for name in files:
             if name.endswith(".html"):
                 yield here / name
