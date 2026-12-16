@@ -17,6 +17,8 @@ Look in three places, all of them:
 - **What was recorded:** `python3 .imagineering/holon changes --since <YYYY-MM-DD of Session started> --json`, and what is still waiting on them: `python3 .imagineering/holon waiting --person <me>`. A step they worked on today that is still waiting is worth a question.
 - **The folder:** `git status --porcelain` and `git log --oneline @{u}..` (commits not pushed; if there is no upstream, say so). For each new or changed file outside `.imagineering/`, check that a document covers it: `grep -rlF "<path>" .imagineering/data/` (only to read). A file no document covers is a candidate to record.
 
+**A thread that continues.** If this session's work is not finished and someone else (or a later session) will pick it up, offer once to run the `handover` skill before going on: "This thread isn't finished. Shall I save where it stands as a handover note, so anyone can continue it?" On their yes, run `handover` for this session and come back here; on a no, go on. Don't offer it for a thread that is finished or a quick question.
+
 ## 2. Ask what was learned
 
 One question, with a draft from the session for them to correct: **"Anything we learned today worth keeping?"** Sort each answer by where it belongs:

@@ -714,6 +714,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "handover",
+  "name": "handover",
+  "purpose": "Save the state of a working thread (an assistant session) in the project's repository so another person or session can pick it up without the transcript, sorted as a note or a mission (a flow on a journey), for one session or, from a coordinating session, for all of the day's sessions."
+},
+{
+  "kind": "skill",
   "id": "invite-member",
   "name": "invite-member",
   "purpose": "Bring a new member into the project - record them with their GitHub username, invite them to the project's GitHub repository on the sender's yes, and draft their welcome email from the project's own state with the standard start and follow-up prompts."
