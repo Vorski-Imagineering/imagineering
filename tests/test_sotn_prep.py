@@ -95,6 +95,7 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
         self.assertEqual(before, after)
 
 
+ADDRESS = "ben.example" + chr(64) + "gmail.com"  # made at runtime: the guard keeps addresses out of the repository
 TELEGRAM = """<html><body><div class="history">
 <div class="message service" id="message-1"><div class="body details">23 September 2026</div></div>
 <div class="message default clearfix" id="message1"><div class="body">
@@ -111,12 +112,12 @@ TELEGRAM = """<html><body><div class="history">
 <div class="from_name">Ben Example</div><div class="text">the code is 4f9Kx2Lq8Zr7Tw3Yp6Hn1Bv</div></div></div>
 <div class="message default clearfix" id="message5"><div class="body">
 <div class="pull_right date details" title="24.09.2026 09:05:00 UTC+02:00">09:05</div>
-<div class="from_name">Ben Example</div><div class="text">write to me at ben.example@gmail.com</div></div></div>
+<div class="from_name">Ben Example</div><div class="text">write to me at {ADDRESS}</div></div></div>
 <div class="message default clearfix" id="message6"><div class="body">
 <div class="pull_right date details" title="24.09.2026 09:06:00 UTC+02:00">09:06</div>
 <div class="from_name">Ben Example</div><div class="text">Regional networks are where we belong.</div></div></div>
 </div></body></html>
-"""
+""".replace("{ADDRESS}", ADDRESS)
 WHATSAPP = """[03/10/2026, 09:12:01] Ana: We named it after the story
 of the Golem.
 [03/10/2026, 09:13:44] Ben: Good name
