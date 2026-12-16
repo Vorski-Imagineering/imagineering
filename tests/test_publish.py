@@ -10,7 +10,7 @@ from holonlib import pdf, publish
 
 RUN = "demo:run/state-of-the-nation-2026"
 REPORT = "demo:document/state-of-the-nation-2026"
-FOLDER = ".imagineering/data/artifacts/document/state-of-the-nation-2026"
+FOLDER = "Documents/state-of-the-nation-2026"
 ANA_SAYS = "I would love us to open a small studio where neighbours can learn to repair their own bikes."
 BEN_SAYS = "Honestly I think we should stop chasing conferences and go where the regional business networks meet."
 PARKED = "Whether we should become a cooperative owned by its members is still a real question for us."

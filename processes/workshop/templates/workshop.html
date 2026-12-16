@@ -1,6 +1,8 @@
 <!doctype html>
 <!--
-  A workshop page. Copy to .imagineering/data/artifacts/workshop/<slug>/workshop.html and fill every {{...}}.
+  A workshop page. Copy it beside its flow's documents, <documents folder>/<flow>/<slug>.html (holon template
+  workshop/workshop.html <file>, which points the two viewer links below at the viewer from wherever it lands),
+  and fill every {{...}}. Never in .imagineering/: people open it.
   One <section class="section workshop-slide"> per step: no sub-slides. Add data-skip-live to
   skip a slide in the room.
 -->
@@ -9,8 +11,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{Workshop title}}</title>
-<link rel="stylesheet" href="../../../../viewer/theme.css">
-<script src="../../../../viewer/holon-pages.js"></script>
+<link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
+<script src="../../.imagineering/viewer/holon-pages.js"></script>
 <style>
 .workshop-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .5rem 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
 .workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; text-wrap: balance; }

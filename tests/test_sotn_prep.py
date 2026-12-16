@@ -86,7 +86,7 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
         self.assertIn("0 of 2 have answered", out)
         self.assertIn("still owed by Ana, Ben", out)
         self.assertIn("The lead chooses", out)
-        self.assertIn("no .imagineering/data/artifacts/document/state-of-the-nation-2027/report.html", out)
+        self.assertIn("no Documents/state-of-the-nation-2027/report.html", out)
 
     def test_it_changes_nothing(self):
         before = {p: p.read_bytes() for p in (self.root / ".imagineering").rglob("*") if p.is_file()}
