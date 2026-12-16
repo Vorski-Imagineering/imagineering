@@ -1,7 +1,7 @@
 """Is a State of the Nation flow ready for its editorial workshop? `holon.py sotn-ready <run id>`. Reads only.
 
-It looks at what the workshop stands on, in the flow's folder (`.imagineering/data/artifacts/document/<run
-slug>/`) and its record:
+It looks at what the workshop stands on, in the flow's folder (where its report or theme map is recorded,
+else `<documents folder>/<run slug>/`) and its record:
 
 - **answers**: who has given their answers in the Reflect step, and who still owes them, or the lead's
   recorded choice to go on without them;
@@ -16,6 +16,8 @@ the room drift into question rounds.
 
 import re
 from pathlib import Path
+
+from . import directory, docfolder
 
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,200}\}\}")
 SECTION = re.compile(r'<section class="report-section" id="([a-z0-9-]+)"[^>]*>(.*?)</section>', re.S)
@@ -46,9 +48,25 @@ def voices(who):
     return [n.strip() for n in re.split(r"[,;/&]| and ", bare) if n.strip() and n.strip() not in ("—", "-")]
 
 
+FLOW_FILES = ("report.html", "theme-map.md", "baseline.md")
+
+
 def folder_for(project, run):
+    """The flow's folder: where its report (or theme map, or baseline) is recorded, else the default,
+    <documents folder>/<run slug>/ (docfolder.py)."""
+    recorded = {}
+    for _, record in project.records():
+        if any((link.get("run") if isinstance(link, dict) else link) == run["id"] for link in record.get("runs") or []):
+            for rel in directory.paths(record):
+                recorded.setdefault(Path(rel).name, rel)
+    for name in FLOW_FILES:
+        if name in recorded:
+            return project.root / Path(recorded[name]).parent
     slug = run["id"].split("/", 1)[1]
-    return project.root / ".imagineering" / "data" / "artifacts" / "document" / slug
+    try:
+        return project.root / docfolder.flow_folder(project.root, slug)
+    except docfolder.Refused:
+        return project.root / "Documents" / slug
 
 
 def _name(project, person_id):

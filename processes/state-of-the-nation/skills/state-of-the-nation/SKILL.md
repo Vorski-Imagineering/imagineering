@@ -13,7 +13,12 @@ The prompts for each role are in the journey's templates: `python3 .imagineering
 state-of-the-nation/prompts.md`. Read the part for the step you're doing (researcher, synthesiser, editor).
 The invitation and the questions are templates too, so their wording can change without changing this skill.
 
-All the flow's files go in one folder, `.imagineering/data/artifacts/document/<run slug>/` (below, `<folder>`).
+All the flow's files go in one folder in the project's documents folder, where people look for them, never
+in `.imagineering/` (it holds only records and machinery): the report is public. `python3
+.imagineering/holon documents-folder --run <run id> --make` prints and makes it, `<documents folder>/<run
+slug>` (below, `<folder>`); if it says the project has no documents folder yet, ask the lead once where the
+project keeps its documents and record it with `documents-folder --set <folder> --why "..."`. The editorial
+workshop's page goes in the same folder.
 
 ## Starting
 

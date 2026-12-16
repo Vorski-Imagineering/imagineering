@@ -10,6 +10,23 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: documents go where people look for them
+
+- **The rule:** a flow's documents (reports, baselines, invitations, questionnaires, workshop pages, notes) go
+  in `<documents folder>/<flow>/`, never in `.imagineering/`, which holds only records and machinery. The
+  State of the Nation and `plan-workshop` used to write into `.imagineering/data/artifacts/...`, so a public
+  report ended up hidden in the plugin's data folder.
+- **The documents folder** is the first of the project's `document_folders` (the field `init` already
+  records), else its `Documents/` (or a `docs/` it has). With neither, the assistant asks once.
+  **`holon.py documents-folder`** prints it; `--run <run id> --make` prints and makes a flow's folder;
+  `--set <folder>` records it. No change to the data format.
+- **Workshop pages** go beside their flow's documents (`<folder>/<slug>.html`). `holon.py template` now points
+  an HTML template's links to the viewer (theme, scripts) at the viewer from wherever the page lands.
+- **`doctor`** says when a record's files are in `.imagineering/data/`, and **`holon.py move-documents`**
+  moves them on the person's yes (`--dry-run` first): `git mv`, the records' `files` updated and logged, pages
+  relinked; it refuses to overwrite. `sotn-ready` finds a flow's folder from where its report is recorded.
+- **`AGENTS.md`** (copied into projects by sync) gains a "Where documents go" rule.
+
 ## 16 December 2026: every project has a voice
 
 - **New shared prompts, copied into each project** like the others: `voice` (the project's own voice, from a

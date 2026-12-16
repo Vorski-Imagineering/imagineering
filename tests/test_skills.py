@@ -136,8 +136,8 @@ class SkillsTest(unittest.TestCase):
 
     def test_workshop_page_follows_the_page_format(self):
         page = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
-        for needed in ('<body data-masthead>', 'href="../../../../viewer/theme.css"',
-                       'src="../../../../viewer/holon-pages.js"'):
+        for needed in ('<body data-masthead>', 'href="../../.imagineering/viewer/theme.css"',
+                       'src="../../.imagineering/viewer/holon-pages.js"'):
             self.assertIn(needed, page)
         shared = set(re.findall(r"`\.([a-z-]+)`", (PLUGIN / "pages" / "CLASSES.md").read_text(encoding="utf-8")))
         own = set(re.findall(r"\.(workshop-[a-z-]+)", page.split("</style>")[0]))

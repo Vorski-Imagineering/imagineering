@@ -77,15 +77,25 @@ minimum viable X we need to make the plan discussed so far possible?"
 ### 4. Page
 
 Find the material: `python3 .imagineering/holon status <run id> --json` (and the parent's), the agenda,
-and the summaries, decisions and to-dos it rests on. Record and copy the page:
+and the summaries, decisions and to-dos it rests on.
+
+**Where the page goes:** beside its flow's documents, in the project's documents folder, never in
+`.imagineering/` (people open the page; `.imagineering/` holds only records and machinery).
+`python3 .imagineering/holon documents-folder --run <run id> --make` prints and makes the folder
+(`<documents folder>/<flow slug>`, below `<folder>`); for a workshop step inside a larger flow (the State of
+the Nation's editorial workshop), give that flow's id, so the page sits beside the report it edits. If it
+says the project has no documents folder yet, ask the person once where the project keeps its documents and
+record it with `documents-folder --set <folder> --why "..."`. Record and copy the page:
 
 ```bash
 python3 .imagineering/holon add artifact --type workshop --title "<title>" --slug <slug> \
   --run <run id> --step prepare --set body="<what it should make happen>" \
-  --set files='[".imagineering/data/artifacts/workshop/<slug>/workshop.html"]' --why "workshop planned with <name>"
-mkdir -p .imagineering/data/artifacts/workshop/<slug>
-python3 .imagineering/holon template workshop/workshop.html .imagineering/data/artifacts/workshop/<slug>/
+  --set files='["<folder>/<slug>.html"]' --why "workshop planned with <name>"
+python3 .imagineering/holon template workshop/workshop.html <folder>/<slug>.html
 ```
+
+`holon template` points the page's links to the viewer (its theme, its scripts) at the viewer from wherever
+it lands, so the page looks right opened by double-click.
 
 Fill every `{{...}}`: the brief on the first slide (with the scope line and the roles), then one slide per
 step. **For each slide, fill in and show the person:**
@@ -101,7 +111,7 @@ step. **For each slide, fill in and show the person:**
 
 Group related slides with a shared label. Put reading material on pages of its own and link it.
 **Specialist slides**, only where a slide needs expertise: copy `workshop/specialist-brief.md` to
-`.imagineering/data/artifacts/workshop/<slug>/specialists/<area>.md`
+`<folder>/<slug>-specialists/<area>.md`
 (`python3 .imagineering/holon template workshop/specialist-brief.md <file>`), fill it from the project's
 records with source links, name it in the slide's analysis part, and add it to the record's `files` with
 `holon.py set`.
