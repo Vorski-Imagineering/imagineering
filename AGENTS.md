@@ -8,6 +8,19 @@ When a larger piece of work is done and its tests pass, commit it and get it ont
 
 The process skills (spec, dev, auto-dev, status, wrap-up) come from the `gogogo` plugin. This repo's specifics (tracker board, test lanes, Hard Stops, release shape) are in `.agents/dev-process.md`.
 
+## When a learning changes a skill: the conflict check
+
+A learning from a real run (a workshop that went wrong, a check-in, a look-back) changes a skill, a
+template, a prompt or a tool. Before committing it, search the whole plugin for every place that says
+otherwise: the skills, `PROCESS.md` and `process.js`, the templates and prompts, the kinds, the tools'
+messages and help, `project/AGENTS.md`, and `CHANGELOG.md`. Grep for the old rule's key phrases, not only the
+file you changed. Change or delete each one, so no old rule sits beside the new one: an assistant that reads
+only one skill must still get the new rule. A past `CHANGELOG.md` entry stays as history, with a line saying
+what replaced it. Where a test can hold the new rule (a phrase that must be gone, an order of steps), add it,
+as `tests/test_workshop_journey.py` does for the workshop rules of 16 December 2026: on that day the State of
+the Nation skill still told assistants to keep question rounds out of its workshop while the workshop skills
+said the opposite, and an assistant followed the old line.
+
 ## Hard Stops
 
 Ask before a change of any of these kinds. Each one either reaches every project that installs the plugin

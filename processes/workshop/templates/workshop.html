@@ -15,6 +15,7 @@
 <script src="../../.imagineering/viewer/holon-pages.js"></script>
 <style>
 .workshop-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .5rem 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.workshop-slide { scroll-margin-top: 5rem; }
 .workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; text-wrap: balance; }
 .workshop-question { font: 400 clamp(1.4rem, 3vw, 2.4rem)/1.2 var(--serif); }
 .workshop-timer { margin-left: auto; font-variant-numeric: tabular-nums; }
@@ -22,6 +23,13 @@
 .workshop-answers dd { margin: 0; }
 .workshop-round-line { font-weight: 600; }
 .workshop-source { font-size: .8em; }
+/* Presenter mode, for a screen in a room: no masthead, footer or assistant bar, bigger text, the full width. */
+.masthead, .footer, .banner, .dock { display: none !important; }
+html { font-size: 125%; }
+.page { max-width: none; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
+.workshop-slide .prose { font-size: 1.3rem; line-height: 1.5; }
+.workshop-answers { font-size: 1.25rem; line-height: 1.5; grid-template-columns: minmax(8rem, max-content) 1fr; }
+.workshop-answers dt { font-weight: 600; }
 </style>
 </head>
 <body data-masthead>
@@ -82,8 +90,8 @@
       <p class="workshop-round-line">{{Round 2: reply to what you heard, about 1 minute each}}</p>
       <p class="muted">Speaking order: {{PERSON_A}}, then {{PERSON_B}}</p>
       <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Waiting</dd>
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
       </dl>
     </div>
 
@@ -151,6 +159,13 @@
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
   });
   show(false);
+  // Keep the place on the slide across the reloads that show edits live.
+  var key = 'workshop-scroll:' + location.pathname + location.hash, saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+  if (saved) scrollTo(0, saved.y);
+  addEventListener('pagehide', function () {
+    try { sessionStorage.setItem('workshop-scroll:' + location.pathname + location.hash, JSON.stringify({ y: scrollY })); } catch (e) {}
+  });
   setInterval(tick, 1000);
 })();
 </script>

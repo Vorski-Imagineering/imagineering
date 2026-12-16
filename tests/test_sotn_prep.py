@@ -38,14 +38,47 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
     def write(self, name, text):
         (self.root / FOLDER / name).write_text(text, encoding="utf-8")
 
+    def workshop_page(self, approved=True, reload=True):
+        """The page plan-workshop builds, recorded on the workshop step and, if asked, approved by the lead."""
+        theme = self.root / ".imagineering" / "viewer" / "theme.css"
+        theme.parent.mkdir(parents=True, exist_ok=True)
+        theme.write_text(":root { --accent: #2747c9; }\n", encoding="utf-8")
+        script = "<script>setTimeout(function () { location.reload(); }, 5000);</script>" if reload else ""
+        self.write("workshop.html", '<!doctype html><html><head><link rel="stylesheet" '
+                                    'href="../../.imagineering/viewer/theme.css"></head><body><main>'
+                                    f"<h1>Our workshop</h1></main>{script}</body></html>")
+        self.ok("add", "artifact", "--type", "workshop", "--title", "Our workshop", "--run", RUN, "--step", "workshop",
+                "--set", f'files=["{FOLDER}/workshop.html"]', "--why", "planned")
+        if approved:
+            self.ok("set", "demo:workshop/our-workshop", "approved=victor", "state=approved", "--why", "approved")
+
     def test_ready_when_everything_is_there(self):
         self.write("report.html", report())
         self.write("theme-map.md", theme_map("Ana", "Ben; record (chat, May)"))
+        self.workshop_page()
         code, out, err = self.ready()
         self.assertEqual(code, 0, out + err)
         self.assertIn("2 of 2 have answered", out)
         self.assertIn("5 of 5 sections written (v1)", out)
-        self.assertIn("Ready: run the editorial workshop", out)
+        self.assertIn("approved: approved by victor", out)
+        self.assertIn("Ready: run the workshop on the approved page", out)
+
+    def test_report_v1_without_a_workshop_page_is_not_ready(self):
+        self.write("report.html", report())
+        self.write("theme-map.md", theme_map("Ana", "Ben"))
+        code, out, _ = self.ready()
+        self.assertEqual(code, 1)
+        self.assertIn("TODO  workshop page", out)
+        self.assertIn("Prepare the workshop with plan-workshop", out)
+
+    def test_an_unapproved_workshop_page_is_not_ready(self):
+        self.write("report.html", report())
+        self.write("theme-map.md", theme_map("Ana", "Ben"))
+        self.workshop_page(approved=False)
+        code, out, _ = self.ready()
+        self.assertEqual(code, 1)
+        self.assertIn("not approved yet: no workshop without it", out)
+        self.assertIn("the evening before", out)
 
     def test_no_theme_map_and_a_v0_report(self):
         self.write("report.html", report(written=SECTIONS[:3]))
@@ -71,12 +104,14 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("research first", out)
 
-    def test_the_reload_line_is_checked(self):
-        self.write("report.html", report(reload=False))
+    def test_the_workshop_pages_reload_line_is_checked(self):
+        self.write("report.html", report(reload=False))  # the report isn't the page the room watches
         self.write("theme-map.md", theme_map("Ana", "Ben"))
+        self.workshop_page(reload=False)
         code, out, _ = self.ready()
         self.assertEqual(code, 1)
-        self.assertIn("TODO  live page", out)
+        self.assertIn("live: the reload line is gone", out)
+        self.assertNotIn("TODO  report", out)
 
     def test_missing_answers_offer_the_lead_choices(self):
         self.ok("start-run", "state-of-the-nation", "--title", "State of the Nation 2027", "--participants", "ana,ben",
@@ -201,13 +236,14 @@ class PrepSkillTest(unittest.TestCase):
     def test_the_skill_and_prompts_name_the_new_steps(self):
         skill = (PLUGIN / "processes/state-of-the-nation/skills/state-of-the-nation/SKILL.md").read_text()
         for phrase in ("holon chat-export", "Fill the theme map now, for all five questions", "Report v0",
-                       "holon sotn-ready", "open with a question round", "The team's own agent"):
+                       "holon sotn-ready", "they answer in\n   the room", "The team's own agent"):
             self.assertIn(phrase, skill)
         prompts = (PLUGIN / "processes/state-of-the-nation/templates/prompts.md").read_text()
         self.assertIn("## Agent: the year as our team agent saw it", prompts)
         workshop = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text()
         self.assertIn("sotn-ready", workshop)
-        self.assertIn("The fallback agenda", workshop)
+        self.assertIn("workshop-ready", workshop)
+        self.assertNotIn("fallback agenda", workshop)  # the question rounds are the agenda now
         tmap = (PLUGIN / "processes/state-of-the-nation/templates/theme-map.md").read_text()
         self.assertIn("where we've pulled in different directions", tmap)
 

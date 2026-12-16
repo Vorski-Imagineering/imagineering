@@ -67,7 +67,7 @@ HOLON.data("process", [
     },
     {
       "id": "workshop",
-      "name": "Editorial workshop",
+      "name": "Workshop",
       "who": {
         "kind": "everyone",
         "ref": "participants"
@@ -80,7 +80,7 @@ HOLON.data("process", [
         "when": "all"
       },
       "if_missing": "they endorse afterwards with my-part; silence is not agreement",
-      "skill": "run-workshop"
+      "skill": "plan-workshop"
     },
     {
       "id": "publish",

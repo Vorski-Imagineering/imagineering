@@ -1,0 +1,374 @@
+<!doctype html>
+<!--
+  The State of the Nation workshop page: the team's answers, question by question, then where report v1
+  stands, then endorsement. plan-workshop builds it from the kind (state-of-the-nation/workshop-kind.md);
+  read the worked example (state-of-the-nation/workshop-example.html) first.
+  Copy it beside the report with holon template state-of-the-nation/workshop.html (folder)/workshop.html,
+  which points the two viewer links below at the project's viewer, so the page takes the project's theme.
+  Fill every {{...}}. Each question is copied word for word from the questionnaire record.
+  An answer given in writing: a two-line gist its owner approved, tagged Written (date), the full answer
+  folded below it. Someone who hasn't answered: "To say in the room", and they speak first.
+  Rows follow the speaking order.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State of the Nation {{year}}: our workshop</title>
+<link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
+<script src="../../.imagineering/viewer/holon-pages.js"></script>
+<style>
+.workshop-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .5rem 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.workshop-slide { scroll-margin-top: 5rem; }
+.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; text-wrap: balance; }
+.workshop-question { font: 400 clamp(1.4rem, 3vw, 2.4rem)/1.2 var(--serif); }
+.workshop-timer { margin-left: auto; font-variant-numeric: tabular-nums; }
+.workshop-answers { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .5rem 1rem; }
+.workshop-answers dd { margin: 0; }
+.workshop-round-line { font-weight: 600; }
+.workshop-source { font-size: .8em; }
+/* Presenter mode, for a screen in a room: no masthead, footer or assistant bar, bigger text, the full width. */
+.masthead, .footer, .banner, .dock { display: none !important; }
+html { font-size: 125%; }
+.page { max-width: none; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
+.workshop-slide .prose { font-size: 1.3rem; line-height: 1.5; }
+.workshop-answers { font-size: 1.25rem; line-height: 1.5; grid-template-columns: minmax(8rem, max-content) 1fr; }
+.workshop-answers dt { font-weight: 600; }
+</style>
+</head>
+<body data-masthead>
+<main class="page" id="main">
+  <h1>State of the Nation {{year}}: our workshop</h1>
+  <p class="lede">{{What this workshop is trying to make happen, in one line}} <span class="muted"><time datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time></span></p>
+
+  <nav class="workshop-bar" aria-label="Slides">
+    <span id="position" aria-live="polite"></span>
+    <progress id="slide-progress" aria-label="Slide position"></progress>
+    <button type="button" class="button" id="previous">Previous</button>
+    <button type="button" class="button" id="next">Next</button>
+    <!-- Set data-slide, data-speaker and data-started-at (ISO time) when someone starts; data-ended-at when they finish. -->
+    <span class="workshop-timer" id="speaker-timer" hidden data-slide="" data-speaker="" data-started-at="" data-ended-at=""><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
+  </nav>
+
+  <!-- The brief, from framing the workshop: the first slide, read out to open. -->
+  <section class="section workshop-slide" id="brief" aria-labelledby="brief-title">
+    <h2 id="brief-title" tabindex="-1">Why we're here</h2>
+    <dl class="workshop-answers">
+      <dt>Outcome</dt><dd>{{A direction for the report we can all endorse, with the places where we differ named and settled or set aside}}</dd>
+      <dt>Decide or inform</dt><dd>{{We decide what the report says; publication still needs each member's endorsement of the written report}}</dd>
+      <dt>Who's here</dt><dd>{{The members, who has answered in writing, and who speaks first}}</dd>
+      <dt>If we don't get there</dt><dd>{{What happens if we fall short: the report goes out thin or late}}</dd>
+      <dt>Constraints</dt><dd>{{The time we have. No roadmap, no KPIs: vision and ambition, not planning. Nothing is published until everyone has endorsed it}}</dd>
+      <dt>Out of scope today</dt><dd>{{Planning: structure, roles, sales, money. Parked under "For the next chapter" on the last slide}}</dd>
+      <dt>Roles</dt><dd>{{Facilitator, note-taker, timekeeper}}</dd>
+    </dl>
+  </section>
+
+  <section class="section workshop-slide" id="year" aria-labelledby="year-title">
+    <p class="muted"><span class="tag">Our year</span> the big picture</p>
+    <h2 id="year-title" tabindex="-1">Our year in short</h2>
+    <!-- Five or six lines from the baseline: where we began, the turning points by month, where we are. -->
+    <ul class="list prose">
+      <li class="item"><strong>{{Where we began}}:</strong> {{one line}}</li>
+      <li class="item"><strong>{{Month or turning point}}:</strong> {{one line}}</li>
+      <li class="item"><strong>{{Where we are}}:</strong> {{one line}}</li>
+    </ul>
+  </section>
+
+  <section class="section workshop-slide" id="question-1" aria-labelledby="question-1-title">
+    <p class="muted"><span class="tag">Our year</span> {{time box, e.g. 4–12 min}}</p>
+    <h2 id="question-1-title" tabindex="-1">Where we started, and where we are now</h2>
+    <p class="prose">The arc of the year as each of us sees it: how our work, our team and our direction have changed. {{One line: where the answers share and differ, from the theme map}}</p>
+
+    <div class="card" data-round="opening">
+      <h3>First round</h3>
+      <blockquote class="quote workshop-question">{{Question 1, word for word from the questionnaire}}</blockquote>
+      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
+      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="analysis">
+      <h3>What we share, where we differ</h3>
+      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
+      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
+    </div>
+
+    <div class="card" data-round="followup">
+      <h3>Second round</h3>
+      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
+      <p class="muted">Speaking order: {{a different order from round 1}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="readback">
+      <h3>Readback</h3>
+      <p class="muted">What we heard, and what remains open</p>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-2" aria-labelledby="question-2-title">
+    <p class="muted"><span class="tag">Where we're heading</span> {{time box, e.g. 4–12 min}}</p>
+    <h2 id="question-2-title" tabindex="-1">The next months, and the bigger goals</h2>
+    <p class="prose">What is clear for the months ahead, and the direction beyond them. {{One line: where the answers share and differ, from the theme map}}</p>
+
+    <div class="card" data-round="opening">
+      <h3>First round</h3>
+      <blockquote class="quote workshop-question">{{Question 2, word for word from the questionnaire}}</blockquote>
+      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
+      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="analysis">
+      <h3>What we share, where we differ</h3>
+      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
+      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
+    </div>
+
+    <div class="card" data-round="followup">
+      <h3>Second round</h3>
+      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
+      <p class="muted">Speaking order: {{a different order from round 1}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="readback">
+      <h3>Readback</h3>
+      <p class="muted">What we heard, and what remains open</p>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-3" aria-labelledby="question-3-title">
+    <p class="muted"><span class="tag">What we learned</span> {{time box, e.g. 4–12 min}}</p>
+    <h2 id="question-3-title" tabindex="-1">What we learned</h2>
+    <p class="prose">About our work, our people and ourselves: what we know now, or do differently, that we didn't a year ago. {{One line: where the answers share and differ, from the theme map}}</p>
+
+    <div class="card" data-round="opening">
+      <h3>First round</h3>
+      <blockquote class="quote workshop-question">{{Question 3, word for word from the questionnaire}}</blockquote>
+      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
+      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="analysis">
+      <h3>What we share, where we differ</h3>
+      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
+      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
+    </div>
+
+    <div class="card" data-round="followup">
+      <h3>Second round</h3>
+      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
+      <p class="muted">Speaking order: {{a different order from round 1}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="readback">
+      <h3>Readback</h3>
+      <p class="muted">What we heard, and what remains open</p>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-4" aria-labelledby="question-4-title">
+    <p class="muted"><span class="tag">Join us</span> {{time box, e.g. 4–12 min}}</p>
+    <h2 id="question-4-title" tabindex="-1">Who joins us in {{next year}}</h2>
+    <p class="prose">The people, organisations and skills we need, and why our journey is one they'd want to be part of. {{One line: where the answers share and differ, from the theme map}}</p>
+
+    <div class="card" data-round="opening">
+      <h3>First round</h3>
+      <blockquote class="quote workshop-question">{{Question 4, word for word from the questionnaire}}</blockquote>
+      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
+      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="analysis">
+      <h3>What we share, where we differ</h3>
+      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
+      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
+    </div>
+
+    <div class="card" data-round="followup">
+      <h3>Second round</h3>
+      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
+      <p class="muted">Speaking order: {{a different order from round 1}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="readback">
+      <h3>Readback</h3>
+      <p class="muted">What we heard, and what remains open</p>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-5" aria-labelledby="question-5-title">
+    <p class="muted"><span class="tag">Who we are</span> {{time box, e.g. 4–12 min}}</p>
+    <h2 id="question-5-title" tabindex="-1">{{Project}} in the bigger narratives</h2>
+    <p class="prose">The shifts and stories in the world that our work belongs to, and the part we play in them. {{One line: where the answers share and differ, from the theme map}}</p>
+
+    <div class="card" data-round="opening">
+      <h3>First round</h3>
+      <blockquote class="quote workshop-question">{{Question 5, word for word from the questionnaire}}</blockquote>
+      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
+      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="analysis">
+      <h3>What we share, where we differ</h3>
+      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
+      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
+    </div>
+
+    <div class="card" data-round="followup">
+      <h3>Second round</h3>
+      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
+      <p class="muted">Speaking order: {{a different order from round 1}}</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
+      </dl>
+    </div>
+
+    <div class="card" data-round="readback">
+      <h3>Readback</h3>
+      <p class="muted">What we heard, and what remains open</p>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="report" aria-labelledby="report-title">
+    <p class="muted"><span class="tag">The report</span> {{time box}}</p>
+    <h2 id="report-title" tabindex="-1">Where report v1 stands</h2>
+    <p class="prose">Report v1 is written from our answers. <a href="report.html">Open it</a>. What it says, and what today changes:</p>
+    <div class="card">
+      <h3>What v1 says</h3>
+      <ul class="list">
+        <li class="item"><strong>{{Section}}:</strong> {{what it says, in one line}}</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>To discuss</h3>
+      <!-- The places marked to discuss in report v1 and the exploration notes, each as a concrete question. -->
+      <ul class="list">
+        <li class="item">{{A place where answers differed or were thin, as a question}}</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Changes agreed today</h3>
+      <!-- Typed in the room, each read back; the same changes go into the report and its change log. -->
+      <ul class="list"></ul>
+    </div>
+  </section>
+
+  <!-- The last 10 minutes. Endorsement is a yes to the written report; "I'm good" to a direction is not. -->
+  <section class="section workshop-slide" id="endorse" aria-labelledby="endorse-title">
+    <p class="muted"><span class="tag">Endorsement</span> {{last 10 min}}</p>
+    <h2 id="endorse-title" tabindex="-1">Can we stand behind it?</h2>
+    <div class="card" data-round="opening">
+      <h3>Round by name</h3>
+      <blockquote class="quote workshop-question">Do you endorse the report with today's changes, and what must change before we publish?</blockquote>
+      <p class="workshop-round-line">Each of us in turn: "I endorse it", "I endorse it with this change", or "not this section, because".</p>
+      <dl class="workshop-answers">
+        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
+      </dl>
+    </div>
+    <div class="card" data-round="readback">
+      <h3>What we agreed</h3>
+      <ul class="list"></ul>
+    </div>
+  </section>
+
+  <!-- Keep this slide last. It starts empty: only the room puts questions on it. -->
+  <section class="section workshop-slide" id="open-questions" aria-labelledby="open-questions-title">
+    <h2 id="open-questions-title" tabindex="-1">Open questions</h2>
+    <ul class="list"></ul>
+    <h3>For the next chapter, not this report</h3>
+    <ul class="list"></ul>
+  </section>
+
+  <footer class="footer">{{Where this comes from: the answers, the theme map and the baseline, in this folder}}</footer>
+</main>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section[id][aria-labelledby]'));
+  var byId = function (id) { return document.getElementById(id); };
+  var timer = byId('speaker-timer'), index = 0;
+  var startedAt = Date.parse(timer.dataset.startedAt), endedAt = Date.parse(timer.dataset.endedAt);
+  byId('slide-progress').max = slides.length;
+
+  function tick() {
+    var active = isFinite(startedAt) && timer.dataset.speaker && timer.dataset.slide === slides[index].id;
+    timer.hidden = !active;
+    if (!active) return;
+    var seconds = Math.max(0, Math.floor(((isFinite(endedAt) ? endedAt : Date.now()) - startedAt) / 1000));
+    byId('speaker-name').textContent = timer.dataset.speaker;
+    byId('speaker-elapsed').textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
+  }
+  function show(moved) {
+    var found = slides.map(function (s) { return '#' + s.id; }).indexOf(location.hash);
+    index = found < 0 ? 0 : found;
+    slides.forEach(function (s, i) { s.hidden = i !== index; });
+    byId('previous').disabled = index === 0;
+    byId('next').disabled = index === slides.length - 1;
+    byId('position').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length;
+    byId('slide-progress').value = index + 1;
+    tick();
+    if (moved) { slides[index].querySelector('h2').focus({ preventScroll: true }); scrollTo(0, 0); }
+  }
+  function move(step) {
+    var to = index + step;
+    while (slides[to] && slides[to].hasAttribute('data-skip-live')) to += step;
+    if (slides[to]) location.hash = slides[to].id;
+  }
+  byId('previous').addEventListener('click', function () { move(-1); });
+  byId('next').addEventListener('click', function () { move(1); });
+  addEventListener('hashchange', function () { show(true); });
+  addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
+  });
+  show(false);
+  // Keep the place on the slide across the reloads that show edits live.
+  var key = 'workshop-scroll:' + location.pathname + location.hash, saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+  if (saved) scrollTo(0, saved.y);
+  addEventListener('pagehide', function () {
+    try { sessionStorage.setItem('workshop-scroll:' + location.pathname + location.hash, JSON.stringify({ y: scrollY })); } catch (e) {}
+  });
+  setInterval(tick, 1000);
+})();
+</script>
+<!-- Shows edits on screen during the workshop. Remove this line once it is over. -->
+<script>setTimeout(function () { location.reload(); }, 5000);</script>
+</body>
+</html>

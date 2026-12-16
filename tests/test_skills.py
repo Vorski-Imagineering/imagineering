@@ -184,19 +184,25 @@ class SkillsTest(unittest.TestCase):
         plan = (root / "skills" / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
         run = (root / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
         page = (root / "templates" / "workshop.html").read_text(encoding="utf-8")
-        stages = ["## 0. Choose the mode first", "### 1. Frame it", "### 2. Readiness", "### 3. Questions",
+        stages = ["## Where are we", "## 0. The kind", "### 1. Frame it", "### 2. Readiness", "### 3. Questions",
                   "### 4. Page", "### 5. Walkthrough", "### 6. Approve"]
         self.assertEqual(sorted(stages, key=plan.index), stages)  # in this order
-        for needed in ("editorial mode", "write it first", "one question at a time", "What is out of scope today?",
+        for needed in ("workshop-kind.md", "example page", "Say what you'll build, then wait for a yes",
+                       "the evening before at the latest", "approved=<lead id>", "holon workshop-ready",
+                       "never\nstraight to `run-workshop`", "one question at a time", "What is out of scope today?",
                        "Roles", "word for word", "the lead's yes", "round line", "Written (date)", "Said today",
                        "approves their own gist", "last 10 minutes", "starts **empty**",
                        "Would someone who's never seen this know what to do?", "one yes per item",
                        "at least a day before", "their own gist to check", "agreed the direction",
-                       'step <run id> prepare --state "readiness:'):
+                       'step <run id> <step> --state "readiness:'):
             self.assertIn(needed, plan)
-        # The step is given only after the approval checklist.
-        self.assertLess(plan.index("one yes per item"), plan.index("give <run id> prepare"))
-        for needed in ("Don't start until `prepare` has been given", "round line", "Keep the last 10 minutes",
+        # The approval is recorded, and the step given, only after the approval checklist.
+        self.assertLess(plan.index("one yes per item"), plan.index("approved=<lead id>"))
+        self.assertLess(plan.index("approved=<lead id>"), plan.index("give <run id> prepare"))
+        # Nothing big is built before the lead's yes.
+        self.assertLess(plan.index("Say what you'll build, then wait for a yes"), plan.index("holon template <journey>/<template>.html"))
+        for needed in ("Don't start on a page that isn't approved", "There is no starting without it",
+                       "holon workshop-ready", "round line", "Keep the last 10 minutes",
                        "agreed the direction", "\"I'm good\" is not one", "as it stands on\nscreen"):
             self.assertIn(needed, run)
         for needed in ("Out of scope today", "Roles", "workshop-round-line", "Written {{D Mon}}", "<details>",
@@ -235,9 +241,10 @@ class SkillsTest(unittest.TestCase):
         questions = (folder / "templates" / "questions.md").read_text(encoding="utf-8")
         self.assertEqual(sum(1 for line in questions.splitlines() if line[:3] in {f"{n}. " for n in range(1, 6)}), 5)
 
-    def test_editorial_workshop_and_interviewer_mode(self):
+    def test_document_on_screen_and_interviewer_mode(self):
         run = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
-        for needed in ("## Question rounds", "## Editorial mode", "both versions side by side", "exploration notes",
+        for needed in ("## Question rounds", "## Changing a document on screen", "after the question rounds, never in their place",
+                       "## The endorsement round", "both versions side by side", "exploration notes",
                        "change log", "give <run id> workshop --person <id> --note", "Endorsing afterwards",
                        "Silence is not agreement"):
             self.assertIn(needed, run)
