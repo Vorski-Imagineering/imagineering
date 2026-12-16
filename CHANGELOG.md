@@ -10,6 +10,21 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: State of the Nation preparation, from Emet's first run
+
+- **Research fills the theme map and pre-drafts report v0** in step 1, for all five questions, while people
+  answer; drafting v1 then only adds the answers. The theme map has a section for where the record shows
+  people pulling apart.
+- **`holon chat-export`** reads a team chat export (Telegram HTML or JSON, WhatsApp .txt) into plain text in a
+  scratch folder, never inside a repository: only the named members' messages, codes, keys and contact
+  details held back.
+- **The team agent's synthesis** as a source: an agent prompt in `prompts.md`; its answer is leads, checked
+  at the source.
+- **`holon sotn-ready <run>`** (reads only): answers, theme map, report v0 or v1, live page, and what to do
+  next. `run-workshop` runs it before editorial mode and never puts question slides in the report's place.
+- **When answers are missing on the day** the lead chooses (wait, interview, open with a question round, go
+  on), recorded on Reflect; `run-workshop` has the fallback agenda.
+
 ## 16 December 2026: the dashboard online, behind a shared password
 
 - New skill `publish-dashboard`: puts a project's dashboard on Cloudflare Pages for its team, behind one shared

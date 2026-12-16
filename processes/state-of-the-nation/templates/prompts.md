@@ -41,7 +41,10 @@ so people spend their time on meaning and direction, not on retelling facts.
    earlier ones), finished flows, check-ins, summaries, the last chapter's review, and the Git history of the
    project and its sub-projects over the year.
 2. **Meeting notes and transcripts** kept in the project.
-3. **The lead's team conversations**, only those the lead's assistant can reach and only on the lead's
+3. **The team's group chat export**, if the lead made one (`holon chat-export`, read outside the
+   repository): the members' messages only, themes by month and who, paraphrased.
+4. **The team agent's synthesis** (the agent prompt below), as leads only: check each point at its source.
+5. **The lead's team conversations**, only those the lead's assistant can reach and only on the lead's
    yes: the team's shared channels and threads, email threads among team members, the team's shared
    documents, and AI conversations kept in a shared project. Leave out direct messages with people
    outside the team, and anything personal (health, money between people, conflicts between people).
@@ -72,8 +75,26 @@ so people spend their time on meaning and direction, not on retelling facts.
 - **The baseline**, for everyone, sent with the invitation: the arc, what we built, where we stand, what we
   learned and who we worked with, each cited, with its gaps as questions. It holds **no statements about
   next year**, so nobody's answers are steered by what was said before.
-- **The record's points**, for the synthesiser only: what was already said about next year, and any other
-  point the questions will ask about, one idea each, marked "from the record" with where and when.
+- **The record's points**, for the synthesiser only, written straight into the theme map for all five
+  questions: what was already said about next year, and every other point the questions will ask about,
+  one idea a row, Who `record (where, when; who said it)`, "emerging" until the answers come. Where the
+  record shows people pulling apart, a row under "From the record: where we've pulled in different
+  directions".
+- **Report v0**: the sections the record can carry, written while people answer, so v1 only adds the
+  answers.
+
+## Agent: the year as our team agent saw it
+
+For a team agent that has the year in its memory (a bot in the team's chat, an assistant on a shared box).
+The lead sends it; its answer is leads for the researcher, checked against the record before use.
+
+> We're writing [project]'s State of the Nation [year]: a short, celebratory report on our year and where
+> we're heading. From what you've seen this year, give a synthesis under these five headings: where we
+> started the year and where we are now; what we're focused on for the next three to six months and the
+> bigger goals; what we learned; who we need to join us and why it would be exciting for them; how
+> [project] fits into the bigger narratives in the world. For each point say where it comes from (which
+> conversation or document, and when) and who voiced it. Mark your own interpretation as yours. Paraphrase:
+> no quotes, nothing personal, no contact details. At most a thousand words.
 
 ## Interviewer: one person's reflection
 

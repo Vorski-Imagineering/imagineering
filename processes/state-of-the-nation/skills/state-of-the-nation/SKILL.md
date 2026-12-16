@@ -43,6 +43,15 @@ stops the first answers setting the tone.
    you can reach before asking. Leave out direct messages with people outside the team and anything
    personal. Keep notes from messages and email out of the project's folder: only the baseline is kept.
    Open what you cite.
+   - **A team chat export** (Telegram, WhatsApp), when the team's year lives in a group chat and the lead
+     has exported it: `python3 .imagineering/holon chat-export <export> --people "<members' names as the
+     chat shows them>" --out <a scratch folder outside any repository>/chat.txt`. It keeps only the
+     members' messages (a bot's or agent's stay out) and holds back anything that looks like a code, a key
+     or a contact detail. Read it in parts (a subagent for a long chat), take themes by month and who,
+     paraphrased, leave out anything personal, and delete the text when the research is done.
+   - **The team's own agent**, if it has one with the year in its memory: give the lead the **agent
+     prompt** from `prompts.md` to send it. Its synthesis is leads, not record: check each point against
+     the record or the chat before it goes in, and cite the source you checked, not the agent.
 2. **The baseline.** Copy the template and fill it:
    `python3 .imagineering/holon template state-of-the-nation/baseline.md <folder>/`. The arc, what we built,
    where we stand, what we learned, who we worked with. Celebrate what was done. Every claim cites its
@@ -51,6 +60,14 @@ stops the first answers setting the tone.
    year are the record's points, written into the theme map's first draft
    (`python3 .imagineering/holon template state-of-the-nation/theme-map.md <folder>/`) marked "record", so
    they reach the synthesiser without steering anyone's answers.
+   **Fill the theme map now, for all five questions**, not only next year: every point the research found,
+   one idea a row, the Who cell `record (where, when; who said it)`, each "emerging" until the answers come.
+   Where the record shows people pulling apart, add a row under "From the record: where we've pulled in
+   different directions" for the editor. This is what makes drafting fast once the answers are in.
+   **Report v0, while people answer.** Copy `report.html`, `report-print.css` and `exploration-notes.md`
+   (as in step 3) and write the sections the record carries, usually Who we are, Our year and What we
+   learned, from the baseline and the map, each with its `<!-- from: -->` comment. Leave the others'
+   placeholders. Nobody is shown v0 before they've answered (the seal): it's for the drafter.
 3. **The questions.** Copy `state-of-the-nation/questions.md` to the folder and fill in the year and dates.
    The lead may reword them; keep five, each feeding its part of the report.
 4. **The invitation.** Copy `state-of-the-nation/invitation.md` to the folder and fill it in: the dates, the
@@ -97,12 +114,14 @@ the draft trustworthy: the team can see why each sentence is there.
 
 1. **Points.** Read the baseline as corrected and every response in the flow (`status <run id> --json` lists
    them; `show <response id>`). Break each answer into points, one idea each, tagged by question and person.
-2. **The theme map.** In `<folder>/theme-map.md` (copied in step 1, with the record's points already in it),
+2. **The theme map.** In `<folder>/theme-map.md` (filled in step 1 with the record's points),
    group the points into themes question by question and sort each by the rule: **shared** (two or more
    people, nobody against), **emerging** (one person or only the record, nobody against), **explore**
    (people pull apart), **gap**. Check that every person's points are somewhere; name missing voices.
-3. **Report v1.** Copy the templates: `python3 .imagineering/holon template state-of-the-nation/report.html
-   <folder>/`, the same for `report-print.css` and `exploration-notes.md`. Write the page's five sections,
+3. **Report v1.** Start from v0 (step 1) if it's there: add the answers' themes to the sections it wrote
+   and write the rest. Otherwise copy the templates: `python3 .imagineering/holon template
+   state-of-the-nation/report.html <folder>/`, the same for `report-print.css` and `exploration-notes.md`.
+   Write the page's five sections,
    keeping their ids, each from the themes of the question that feeds it (the table at the top of
    `prompts.md`), and the baseline's facts:
    - **shared direction**: plain text, the backbone, in the team's "we";
@@ -141,6 +160,20 @@ python3 .imagineering/holon add artifact --type summary --title "State of the Na
    day, and the places marked to discuss. Commit and push on their yes, so everyone can open the page.
 
 ## 4. Editorial workshop
+
+**Check it's ready, the day before and an hour before:** `python3 .imagineering/holon sotn-ready <run id>`.
+It says who has answered, whether the theme map holds the record's points and everyone's answers, whether
+the report is v1 (every section written) and whether the page still refreshes itself, and what to do next,
+in order. The editorial workshop edits report v1: never run question slides in its place.
+
+**If answers are missing on the day,** the lead chooses, and the choice is recorded on the Reflect step
+(`step <run id> reflect --band finished --state "<the choice>" --why "<lead>'s call"`):
+- **wait**: move the workshop;
+- **interview them now**: the answer prompt, about 15 minutes each, then draft v1 (about 10 minutes from v0);
+- **open with a question round** (the fallback agenda in `run-workshop`): 20 minutes round the room on the
+  five questions, the host's AI records each person's answers as their response; a 10-minute break while the
+  AI writes v1 from v0, the theme map and what was said; then the editorial pass and endorsement;
+- **go on without them**: the report and the notes say whose view is missing.
 
 `run-workshop`, in **editorial mode**, run by the host (the lead, or whoever they ask). It ends with the
 endorsement round, recorded for each person on the `workshop` step. Anyone absent endorses afterwards with

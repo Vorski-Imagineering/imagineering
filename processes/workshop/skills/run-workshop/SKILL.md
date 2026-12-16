@@ -45,8 +45,11 @@ its own. The host shares their screen with the page on it, opened from disk. Eve
 whatever is meant for the document is said to the host's assistant: you. You are **the editor**, the only one
 who changes the document. Discussion stays human; you take the words that should change the page.
 
-**Before it starts.** `python3 .imagineering/holon status <run id> --json` gives the document (for State
-of the Nation, the report and the exploration notes). Read the editor prompt
+**Before it starts.** For State of the Nation, run `python3 .imagineering/holon sotn-ready <run id>` first:
+the room edits report v1, so if it says v1 isn't there, do what it lists before anything else, and if
+answers are missing, the lead picks one of the choices in the state-of-the-nation skill (step 4). Never put
+question slides in the report's place. `python3 .imagineering/holon status <run id> --json` gives the
+document (for State of the Nation, the report and the exploration notes). Read the editor prompt
 (`python3 .imagineering/holon template state-of-the-nation/prompts.md`) and the places marked to discuss.
 Check the page still has its reload line at the end, open it, and ask the host to share it. Ask everyone to
 start with their name when they speak to you ("Ana: in section 4..."), unless you can tell who it is.
@@ -65,6 +68,17 @@ start with their name when they speak to you ("Ana: in section 4..."), unless yo
 
 With two or three people, keep the times shorter rather than filling them. For another document, use its own
 sections with the same lenses.
+
+**The fallback agenda**, when the lead chose to open with a question round because answers were missing:
+
+| Time | What | How |
+|---|---|---|
+| 0 to 20 | the five questions, round the room | each person in turn, about 4 minutes a question in all; you record each person's answers as their response in the Reflect step (`answer-questionnaire`, interviewer mode, one person at a time), and say "recorded" |
+| 20 to 30 | break | you write report v1 from v0, the theme map and the answers just given (step 3 of the state-of-the-nation skill) |
+| 30 to 60 | the editorial pass on v1 | the sections in order, shorter, then the **endorsement** round |
+
+Those who answered in writing before the day speak after those who didn't, so the written answers don't set
+the tone.
 
 **For each section:**
 
