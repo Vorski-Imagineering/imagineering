@@ -877,7 +877,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "plan-workshop",
   "name": "plan-workshop",
-  "purpose": "Build the page for a live workshop, one slide per step with a question for everyone, and have it approved before the day.",
+  "purpose": "Build the page for a live workshop, one slide per step with a question for everyone, walking the person through framing, readiness, questions, page, walkthrough and approval, and have it approved before the day.",
   "process": "workshop"
 },
 {

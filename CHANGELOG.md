@@ -10,6 +10,21 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: preparing a workshop is a path with gates
+
+- **`plan-workshop` walks the person through six stages**, shown as a checklist: frame (one question at a
+  time, now with what is out of scope today and the roles), readiness (who has answered, the seal, the
+  lead's choice recorded on the run), the questions word for word, the page, a walkthrough as the room will
+  see it, and an approval with one yes per item. Only then is `prepare` given, at least a day before.
+- **Mode first:** a workshop on a document goes to editorial mode; if the document isn't written yet, write it
+  first.
+- **The page** has a scope line and roles on the brief, a round line on every round, gists tagged
+  `Written (date)` or `Said today` with the full text folded, a "What we agreed" slide for the last 10
+  minutes, and an open-questions slide that starts empty.
+- **`run-workshop`** doesn't start before `prepare` is given, reads each round line first, keeps the last
+  10 minutes for the readback, and records a question workshop's agreement as "agreed the direction":
+  endorsement is a yes to a written document.
+
 ## 16 December 2026: State of the Nation preparation, from Emet's first run
 
 - **Research fills the theme map and pre-drafts report v0** in step 1, for all five questions, while people

@@ -161,6 +161,32 @@ class SkillsTest(unittest.TestCase):
         self.assertIn('id="brief"', page)
         self.assertIn("90n", (PLUGIN / "processes" / "workshop" / "PROCESS.md").read_text(encoding="utf-8"))
 
+    def test_plan_workshop_is_a_gated_path(self):
+        root = PLUGIN / "processes" / "workshop"
+        plan = (root / "skills" / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        run = (root / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        page = (root / "templates" / "workshop.html").read_text(encoding="utf-8")
+        stages = ["## 0. Choose the mode first", "### 1. Frame it", "### 2. Readiness", "### 3. Questions",
+                  "### 4. Page", "### 5. Walkthrough", "### 6. Approve"]
+        self.assertEqual(sorted(stages, key=plan.index), stages)  # in this order
+        for needed in ("editorial mode", "write it first", "one question at a time", "What is out of scope today?",
+                       "Roles", "word for word", "the lead's yes", "round line", "Written (date)", "Said today",
+                       "approves their own gist", "last 10 minutes", "starts **empty**",
+                       "Would someone who's never seen this know what to do?", "one yes per item",
+                       "at least a day before", "their own gist to check", "agreed the direction",
+                       'step <run id> prepare --state "readiness:'):
+            self.assertIn(needed, plan)
+        # The step is given only after the approval checklist.
+        self.assertLess(plan.index("one yes per item"), plan.index("give <run id> prepare"))
+        for needed in ("Don't start until `prepare` has been given", "round line", "Keep the last 10 minutes",
+                       "agreed the direction", "\"I'm good\" is not one", "as it stands on\nscreen"):
+            self.assertIn(needed, run)
+        for needed in ("Out of scope today", "Roles", "workshop-round-line", "Written {{D Mon}}", "<details>",
+                       'id="readback"', "Up next"):
+            self.assertIn(needed, page)
+        self.assertNotIn("Nothing yet", page)
+        self.assertLess(page.index('id="readback"'), page.index('id="open-questions"'))
+
     def test_state_of_the_nation_journey(self):
         folder = PLUGIN / "processes" / "state-of-the-nation"
         steer = (folder / "skills" / "state-of-the-nation" / "SKILL.md").read_text(encoding="utf-8")
