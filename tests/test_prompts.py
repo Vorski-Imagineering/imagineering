@@ -134,6 +134,11 @@ class VoiceTest(ProjectCase, unittest.TestCase):
             self.assertIn(rule, text)
         self.assertNotIn("EMET", text.split("\n---\n", 1)[1])  # the plugin's default names no project
 
+    def test_no_plugin_prompt_names_another_project(self):
+        # every project gets a copy, some of them public: a prompt never names where it came from
+        for path in sorted((PLUGIN / "prompts").glob("*.md")):
+            self.assertNotIn("EMET", path.read_text(encoding="utf-8"), path.name)
+
     def test_every_writing_prompt_loads_the_voice_first(self):
         for name in self.WRITERS:
             text = (PLUGIN / "prompts" / f"{name}.md").read_text(encoding="utf-8")

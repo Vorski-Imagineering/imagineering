@@ -1,7 +1,7 @@
 ---
 name: Writing a report section
 for: one section of a report (a State of the Nation, a chapter look-back, a progress report for partners): what a period of work achieved and where it leads
-drafted: 16 Dec 2026, at Victor Vorski's request, from EMET's report-section prompt
+drafted: 16 Dec 2026, at Victor Vorski's request
 kept: each project has its own copy in .imagineering/project/prompts/writing-report-section.md, made from this one when the project is set up or upgraded; edit the copy there
 ---
 
