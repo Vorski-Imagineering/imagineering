@@ -100,6 +100,7 @@ HP.load(function () {
     if (s.here && s.branch) state.push(" · ", s.branch);
     if (s.here && s.last_commit) state.push(" · last commit " + HP.date(s.last_commit));
     if (s.here && !s.git) state.push(" · a folder, not a Git checkout");
+    if (s.shared) state.push(" · shared: kept in another project\u2019s folder");
 
     var body = [E("h3", { "class": "item-title" }, title), E("div", { "class": "item-meta" }, state)];
     var about = s.description || (ours && ours.description);

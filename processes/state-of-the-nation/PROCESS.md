@@ -1,0 +1,42 @@
+---
+name: State of the Nation
+maturity: draft
+---
+
+# State of the Nation
+
+**For:** a team wrapping up its year. Once a year it tells the outside world who it is, where it stands, where it is heading and how others can take part, in a short public report: a web page and a two-page PDF. It should feel like a celebration of a year of hard work, not a planning exercise.
+
+**Use it when** the year is closing and the team wants to say clearly, to itself and to the world, what excites it about the next one. Each team runs it once, on its own, in its own project. About ten days from invitation to publication, and about an hour and a half of each person's time in all.
+
+## Principles
+
+- **Vision and dream, not plan.** Communication, inspiration and aspiration: no KPIs, targets, budgets or roadmaps.
+- **Celebrate the whole journey.** The arc of the year and what we learned, not one highlight. Write down the thinking that already exists.
+- **Shared public direction, not complete internal alignment.** Publish what everyone is willing to say. Park the rest. Coherence is not unanimity.
+- **Ambitions as ambitions, not promises.**
+- **Silence is not agreement.**
+- **Alone first, together second.** People answer before they see anyone else's answers.
+
+## How it goes
+
+1. **Invite and prepare** (the lead; the assistant does the research and drafts). First the research: what the year's record already says, from the project's records, repositories and meeting notes, and, on the lead's yes, the team's shared conversations and email the lead's assistant can reach. From it, the **baseline**: the arc of the year, what we built, where we stand, what we learned and who we worked with, each claim cited, gaps written as questions. It says nothing about next year, so nobody's answers are steered. Then the invitation, in the lead's name. The lead corrects both and sends them; nothing is sent for them.
+2. **Reflect** (everyone, alone, 10 to 15 minutes). Five questions, each feeding a part of the report: where we started the year and where we are now; what we'll focus on in the next three to six months and the bigger goals we're moving towards; what we learned; who we need to join us and why it would be exciting for them; how we fit into the bigger narratives in the world. Answered with their own assistant in **interviewer mode**: one question at a time, a short follow-up only where it helps, and a read-back they approve. Nobody sees anyone else's answers before giving their own.
+3. **Draft the report** (the assistant, checked by the lead), in three passes. **Points:** each answer broken into single ideas, tagged by question and person. **The theme map:** the points grouped into themes and sorted by a rule, not by judgement: **shared direction** (two or more people, nobody against: the backbone), **emerging possibilities** (one person or only the record: explorations and invitations), **for future exploration** (people pull apart: kept in the team's exploration notes, never smoothed over in the report) and gaps. **Report v1:** each section written from the themes of the question that feeds it. The three to five places where answers differed or were thin become the workshop's agenda.
+4. **Editorial workshop** (everyone, live, 60 to 75 minutes). The host shares the report on screen; everyone speaks, and the host's assistant edits the report section by section, reads back, parks real disagreements and ends with an endorsement round by name. Anyone absent endorses afterwards.
+5. **Publish** (the lead). The publish check, then the HTML report and the two-page PDF, on the lead's explicit yes.
+
+Calendar: invite on day 1, answers by day 5, the draft goes out on day 6, the workshop is on day 8 and publication on day 9.
+
+## What it makes
+
+- the **invitation** (a draft in the lead's name) and the **questions**
+- the **baseline**: what the year's record already says
+- one **response** per person
+- the **theme map** (the team only): what the report is written from
+- the **report** (public): a page and a two-page PDF, endorsed by everyone
+- the **exploration notes** (the team only): what was parked, and the workshop's change log
+
+## Skills
+
+`state-of-the-nation` (steers the flow; does steps 1, 3 and 5), `answer-questionnaire` (step 2, in interviewer mode), `run-workshop` (step 4, in editorial mode)

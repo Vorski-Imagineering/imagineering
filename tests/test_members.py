@@ -2,6 +2,7 @@
 
 import subprocess
 import unittest
+from pathlib import Path
 
 from tests.support import PLUGIN, ProjectCase, cli
 
@@ -70,7 +71,7 @@ class MembersTest(ProjectCase, unittest.TestCase):
                         "git@github.com:Example-Org/demo-project.git"], check=True)
         code, out, err = cli(self.root, "prompt", "start", "--person", "Pavel Luksha")
         self.assertEqual(code, 0, err)
-        self.assertIn("https://github.com/Example-Org/demo-project into a folder", out)
+        self.assertIn("https://github.com/Example-Org/demo-project into the folder", out)
         self.assertIn("I'm Pavel Luksha. Set me up in this project, show the dashboard", out)
         self.assertIn("my work in Demo,", out)
         self.assertIn("Check in.", out)
@@ -87,7 +88,7 @@ class MembersTest(ProjectCase, unittest.TestCase):
         own.parent.mkdir(parents=True, exist_ok=True)
         own.write_text("Our own way.\n")
         self.assertEqual(cli(self.root, "prompt", "team-emails")[1], "Our own way.\n")
-        self.assertEqual(cli(self.root, "prompt", "team-emails", "--where")[1].strip(), str(own))
+        self.assertEqual(Path(cli(self.root, "prompt", "team-emails", "--where")[1].strip()).resolve(), own.resolve())
         own.unlink()
         self.assertEqual(cli(self.root, "prompt", "team-emails", "--where")[1].strip(),
                          str(PLUGIN / "prompts" / "team-emails.md"))
@@ -101,12 +102,22 @@ class MembersTest(ProjectCase, unittest.TestCase):
 class StartBlockTest(unittest.TestCase):
     def test_start_block_works_in_both_assistants(self):
         text = (PLUGIN / "prompts" / "start.md").read_text(encoding="utf-8")
-        for needed in ("Claude Code or Codex", "Clone the private GitHub repository {repository}",
-                       "help me sign in first", "Imagineering plugin",
+        for needed in ("Claude Code or Codex", "Clone the GitHub repository {repository}",
+                       "help me sign in", "new **local** session", "Claude GitHub App", "Imagineering plugin",
                        "I'm {name}. Set me up in this project, show the dashboard, and tell me what's waiting on me.",
                        "Pull the latest", "What's my work?", "Follow our team-update and team-emails prompts", "Check in."):
             self.assertIn(needed, text)
         self.assertLess(text.index("Follow our team-update and team-emails prompts"), text.index("Check in."))
+
+    def test_start_steps_survive_email(self):
+        # Numbered list items split by code blocks restart at 1 in email, so the steps are labelled paragraphs.
+        start = (PLUGIN / "prompts" / "start.md").read_text(encoding="utf-8").split("## Every time")[0]
+        for n in range(1, 8):
+            self.assertIn(f"**Step {n}.", start)
+        self.assertNotRegex(start, r"(?m)^\d+\. ")
+        self.assertIn("go back to Step 4", start)
+        self.assertNotIn("private", start)
+        self.assertNotIn("accept my invitation", start)
 
     def test_first_run_is_the_same_in_codex(self):
         # Codex has no session-start hook: the project's AGENTS.md carries the first run.

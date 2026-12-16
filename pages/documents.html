@@ -6,84 +6,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Documents</title>
 <link rel="stylesheet" href="theme.css">
-<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can’t read the project’s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
 </head>
 <body>
 <main class="page" id="main">
   <h1>Documents</h1>
-  <p class="lede">The files we write and read: what each is for, who it is for, and the flows that worked on it. In their folders.</p>
+  <p class="lede">The files we write and read, in their folders. Click a name to open it, or ⓘ for what it is for, who owns it and the flows that worked on it.</p>
   <p>
     <label class="picker">Find <input class="search" id="find" type="search" placeholder="words in the title or purpose"></label>
+    &nbsp;
+    <button class="button" id="no-owner" type="button" aria-pressed="false"></button>
     &nbsp;
     <span class="muted" id="shown"></span>
   </p>
   <div id="documents"></div>
   <p class="muted"><a href="records.html">Other records: agendas, summaries and answers</a></p>
 </main>
+<aside class="details" id="details" hidden aria-label="About this document" tabindex="-1"></aside>
 <script>
 HP.load(function () {
   var E = HP.el;
   HP.masthead("documents.html");
-  /* Each document sits in the folder of its first file. */
+  /* Each document sits in the folder of the file it opens (HP.docFolder); one with no file in the repository
+     goes under "Not filed yet". */
   var docs = HP.documents().map(function (d) {
-    var first = (d.files || [])[0] || "";
-    var file = typeof first === "string" ? first : (first && first.path) || "";
-    var cut = String(file).indexOf("://") < 0 ? String(file).lastIndexOf("/") : -1;
     var copy = {};
     Object.keys(d).forEach(function (k) { copy[k] = d[k]; });
-    copy.folder = cut > 0 ? String(file).slice(0, cut) : "";
+    copy.folder = HP.docFolder(d);
     return copy;
   });
   var find = document.getElementById("find");
+  var noOwner = document.getElementById("no-owner");
+  var panel = document.getElementById("details");
+  var opened = {};      /* folders someone opened, by path */
+  var shownId = null;   /* the document whose details are open */
+  var lastButton = null;
   function byTitle(a, b) { return (a.title || a.id).localeCompare(b.title || b.id); }
+  function isFolder(d) { return HP.docFiles(d).some(function (p) { return /\/$/.test(p); }); }
 
   /* Which processes worked on it, and how: "started in Kick-off call · reviewed in Advisor calls". */
   function processes(d) {
     var parts = [];
     (d.runs || []).forEach(function (l) {
       if (!HP.get(l.run)) return;
-      if (parts.length) parts.push(" · ");
-      parts.push(HP.roleVerb(l.role) + " ", HP.link(l.run));
+      parts.push(E("li", {}, [HP.roleVerb(l.role) + " ", HP.link(l.run)]));
     });
     return parts;
   }
 
+  /* One line: the name, where it stands, who owns it, and ⓘ for the rest. */
   function docRow(d) {
     var href = HP.docHref(d);
-    var title = href ? E("a", { href: href }, d.title || d.id) : E("span", {}, d.title || d.id);
-    var who = [];
-    var readers = [].concat(d.readers || []);
-    if (readers.length) who.push("For " + readers.map(HP.person).join(", "));
-    who.push(d.owner ? "owned by " + HP.person(d.owner) : null);
-    var meta = [HP.band(d.band), d.state ? " " + d.state : ""];
-    var procs = processes(d);
+    var name = d.title || d.id;
+    var title = href ? E("a", { href: href }, name) : E("span", {}, name);
+    var info = E("button", { "class": "doc-info", type: "button", "aria-label": "About " + name,
+      "aria-expanded": shownId === d.id ? "true" : "false", "aria-controls": "details" }, HP.icon("about"));
+    info.addEventListener("click", function () {
+      if (shownId === d.id) return hide();
+      lastButton = info;
+      show(d);
+    });
     return E("li", { "class": "doc", id: d.id }, [
-      E("div", { "class": "item-title" }, title),
-      E("div", {}, d.purpose ? d.purpose : HP.gap(null, "What is this for?")),
-      E("div", { "class": "doc-meta" }, meta.concat(who.filter(Boolean).length ? [" · " + who.filter(Boolean).join(", ")] : [])),
-      procs.length ? E("div", { "class": "doc-meta" }, procs) : null,
-      !d.owner ? E("div", {}, HP.gap(null, "Who owns this?")) : null
+      E("span", {}, [HP.icon(isFolder(d) ? "folder" : "page"), " ", title]),
+      HP.band(d.band),
+      E("span", { "class": "doc-meta" }, d.owner ? HP.person(d.owner) : "—"),
+      info
     ]);
   }
 
-  function drawTree(node, open) {
+  function details(d) {
+    var href = HP.docHref(d);
+    var readers = [].concat(d.readers || []);
+    var files = HP.docFiles(d).map(function (p) {
+      var link = HP.fileHref(p);
+      return E("li", {}, link ? E("a", { href: link }, p) : p);
+    });
+    var procs = processes(d);
+    function row(label, value) { return [E("dt", {}, label), E("dd", {}, value)]; }
+    return [
+      E("p", {}, E("button", { "class": "button", type: "button", id: "details-close" }, "Close")),
+      E("h2", {}, href ? E("a", { href: href }, d.title || d.id) : (d.title || d.id)),
+      d.type && d.type !== "document" ? E("span", { "class": "tag" }, d.type.replace(/-/g, " ")) : null,
+      E("dl", {}, [
+        row("What it is for", d.purpose ? d.purpose : HP.gap(null, "What is this for?")),
+        readers.length ? row("For", readers.map(HP.person).join(", ")) : null,
+        row("Owner", d.owner ? HP.person(d.owner) : HP.gap(null, "Who owns this?")),
+        row("Where it stands", [HP.band(d.band), d.state ? " " + d.state : ""]),
+        row("Files", files.length ? E("ul", {}, files) : HP.gap(null, "No file yet")),
+        procs.length ? row("Flows that worked on it", E("ul", {}, procs)) : null
+      ])
+    ];
+  }
+
+  function show(d) {
+    shownId = d.id;
+    panel.textContent = "";
+    details(d).forEach(function (n) { if (n) panel.appendChild(n); });
+    panel.hidden = false;
+    document.getElementById("details-close").addEventListener("click", hide);
+    markButtons();
+    panel.focus();
+  }
+  function hide() {
+    shownId = null;
+    panel.hidden = true;
+    markButtons();
+    if (lastButton && document.body.contains(lastButton)) lastButton.focus();
+  }
+  function markButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll(".doc-info"), function (b) {
+      b.setAttribute("aria-expanded", b.parentNode.id === shownId ? "true" : "false");
+    });
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) hide(); });
+
+  function folder(path, name, count, body, openAll, note) {
+    var box = E("details", { "class": "folder", open: openAll || opened[path] ? "open" : null }, [
+      E("summary", { "class": "folder-name" }, [HP.icon("folder"), name, " ", E("span", { "class": "tag" }, String(count)),
+        note ? E("span", { "class": "muted" }, note) : null]),
+      body
+    ]);
+    box.addEventListener("toggle", function () { opened[path] = box.open; });
+    return E("li", {}, box);
+  }
+
+  function drawTree(node, path, openAll) {
     var list = E("ul", { "class": "tree" });
     Object.keys(node.folders).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (name) {
-      var sub = node.folders[name];
-      list.appendChild(E("li", {}, E("details", { "class": "folder", open: "open" }, [
-        E("summary", { "class": "folder-name" }, [name, " ", E("span", { "class": "tag" }, String(sub.count))]),
-        drawTree(sub, open)
-      ])));
+      var sub = node.folders[name], here = path ? path + "/" + name : name;
+      list.appendChild(folder(here, name, sub.count, drawTree(sub, here, openAll), openAll));
     });
     node.docs.slice().sort(byTitle).forEach(function (d) { list.appendChild(docRow(d)); });
     return list;
   }
 
+  /* Opening a page at #<document id> opens the folders it is in and its details. */
+  (function () {
+    var id = decodeURIComponent(HP.hash().replace(/^#/, ""));
+    var d = docs.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    if (d.folder === null) opened["\u0000unfiled"] = true;
+    else String(d.folder).split("/").reduce(function (path, part) {
+      path = path ? path + "/" + part : part;
+      opened[path] = true;
+      return path;
+    }, "");
+    shownId = d.id;
+  })();
+
+  var missingOwner = docs.filter(function (d) { return !d.owner; }).length;
+  noOwner.textContent = "Needs an owner (" + missingOwner + ")";
+  if (!missingOwner) noOwner.style.display = "none";  /* not .hidden: a theme's .button display wins over it */
+  noOwner.addEventListener("click", function () {
+    noOwner.setAttribute("aria-pressed", noOwner.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    draw();
+  });
+
   function draw() {
     var box = document.getElementById("documents");
     box.textContent = "";
     var words = find.value.trim().toLowerCase();
+    var ownerless = noOwner.getAttribute("aria-pressed") === "true";
     var shown = docs.filter(function (d) {
+      if (ownerless && d.owner) return false;
       return !words || ((d.title || d.id) + " " + (d.purpose || "")).toLowerCase().indexOf(words) >= 0;
     });
     document.getElementById("shown").textContent = shown.length === docs.length ? docs.length + " documents" :
@@ -93,10 +178,27 @@ HP.load(function () {
       return;
     }
     if (!shown.length) { box.appendChild(E("p", { "class": "empty" }, "Nothing matches.")); return; }
-    box.appendChild(drawTree(HP.folderTree(shown), true));
+    /* Searching or filtering opens every folder, so what matches is in sight. */
+    var openAll = !!words || ownerless;
+    var filed = shown.filter(function (d) { return d.folder !== null; });
+    var unfiled = shown.filter(function (d) { return d.folder === null; });
+    var tree = drawTree(HP.folderTree(filed), "", openAll);
+    if (unfiled.length) {
+      var list = E("ul", { "class": "tree" });
+      unfiled.sort(byTitle).forEach(function (d) { list.appendChild(docRow(d)); });
+      tree.appendChild(folder("\u0000unfiled", "Not filed yet", unfiled.length, list, openAll,
+        " with no file in the repository"));
+    }
+    box.appendChild(tree);
   }
   find.addEventListener("input", draw);
   draw();
+  var start = shownId && docs.filter(function (x) { return x.id === shownId; })[0];
+  if (start) {
+    show(start);
+    var row = document.getElementById(start.id);
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: "center" });
+  }
 });
 </script>
 </body>

@@ -31,8 +31,11 @@ meetings return to topics near the end.
   headings). Give the path when you find it; when you don't, write the document's name and *not found in the
   repository*, with where it lives if the meeting said (Google Drive, Miro, someone's laptop). Never invent a
   path.
-- **Discussion points**: who said what, short, in the order it came up. Quote people in their own words,
-  briefly and exactly, with who said it. Where two people disagreed, give both sides.
+- **Discussion points**: who said what, short, in the order it came up, each **labelled**: *decided*,
+  *proposed*, *idea*, *view*, *report* or *question* (the labels are defined in the transcript-summary
+  prompt you were given). Quote people in their own words, briefly and exactly, with who said it. Where
+  someone says a point is only their view ("just my view", "my perception"), label it *view* and quote it.
+  Where two people disagreed, give both sides; never merge them into one "we".
 - **Decisions** you noticed, marked *agreed* (by whom) or *proposed* (by whom, waiting on whom).
 - **Open questions**: what was asked and not answered, what was left to decide, what someone said needs
   finding out.
@@ -40,6 +43,7 @@ meetings return to topics near the end.
 ## Rules
 
 - Only what was said. Add no opinion, number, task or conclusion that isn't in the transcript.
+- An idea or a view is never written as a decision or as what "will" happen.
 - Speaker labels in machine transcripts are sometimes wrong (one person's words under another's name,
   especially after a break or in fast exchanges). When the content makes clear who spoke, attribute by the
   content and say in a note at the end of the section that you did.
@@ -58,7 +62,7 @@ Markdown, in this shape, as your final report:
 - <name>: `<path>`  (or: *not found in the repository*; lives in <where>)
 
 **Discussion points**
-- ...
+- *View (<who>):* ...   /   *Idea (<who>):* ...   /   *Report (<who>):* ...
 
 **Decisions noticed**
 - *Agreed (<who>):* ...   /   *Proposed (<who>), waits on <who>:* ...

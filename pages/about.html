@@ -4,69 +4,110 @@
 <meta charset="utf-8">
 <meta name="generator" content="imagineering">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>About</title>
+<title>Help</title>
 <link rel="stylesheet" href="theme.css">
 <script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
 </head>
 <body>
 <main class="page" id="main">
-  <h1>About</h1>
-  <p class="lede" id="lede">How this project works, and what you can ask the assistant to do.</p>
+  <h1>Help</h1>
 
-  <section class="section prose" aria-labelledby="help-title">
-    <h2 class="section-title" id="help-title">How to use it</h2>
-    <p>These pages show where the project stands. They open by double-click and change nothing.</p>
-    <p>To do something, open this folder in your Claude Code or Codex session and ask in your own words, for example: <em>what's waiting on me?</em>, <em>let's plan the next chapter</em>, <em>send everyone a questionnaire about our goals</em>, <em>where are we with the questionnaire?</em>, <em>find the decision about pricing</em>, or <em>I'm done for today</em>.</p>
-    <p>A <strong>journey</strong> is a way the team goes through something together, in steps, such as a questionnaire or a meeting. Each time the team sets out on one is a <strong>flow</strong>: it has a lead (responsible) and members, and each step asks some of them for their part. What a flow makes (answers, a summary, decisions, to-dos) is kept as <strong>documents</strong>. These are the names METIS uses.</p>
-    <ul class="list">
-      <li class="item"><a href="index.html">Home</a>: what is waiting on you, the flows under way, and what changed since your last visit.</li>
-      <li class="item"><a href="run.html">Flows</a>: every flow in this project, under way and finished, with its steps and who has given their part.</li>
-      <li class="item"><a href="documents.html">Documents</a>: the files we write and read, what each is for and the flows that worked on it. Meetings, decisions and to-dos each have their own page; the other records (agendas, summaries, answers) are on <a href="records.html">Records</a>.</li>
-      <li class="item"><a href="conversations.html">Conversations</a>: the project's meetings, newest first, with who came, the transcript and what was decided.</li>
-      <li class="item"><a href="decisions.html">Decisions</a>: the decision log: what was decided, when, who agreed, and whether it still stands.</li>
-      <li class="item"><a href="todos.html">To-dos</a>: who has taken on what, and by when; open ones first.</li>
-      <li class="item"><a href="projects.html">Sub-projects</a>, in a project made of other repositories: a card for each, saying whether it is on this computer, with the dashboards of those that are Imagineering projects.</li>
-      <li class="item"><a href="activity.html">History</a>: every change, with who made it and why, and everyone's check-ins.</li>
-      <li class="item">About: this page, with what you can ask for and the journeys you can start.</li>
-    </ul>
-    <div id="own" hidden>
-      <h3>Pages made for this project</h3>
-      <ul class="list" id="own-pages"></ul>
-      <p class="muted">To make another, ask the assistant for a page; it starts from the project's page template, so the menu and the look come by themselves.</p>
-    </div>
+  <section class="prompt" aria-labelledby="prompt-title">
+    <h2 class="section-title" id="prompt-title">Start here: paste this to your assistant</h2>
+    <p class="prompt-text" id="prompt"></p>
+    <p id="prompt-copy"></p>
+    <ol class="tiles path" aria-label="How to start">
+      <li class="tile"><strong>1. Open Claude in this project's folder</strong>
+        <span class="muted" id="folder">Claude Code, the Code tab of the Claude app, or Codex.</span></li>
+      <li class="tile"><strong>2. Paste the prompt</strong>
+        <span class="muted">The assistant reads the project and tells you where things stand.</span></li>
+      <li class="tile"><strong>3. Then just talk</strong>
+        <span class="muted">Say what you want in your own words. It asks before it sends anything to anyone.</span></li>
+    </ol>
   </section>
 
-  <section class="section" aria-labelledby="skills-title">
-    <h2 class="section-title" id="skills-title">What you can ask for</h2>
-    <div id="skills"></div>
+  <section class="section" aria-labelledby="say-title">
+    <h2 class="section-title" id="say-title">Things you can say</h2>
+    <p class="muted">Click one to copy it.</p>
+    <div class="tiles" id="say"></div>
   </section>
 
-  <section class="section" aria-labelledby="processes-title">
-    <h2 class="section-title" id="processes-title">Journeys you can start</h2>
-    <p class="muted">Ones made for this project alone are marked as its own.</p>
-    <div id="processes"></div>
+  <section class="section" aria-labelledby="pages-title">
+    <h2 class="section-title" id="pages-title">What each page shows</h2>
+    <p class="muted">These pages only show the project. To change anything, ask the assistant.</p>
+    <div class="tiles" id="pages"></div>
   </section>
 
-  <section class="section" aria-labelledby="types-title">
-    <h2 class="section-title" id="types-title">Kinds of document</h2>
-    <div id="types"></div>
+  <section class="section" aria-labelledby="words-title">
+    <h2 class="section-title" id="words-title">How the work is organised</h2>
+    <ol class="tiles path">
+      <li class="tile"><strong>Journey</strong><span class="muted">A way of doing something together, in steps: a questionnaire, a meeting, research.</span></li>
+      <li class="tile"><strong>Flow</strong><span class="muted">One time the team goes on a journey, with a lead and the people taking part.</span></li>
+      <li class="tile"><strong>Steps</strong><span class="muted">Each step asks some people for their part: answers, comments, a yes.</span></li>
+      <li class="tile"><strong>Documents</strong><span class="muted">What a flow makes is kept: answers, summaries, decisions, to-dos.</span></li>
+    </ol>
   </section>
-  <footer class="footer">To start a flow, ask the assistant in your session, for example: let's send everyone a questionnaire on our goals.</footer>
+
+  <section class="section" aria-labelledby="ref-title">
+    <h2 class="section-title" id="ref-title">The full lists</h2>
+    <details class="fold" id="ref-skills"><summary>Everything you can ask for</summary><div id="skills"></div></details>
+    <details class="fold" id="ref-processes"><summary>Journeys you can start</summary>
+      <p class="muted">Ones made for this project alone are marked as its own.</p><div id="processes"></div></details>
+    <details class="fold" id="ref-types"><summary>Kinds of document</summary><div id="types"></div></details>
+  </section>
 </main>
 <script>
 HP.load(function () {
   var E = HP.el;
   HP.masthead("about.html");
   var holon = HP.holon();
-  if (holon.description) document.getElementById("lede").textContent = holon.description + " How this project works, and what you can ask the assistant to do.";
-  var ownPages = HP.ownPages();
-  if (ownPages.length) {
-    document.getElementById("own").hidden = false;
-    ownPages.forEach(function (p) {
-      document.getElementById("own-pages").appendChild(E("li", { "class": "item" }, [
-        E("a", { href: HP.fileHref(p.path) }, p.title || p.path), " ", E("span", { "class": "muted" }, p.path)]));
-    });
+  /* The one prompt to start with, and where the project's folder is when the page is opened from disk. */
+  var prompt = (holon.name ? "I'm working on " + holon.name + ". " : "") +
+    "What's waiting on me, and what should we do next?";
+  document.getElementById("prompt").textContent = prompt;
+  document.getElementById("prompt-copy").appendChild(HP.copyButton("Copy the prompt", prompt));
+  if (!HP.bundled && location.protocol === "file:") {
+    var folder = decodeURIComponent(location.pathname).replace(/\/\.imagineering\/viewer\/[^\/]*$/, "");
+    var box = document.getElementById("folder");
+    box.textContent = "";
+    box.appendChild(E("span", {}, ["The folder is ", E("code", {}, folder), " "]));
+    box.appendChild(HP.copyButton("Copy the folder", folder));
   }
+
+  [["What's waiting on me?", "Your parts to give, and what's due."],
+   ["What should we do next?", "Suggestions from where the project stands."],
+   ["Let's plan the next chapter.", "Starts a chapter plan with the team."],
+   ["Send everyone a questionnaire about our goals.", "Drafts the questions; you approve before it goes."],
+   ["Here's the transcript of today's meeting.", "Logs the meeting, its decisions and to-dos."],
+   ["Find the decision about pricing.", "Looks through decisions, documents and meetings."],
+   ["Remind the people who haven't answered.", "Drafts reminders for you to check first."],
+   ["Wrap up, I'm done for today.", "Saves what was done and checks in."]
+  ].forEach(function (q) {
+    var b = HP.copyButton(q[0], q[0], "tile say");
+    b.appendChild(E("span", { "class": "muted" }, q[1]));
+    document.getElementById("say").appendChild(b);
+  });
+
+  var pages = [["index.html", "Home", "home", "What's waiting on you, flows under way, what changed."],
+    ["run.html", "Flows", "flows", "Every flow, its steps, and who has given their part."],
+    ["documents.html", "Documents", "documents", "The files we write and read, and what each is for."],
+    ["conversations.html", "Conversations", "conversations", "Meetings, newest first: who came and what was decided."],
+    ["records.html", "Records", "page", "Everything else that is kept: agendas, summaries, answers."],
+    ["decisions.html", "Decisions", "decisions", "What was decided, when, by whom, and if it still stands."],
+    ["todos.html", "To-dos", "todos", "Who has taken on what, and by when."],
+    ["activity.html", "History", "history", "Every change, who made it and why, and check-ins."],
+    ["time.html", "Time", "time", "Where the time went."]];
+  if (HP.subProjects().some(function (s) { return s.listed; }))
+    pages.splice(1, 0, ["projects.html", "Sub-projects", "projects", "The repositories this project is made of."]);
+  pages.forEach(function (p) {
+    document.getElementById("pages").appendChild(E("a", { "class": "tile", href: p[0] }, [
+      E("strong", {}, [HP.icon(p[2]), " ", p[1]]), E("span", { "class": "muted" }, p[3])]));
+  });
+  HP.ownPages().forEach(function (p) {
+    document.getElementById("pages").appendChild(E("a", { "class": "tile", href: HP.fileHref(p.path) }, [
+      E("strong", {}, [HP.icon("page"), " ", p.title || p.path]), E("span", { "class": "muted" }, "Made for this project.")]));
+  });
+
   var all = HP.catalogue();
   var processes = all.filter(function (e) { return e.kind === "process"; });
   var types = all.filter(function (e) { return e.kind === "type"; });
@@ -147,9 +188,13 @@ HP.load(function () {
     }))
   ])));
 
+  /* A link to one journey or kind (from a flow's page) opens its list and goes there. */
   if (HP.hash()) {
     var target = document.getElementById(decodeURIComponent(HP.hash().slice(1)));
-    if (target) target.scrollIntoView();
+    if (target) {
+      for (var n = target; n; n = n.parentNode) if (n.tagName === "DETAILS") n.open = true;
+      target.scrollIntoView();
+    }
   }
 });
 </script>

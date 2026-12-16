@@ -496,7 +496,44 @@ def cmd_waiting(args):
     lines += [f"- To-do: {t['title']} ({t['person'] or 'no owner'}"
               + (f", due {t['due']}" if t["due"] else "") + (", OVERDUE" if t["overdue"] else "") + f")  [{t['id']}]"
               for t in todos]
-    show(args, items + todos, lines)
+    if not getattr(args, "sub_projects", False):
+        show(args, items + todos, lines)
+        return
+    me = project.get(args.person) if args.person else None
+    if args.person and not me:
+        raise Refused(f"{args.person!r} isn't one of this project's people; holon.py find --type person lists them")
+    subs = []
+    for sub in subprojects.projects_here(project.root):
+        try:
+            child = Project(sub["folder"])
+        except Exception as error:  # noqa: BLE001 - one unreadable sub-project mustn't hide the others
+            subs.append({"name": sub["name"], "path": sub["path"], "problem": str(error)})
+            lines.append(f"\nIn {sub['name']} ({sub['path']}): can't be read ({error})")
+            continue
+        them = subprojects.same_person(child.people, me) if me else None
+        entry = {"name": sub["name"], "path": sub["path"], "person": them["id"] if them else None}
+        lines.append(f"\nIn {sub['name']} (--root \"{sub['path']}\"):")
+        if me and not them:
+            entry["member"] = False
+            lines.append(f"  {me['name']} isn't among its people.")
+            subs.append(entry)
+            continue
+        person = them["id"] if them else None
+        owed = [dict(i, kind="step") for i in queries.waiting(child, person=person)]
+        open_todos = queries.todos(child, person=person)
+        entry["items"] = owed + open_todos
+        lines += [f"  - {i['run_title']}: {i['step_name']} ({i['person']} owes {i['asked']}"
+                  + (f", due {i['due']}" if i["due"] else "") + (", OVERDUE" if i["overdue"] else "") + f")  [{i['run']}]"
+                  for i in owed]
+        lines += [f"  - To-do: {t['title']} ({t['person'] or 'no owner'}"
+                  + (f", due {t['due']}" if t["due"] else "") + (", OVERDUE" if t["overdue"] else "") + f")  [{t['id']}]"
+                  for t in open_todos]
+        if not owed and not open_todos:
+            lines.append("  Nothing.")
+        subs.append(entry)
+    if not items and not todos:
+        lines.insert(0, "Nothing in this project itself.")
+    show(args, {"project": items + todos, "sub_projects": subs}, lines)
 
 
 def cmd_status(args):
@@ -742,7 +779,20 @@ def cmd_doc_page(args):
         print(json.dumps(docpage.example_settings(), ensure_ascii=False, indent=2))
         return
     if not args.files:
-        raise Usage("doc-page: name the Markdown document(s) to make pages from")
+        raise Usage("doc-page: name the Markdown document(s) to make pages from, or with --pdf the page(s) to print")
+    if args.pdf:
+        from holonlib import pdf
+
+        for name in args.files:
+            if Path(name).suffix.lower() not in (".html", ".htm"):
+                raise Usage(f"doc-page --pdf: {name} isn't an HTML page")
+            try:
+                out, pages, browser = pdf.print_pdf(name)
+            except (FileNotFoundError, pdf.NoBrowser, RuntimeError, subprocess.TimeoutExpired) as problem:
+                raise Refused(str(problem))
+            wanted = f" (it should be {args.pages})" if args.pages and pages != args.pages else ""
+            print(f"Printed {out}: {pages} page{'s' if pages != 1 else ''}{wanted}, with {Path(browser).name}.")
+        return
     for name in args.files:
         source = Path(name)
         if not source.is_file() or source.suffix.lower() != ".md":
@@ -1071,6 +1121,8 @@ def build_parser():
 
     p = sub.add_parser("waiting", parents=[common], help="what is waiting on whom: parts in flows, open to-dos")
     p.add_argument("--person")
+    p.add_argument("--sub-projects", action="store_true",
+                   help="also what waits in each sub-project on this computer (the same person, matched there)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_waiting)
 
@@ -1139,6 +1191,9 @@ def build_parser():
     p.add_argument("--fetch", action="store_true", help="download the photos and map tiles its .page.json names")
     p.add_argument("--example-settings", action="store_true", help="print an example <document>.page.json")
     p.add_argument("--force", action="store_true", help="replace a page that was edited after doc-page made it")
+    p.add_argument("--pdf", action="store_true",
+                   help="print the named HTML page(s) to PDF beside them, with the page's print stylesheet")
+    p.add_argument("--pages", type=int, help="with --pdf: how many pages it should have; says so if it differs")
     p.set_defaults(func=cmd_doc_page)
 
     p = sub.add_parser("pre-commit", help="(called by the Git hook) refuse commits with sensitive information")
@@ -1173,7 +1228,10 @@ def cmd_sub_projects(args):
                       "does it when it checks one out).")
     children = project.holon.get("children")
     children = children if isinstance(children, list) else []
-    path = subprojects.clean_path(args.path)
+    path = args.path
+    if path and Path(path).is_absolute():  # a folder named in full: from this project's folder, up first if need be
+        path = os.path.relpath(Path(path).resolve(), project.root.resolve())
+    path = subprojects.clean_path(path)
     if args.action == "remove":
         if not path:
             raise Usage("say which sub-project to remove by its path: holon.py sub-projects remove <path> --why ...")
@@ -1187,6 +1245,10 @@ def cmd_sub_projects(args):
         return
     if not path:
         raise Usage("a sub-project needs --path: where it is checked out, from this project's folder")
+    if subprojects.outside(path) and not subprojects.problems({"name": "x", "path": path}) \
+            and not (project.root / path).is_dir() and not args.github:
+        raise Refused(f"Nothing is checked out at {path!r}. A shared sub-project kept elsewhere is added from "
+                      "its checkout, or with --github owner/name so it can be found again.")
     folder = project.root / path
     gitdir = subprojects.git_dir(folder)[0] if folder.is_dir() else None
     github = args.github or (subprojects.remote(folder) if gitdir is not None else None)
@@ -1212,7 +1274,8 @@ def register_subprojects(sub, common):
                        help="the repositories this project is made of, and which are on this computer")
     p.add_argument("action", nargs="?", default="list", choices=("list", "add", "remove"))
     p.add_argument("path", nargs="?", help="remove: the sub-project's path")
-    p.add_argument("--path", dest="path_option", help="add: where it is checked out, from this project's folder")
+    p.add_argument("--path", dest="path_option", help="add: where it is checked out, from this project's folder "
+                   "(../… for one shared with another project)")
     p.add_argument("--name", help="add: its name (default: the folder's)")
     p.add_argument("--github", help="add: where it lives, owner/name (default: the checkout's origin)")
     p.add_argument("--description", help="add: one line on what it is")
@@ -1258,7 +1321,32 @@ def register_site(sub, common):
     p.set_defaults(func=cmd_site)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects, register_site]
+def cmd_publish_check(args):
+    from holonlib import publish
+
+    project = Project.find(args.root)
+    result = publish.check(project, args.document, run_id=args.run, step_id=args.step,
+                           without=split_ids(args.without), draft=args.draft)
+    show(args, result, publish.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_publish_check(sub, common):
+    p = sub.add_parser("publish-check", parents=[common],
+                       help="before a document goes public: guard, no internal sentence word for word, every "
+                            "endorsement, no workshop parts left (reads only)")
+    p.add_argument("document", help="the document's id")
+    p.add_argument("--run", help="the flow to check against (default: the flow the document belongs to)")
+    p.add_argument("--step", default="workshop", help="the step that holds the endorsements (default: workshop)")
+    p.add_argument("--without", help="people the lead has decided to publish without, comma separated")
+    p.add_argument("--draft", action="store_true",
+                   help="a draft: only the guard and the word-for-word check (endorsements come later)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_publish_check)
+
+
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.
@@ -1285,7 +1373,7 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver,):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")

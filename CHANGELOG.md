@@ -10,7 +10,7 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
-## 9 December 2026: the dashboard online, behind a shared password
+## 16 December 2026: the dashboard online, behind a shared password
 
 - New skill `publish-dashboard`: puts a project's dashboard on Cloudflare Pages for its team, behind one shared
   password, rebuilt on every push to `main`. The person says yes to exactly what is published first (every
@@ -33,6 +33,192 @@ change it makes, and `migrations.json` lists them in order.
   More menu with its copies.
 - `show-dashboard` still never makes an improvised hosted copy, and hands a request to put the dashboard
   online over to `publish-dashboard`.
+
+## 14 December 2026: summaries by kind of meeting, always our own
+
+- **A summary fits the kind of meeting.** The `transcript-summary` prompt now starts from what kind of meeting
+  it was: an **exploration** (thinking aloud, "just my view"), a **planning** meeting, a round of
+  **updates**, an **interview**, or a **long** meeting over many topics (sectioned, with its kind's labels).
+  The reader's shapes (quick recap, decisions and actions, what's mine, themes) stay, and use the same labels.
+- **Every point is labelled and owned:** decided, proposed, idea, view, report or question, with whose it
+  is. An idea or a view is never written as a decision; a decision questioned again is *open again*, not
+  cancelled.
+- **Every summary names the prompt it followed.** A `Written following` line in its header (in chat, its
+  first line) gives the summary, the kind of meeting, and why.
+- **Never a recording service's summary.** Fathom's takeaways and action items turned an exploration call's
+  views into decisions. `summarise-meeting` and `log-meeting` no longer read them, even as candidates or as a
+  check, and a transcript kept in a project keeps only its header and the transcript.
+- **`summarise-meeting` sums up any meeting,** not only long ones: it picks the kind (and says why, or asks),
+  runs both readings, and its decisions reading now lists what *sounds like a decision but isn't one*.
+  `log-meeting` drafts from that summary and records no idea or view as a decision.
+
+  Projects keep their own copy of the prompt; `doctor` says the plugin's is newer, and
+  `holon.py prompt transcript-summary --update` takes it on the person's yes.
+
+## 13 December 2026: a LinkedIn-article prompt
+
+- **New shared prompt, `linkedin-article`.** A long-form article in the author's own voice, about an idea, a way of working or an experiment, with an optional short post to share it. It sets out:
+  - how to find the one idea and learn the author's voice from their own words;
+  - what makes a good article: honest about where things stand, and careful with research;
+  - the same never-in-public rules as `build-in-public`, plus the author's private life;
+  - a guard scan, and the author posts it themselves.
+
+  Sync copies it into each project's `.imagineering/project/prompts/` when the project has none of that name.
+
+## 12 December 2026: one frame around every page
+
+- **Every page sits in the same frame.** A dark band holds the menu at the top and the assistant's bar at the
+  bottom (the thing that stands out, and questions copied on a click); the page scrolls in a light panel
+  between them. Home's panels sit in the same frame. Pages a project draws for itself get it too.
+- **Menu labels never break over two lines** ("Sub-projects" did at its hyphen); a label that doesn't fit
+  moves into More instead.
+- **The menu keeps its labels as long as it can.** When the name and the menu no longer fit side by side, the
+  project's name goes small above the menu, which gets the whole width with icons beside their labels; then
+  links move into More from the right. Only when fewer than four links would still show that way (a phone)
+  does the menu become a tab bar, each icon over a small label, so more fit.
+- **The theme preview works in the frame.** Its sample banner was put where the page no longer is, and the
+  page showed an error instead.
+- **Themed by four colours.** `--frame`, `--frame-ink`, `--frame-soft` and `--frame-accent`; left unset, the
+  band is nearly black, tinted with the theme's accent, so every project's existing theme gets a frame that
+  suits it. A logo sits on a light badge so a dark logo still shows.
+
+## 12 December 2026: Help replaces About
+
+- **Help, second in the menu and always there.** About is now Help, straight after Home, and it never folds
+  into More. The file is still `about.html`, so old links keep working.
+- **It starts with a prompt.** The top of Help is the one thing to paste to the assistant, with a copy button
+  and three steps to start; opened from disk it also shows the project's folder to open. Then tiles: things
+  you can say (each copies itself), what each page shows, and how the work is organised (journey, flow,
+  steps, documents). The full lists of skills, journeys and kinds of document are folded away at the bottom;
+  a link to a journey from a flow's page opens its list.
+## 15 December 2026: the State of the Nation invitation names its flow
+
+- **An answer prompt in the invitation.** It asks each member to paste a short prompt that names the flow
+  ("help me answer the State of the Nation 2026 questions (flow …). Nothing else for now."), so their
+  assistant goes straight to the questions instead of the dashboard and everything else waiting in the
+  project. Reminders from `remind` carry the same prompt.
+- **`answer-questionnaire` stays on the flow** when the person names it: no dashboard, other items or
+  suggestions until the answers are recorded.
+
+## 15 December 2026: State of the Nation's questions, as the team chose them
+
+- **The five questions:** where did we start the year, and where are we now; what will we focus on in the
+  next three to six months, and what bigger goals are we moving towards, even if we don't yet know where
+  they'll land; what did we learn this year; who do we need to join us next year, and why would it be
+  exciting for them; how do we fit into the bigger narratives in the world, looking back and forward.
+- **The report has five sections:** who we are and why it matters, our year, what we learned, where we're
+  heading (the next months concretely, the bigger goals as direction), and join us (which now also says who
+  we serve).
+
+## 13 December 2026: State of the Nation starts from the year's record
+
+- **Research comes first.** Before anyone is asked anything, the assistant reads what the year's record
+  already says: the project's records, its Git history and its sub-projects', meeting notes, and, on the
+  lead's yes, the team's shared conversations and email the lead's assistant can reach. The baseline it
+  writes holds the arc of the year, what we built, where we stand, what we learned and who we worked with,
+  each claim cited. It says nothing about next year, so nobody's answers are steered; what the record says
+  about next year goes to the synthesiser instead. Notes from messages and email never enter the project.
+- **New questions, each feeding a part of the report:** where we started the year and where we are now;
+  what we've learned; what we want to achieve next year; who we want alongside us; how we'd tell our story.
+  They ask about the whole journey, not one highlight.
+- **Three passes from answers to report:** points (one idea each, tagged by question and person), a **theme
+  map** sorted by a rule (shared: two or more people and nobody against; emerging: one person or only the
+  record; explore: people pull apart; gaps), then report v1, each section written from its question's
+  themes. The theme map is recorded as a summary, for the team only.
+- **The report has six sections:** who we are, our year, what we learned, where we're heading, who we're
+  for, join us.
+- No data format change and no migration.
+
+## 12 December 2026: the State of the Nation journey
+
+- **A new journey, `state-of-the-nation`.** A team celebrates its year and tells the world, in a short public
+  report, who it is and where it is heading. Five steps: invite and prepare (the invitation, a draft in the
+  lead's name, and a factual baseline cited to the records), reflect (everyone answers five questions
+  alone), draft the report (v1 in shared direction, emerging possibilities, and exploration notes for the
+  team), an editorial workshop that ends with endorsement by name, and publish (a page and a two-page PDF).
+  The steering skill `state-of-the-nation` does the lead's steps; its prompts, questions and invitation are
+  templates, so their wording can change without changing the skill.
+- **`run-workshop` has an editorial mode.** The host's assistant edits a document live with the room, section
+  by section: highlights what changed, shows both versions when two people disagree, parks real
+  disagreements in the exploration notes, keeps a change log, and records each endorsement on the flow.
+  The question rounds are unchanged.
+- **`answer-questionnaire` has an interviewer mode** (at most two follow-ups a question, a read-back in the
+  person's words that they approve) **and a soft seal** (nobody is shown others' answers before giving
+  their own). Other questionnaires work as before.
+- **`holon publish-check <document>`** (reads only): the guard on the document's files, no sentence from a
+  response or the exploration notes word for word, every member's endorsement, and no workshop parts or
+  unfilled template text left. `--draft` checks only the first two.
+- **`holon doc-page --pdf <page>.html`** prints a page with its print stylesheet through a headless Chrome,
+  Chromium, Edge or Brave already on the computer, and says how many pages it came to.
+- No data format change and no migration. Projects get the journey on their next plugin update.
+
+## 12 December 2026: Home is a dashboard
+
+- **Bars that stay put, panels that scroll.** Home fills the window like a game screen: the menu and a strip
+  with the project's name and its counters stay at the top, a bar with the next thing to do and questions to
+  ask the assistant (copied on a click) stays at the bottom, and between them four panels scroll on their
+  own: Waiting on you, Flows under way (each with a bar for how far along it is), Since your last visit, and
+  Next up with the suggested next steps. On a phone or a short window the page scrolls as one column and the
+  bottom bar stays.
+- **Every theme still applies.** The layout ships in `holon-pages.js`, ahead of the theme, so a project's
+  `theme.css` from before it (which sync never rewrites) skins the new frame without a change. New classes
+  for a theme to style are in `CLASSES.md` and shown on the theme preview page; an overdue counter is new.
+- **The menu keeps to one line.** On every page, menu links that don't fit the window move into More, from
+  the right, and come back as it widens.
+
+## 11 December 2026: the start steps stay local and survive email
+
+- **A local session, and no Claude GitHub App.** The start steps (and `join-project`) say to start a **local**
+  session in the Code tab, not a cloud one, and to skip any offer to connect GitHub, pick a repository or
+  install the Claude GitHub App: that is for cloud sessions and only an organisation owner can finish it. A
+  new member got stuck there. The clone step signs in with `gh` only if needed, and no longer calls the
+  repository private or asks to accept an invitation.
+- **Steps that survive email.** The steps are bold "Step 1." … "Step 7." paragraphs instead of a numbered
+  list, whose numbering restarted at 1 after each code block once pasted into an email, so "go back to
+  Step 4" points somewhere. Each project's copy of `start.md` is updated on the person's yes
+  (`holon prompt start --update`).
+
+## 11 December 2026: work on sub-projects from the parent's session
+
+- **"What's waiting on me" covers the sub-projects.** `holon waiting --person <id> --sub-projects` lists the
+  project's own items, then each sub-project's on this computer, with the person matched there by GitHub
+  username, id or name (accents aside). The session-start note sums it up per sub-project.
+- **Work on a sub-project from here.** The `sub-projects` skill (and, for Codex, the project's `AGENTS.md`)
+  says how: name the one you are in, run its tools with `--root "<its path>"` after each command, use its own
+  people, records and dashboard, and commit and push in its own repository.
+
+## 11 December 2026: the project brings its sub-projects, and the repository comes first
+
+- **Sub-projects follow the project.** When a session starts in a project whose sub-projects aren't all on
+  this computer, the assistant offers once to check them out, by name, and clones them only on a yes, first
+  accepting any GitHub invitation to them. "Set me up" (`my-part`) and `join-project` offer the same; in Codex,
+  the project's `AGENTS.md` says so. A portfolio's list (Holons) is left out.
+- **The start steps put the repository first.** A new member clones the project, opens its folder and says yes
+  when Claude Code offers the Imagineering plugin (the project's settings ask for it), then "set me up". The
+  separate install step stays only as a fallback. Each project's copy of `start.md` is updated on the
+  person's yes (`holon prompt start --update`).
+
+## 11 December 2026: shared sub-projects
+
+- A sub-project can be **shared** with another project: kept in that project's folder and linked from this one
+  by a path that goes up first (`../Gaia Evolution Foundation/GEF Pop-Up Village`). `holon sub-projects add
+  --path` takes it from the checkout (or a folder named in full); one that isn't checked out needs `--github`.
+- On the Sub-projects page shared ones sit together under **Shared with other projects**, marked as kept in
+  another project's folder. Inside the Holons workspace, one that has moved is found again by its GitHub
+  address in `portfolio.json`.
+- The page lists the project's own sub-projects first (its folder, then its subfolders by name) and the shared
+  ones last.
+- Paths may go up only at the start (`a/../b` is still refused). No data changes: existing lists stay valid.
+
+## 9 December 2026: the Documents page as a file browser
+
+- The **Documents** page shows one line per document, the way a file browser does: its name, where it stands
+  and its owner. **ⓘ** opens a panel at the side with what it is for, who it is for, its files and the flows
+  that worked on it; Esc closes it. Folders start closed; finding words or **Needs an owner** opens them all.
+- A document sits in the folder of the file it opens (its page, else its Markdown), so a PDF kept elsewhere no
+  longer pulls it away from its neighbours. A document that is a folder sits beside that folder. Records with
+  no file in the repository are kept together under **Not filed yet**.
+- New classes `.doc-info` and `.details`; an older project theme gets their layout from the pages script.
 
 ## 9 December 2026: sub-projects
 

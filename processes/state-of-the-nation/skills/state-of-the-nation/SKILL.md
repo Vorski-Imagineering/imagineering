@@ -1,0 +1,184 @@
+---
+name: state-of-the-nation
+description: Steer a State of the Nation flow, the team's celebration of the year that ends in a short public report, and do its lead's steps - draft the invitation and the factual baseline, write report v1 from everyone's answers, and publish the endorsed report as a page and a two-page PDF. Use when someone says "let's do our State of the Nation", "the end-of-year report", "draft the report from the answers", "publish the report", "where are we with the State of the Nation?".
+---
+
+# State of the Nation
+
+A celebration of the year that ends in a short public report: who we are, what we built, where we're
+heading and how others can join us. Light, about an hour and a half of each person's time. It is outward
+communication at the level of vision and dreams, not a planning exercise: no roadmap, no KPIs.
+
+The prompts for each role are in the journey's templates: `python3 .imagineering/holon template
+state-of-the-nation/prompts.md`. Read the part for the step you're doing (researcher, synthesiser, editor).
+The invitation and the questions are templates too, so their wording can change without changing this skill.
+
+All the flow's files go in one folder, `.imagineering/data/artifacts/document/<run slug>/` (below, `<folder>`).
+
+## Starting
+
+Through `start-run` (process `state-of-the-nation`), on the lead's yes: the title ("State of the Nation
+2026"), the members (everyone in the team, the lead too: they answer like everyone else), and the deadline
+for answers. Suggest the calendar: invite on day 1, answers by day 5, the draft out on day 6, the workshop
+on day 8, publication on day 9.
+
+## Each time
+
+`python3 .imagineering/holon status <run id> --json`: say where it stands in three lines, then do the
+step in focus. Steps 1, 3 and 5 are here; step 2 is `answer-questionnaire`, step 4 is `run-workshop`.
+
+**The soft seal.** Until a member has given their own answers, show them nobody else's: not in a summary,
+not in a quote, not as "most people said". This includes the lead. Git can't keep answers secret; the seal
+stops the first answers setting the tone.
+
+## 1. Invite and prepare
+
+1. **Research: what the record already says.** Follow the researcher prompt. Start with the project's own
+   record: its description (the Home page), `python3 .imagineering/holon find --type document`,
+   `find --type decision` (with the ones that replaced others), `find --type summary`, `find --type review`
+   (the last chapter's look-back), finished flows (`find --type run --band finished`), check-ins, meeting
+   notes, and `git log --since=<1 January>` in the project and its checked-out sub-projects. Then, **only on
+   the lead's yes**, the lead's team conversations their assistant can reach: the team's shared channels,
+   email threads among the team, shared documents, AI conversations in a shared project. Say which sources
+   you can reach before asking. Leave out direct messages with people outside the team and anything
+   personal. Keep notes from messages and email out of the project's folder: only the baseline is kept.
+   Open what you cite.
+2. **The baseline.** Copy the template and fill it:
+   `python3 .imagineering/holon template state-of-the-nation/baseline.md <folder>/`. The arc, what we built,
+   where we stand, what we learned, who we worked with. Celebrate what was done. Every claim cites its
+   source (a message or email only by where and when, never quoted); what the record doesn't say is a
+   **Gap** line with a question. **No statements about next year** in it: what the record says about next
+   year are the record's points, written into the theme map's first draft
+   (`python3 .imagineering/holon template state-of-the-nation/theme-map.md <folder>/`) marked "record", so
+   they reach the synthesiser without steering anyone's answers.
+3. **The questions.** Copy `state-of-the-nation/questions.md` to the folder and fill in the year and dates.
+   The lead may reword them; keep five, each feeding its part of the report.
+4. **The invitation.** Copy `state-of-the-nation/invitation.md` to the folder and fill it in: the dates, the
+   lead's name, the baseline, and the **answer prompt** with this flow's run id. That prompt is how each
+   member reaches the questions without the rest of the project getting in the way: keep it as it is,
+   and never replace it with the project's general start prompt or "what's waiting on me?". The lead changes it freely. It is a **draft in the lead's name**: show it to
+   copy, or put it in their mail drafts if a mail tool can. Never send it.
+5. **Check** each file with `python3 .imagineering/holon guard scan-text < <file>`: no contact details.
+6. **Record them**, once the lead has read and corrected them:
+
+```bash
+python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>: factual baseline" \
+  --run <run id> --step invite-and-prepare --set purpose="the facts we all start from" \
+  --set readers='["the team"]' --set owner=<lead> --set files='["<folder>/baseline.md"]' --why "baseline checked by <lead>"
+python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>: invitation" \
+  --run <run id> --step invite-and-prepare --set purpose="the lead's invitation to the team" \
+  --set readers='["the team"]' --set owner=<lead> --set files='["<folder>/invitation.md"]' --why "invitation drafted"
+python3 .imagineering/holon add artifact --type questionnaire --title "State of the Nation <year>: our year, and where we're heading" \
+  --run <run id> --step invite-and-prepare --set body="<why we're asking, from questions.md>" \
+  --set files='["<folder>/questions.md"]' --set questions=- --why "the five questions" <<'JSON'
+[{"id": "q1", "text": "<question 1>", "help": "<its What helps line>"}, ...]
+JSON
+```
+
+7. **Give the step** when the lead says they have sent the invitation:
+   `python3 .imagineering/holon give <run id> invite-and-prepare --artifact <questionnaire id> --why "invitation sent by <lead>"`.
+   The flow moves on to **Reflect**, waiting on everyone. Commit, and push on the lead's yes.
+
+## 2. Reflect (each member, in their own session)
+
+Each person pastes the answer prompt from the invitation, which names this flow, and `answer-questionnaire`
+runs in **interviewer mode** for it. ("What's waiting on me?" also gets there, through `my-part`, but brings
+the rest of the project with it.) While waiting, offer the lead reminders with `remind` (drafts); every
+reminder carries the same answer prompt, with the run id.
+
+If the deadline passes, nothing happens by itself. The lead decides to wait or go on. To go on:
+`python3 .imagineering/holon step <run id> reflect --band finished --state "went on without <names>" --why "<lead>'s call"`,
+then `python3 .imagineering/holon step <run id> draft-report --why "drafting the report"`.
+
+## 3. Draft the report
+
+Three passes, each in the synthesiser prompt: points, the theme map, then report v1. The map is what makes
+the draft trustworthy: the team can see why each sentence is there.
+
+1. **Points.** Read the baseline as corrected and every response in the flow (`status <run id> --json` lists
+   them; `show <response id>`). Break each answer into points, one idea each, tagged by question and person.
+2. **The theme map.** In `<folder>/theme-map.md` (copied in step 1, with the record's points already in it),
+   group the points into themes question by question and sort each by the rule: **shared** (two or more
+   people, nobody against), **emerging** (one person or only the record, nobody against), **explore**
+   (people pull apart), **gap**. Check that every person's points are somewhere; name missing voices.
+3. **Report v1.** Copy the templates: `python3 .imagineering/holon template state-of-the-nation/report.html
+   <folder>/`, the same for `report-print.css` and `exploration-notes.md`. Write the page's five sections,
+   keeping their ids, each from the themes of the question that feeds it (the table at the top of
+   `prompts.md`), and the baseline's facts:
+   - **shared direction**: plain text, the backbone, in the team's "we";
+   - **emerging possibilities**: `<p class="possibility">`, written as explorations or invitations;
+   - **for future exploration**: not in the report. Into the exploration notes, each view by name, in its
+     owner's words.
+   Fill each section's `<!-- from: -->` comment with the themes it was built from. About a hundred words a
+   section in the short form; richer text in `web-only` paragraphs. Write in the team's voice: no sentence
+   lifted word for word from anyone's answers. Ambitions, not promises; no numbers or dates nobody chose.
+4. **Mark the three to five places** where answers differed or were thin: an
+   `<aside class="workshop-only to-discuss">` in the section, and the same list under "To discuss in the
+   workshop" in the notes. Name anyone who hadn't answered under "Missing voices".
+5. **Fill the endorsement grid** with one row per member (`data-person` = their id), cells empty. Set the
+   version line to "Report v1".
+6. **Record them:**
+
+```bash
+python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>" --slug state-of-the-nation-<year> \
+  --run <run id> --step draft-report --state "v1, drafted" --set purpose="our public report on who we are and where we're heading" \
+  --set readers='["public"]' --set owner=<lead> --set files='["<folder>/report.html","<folder>/report-print.css"]' --why "report v1 from <n> answers"
+python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>: exploration notes" \
+  --run <run id> --step draft-report --set purpose="what we set aside for future exploration" \
+  --set readers='["the team"]' --set owner=<lead> --set files='["<folder>/exploration-notes.md"]' --why "kept, not resolved"
+python3 .imagineering/holon add artifact --type summary --title "State of the Nation <year>: theme map" \
+  --run <run id> --step draft-report --set body="<one paragraph: how many themes of each kind, missing voices>" \
+  --set from='[<response ids>]' --set missing='[<ids of anyone who didn't answer>]' \
+  --set files='["<folder>/theme-map.md"]' --why "the themes report v1 is written from"
+```
+
+7. **Check it:** `python3 .imagineering/holon publish-check <report id> --draft` runs the guard on the page
+   and looks for any sentence from a response or the notes that reached it word for word. Reword what it
+   finds in the team's voice.
+8. **The lead reads it** (about five minutes) and corrects it. Then
+   `python3 .imagineering/holon give <run id> draft-report --artifact <report id> --why "v1 checked by <lead>"`.
+   Draft a short note for the lead to send with it, a day or two before the workshop: the page to read, the
+   day, and the places marked to discuss. Commit and push on their yes, so everyone can open the page.
+
+## 4. Editorial workshop
+
+`run-workshop`, in **editorial mode**, run by the host (the lead, or whoever they ask). It ends with the
+endorsement round, recorded for each person on the `workshop` step. Anyone absent endorses afterwards with
+`my-part`, within about 48 hours. If they say nothing, that is not agreement: offer the lead one more
+reminder (a draft). The report is published without someone's endorsement only on the lead's explicit
+say-so, and the notes say whose is missing; then close the step:
+`python3 .imagineering/holon step <run id> workshop --band finished --state "published without <names>' endorsement, <lead>'s call" --why "..."`.
+
+## 5. Publish
+
+1. **Tidy the page**: remove every `workshop-only` element, every `changed` class, every `<!-- from: -->`
+   comment, and the reload line at the end; set `data-focus=""`. Update the footer's date.
+2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
+   page, looks for any sentence from a response or the exploration notes that appears word for word, checks
+   every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are
+   left. Fix what it finds,
+   in the page; never weaken the check. If the lead has decided to go on without someone's endorsement, add
+   `--without <ids>`.
+3. **The PDF:** `python3 .imagineering/holon doc-page --pdf <folder>/report.html --pages 2` writes `report.pdf`
+   beside it and says how many pages it has. Two at most: if it runs over, mark longer passages
+   `class="web-only"` (they stay in the web report) and print again. Open the PDF and look at it.
+4. **On the lead's explicit yes**, and only then:
+
+```bash
+python3 .imagineering/holon set <report id> state=published band=finished \
+  files='["<folder>/report.html","<folder>/report-print.css","<folder>/report.pdf"]' --why "published on <lead>'s yes"
+python3 .imagineering/holon give <run id> publish --artifact <report id> --why "published"
+```
+
+   Commit and push on their yes. Where the public copy goes (the project's site, the Imagineering site) is
+   the lead's choice: the page and the PDF are what they put there. Nothing is posted from here.
+5. **Close**: say in a line what was published, how many members endorsed it, and what the exploration
+   notes hold for next year.
+
+## Rules
+
+- Nothing is sent in anyone's name. The invitation, the draft's covering note and reminders are drafts.
+- The exploration notes, the theme map and the answers are the team's. They are never published, and the report never
+  quotes them.
+- Facts are cited; gaps are questions. Ambitions are ambitions, not promises.
+- Silence is not agreement.

@@ -27,7 +27,7 @@ class PromptsTest(ProjectCase, unittest.TestCase):
 
     def test_seed_copies_what_is_missing_with_a_fingerprint(self):
         written = prompts.seed(self.root, self.plugin)
-        self.assertEqual(sorted(p.name for p in written), ["build-in-public.md", "start.md", "team-emails.md", "team-update.md", "transcript-summary.md"])
+        self.assertEqual(sorted(p.name for p in written), ["build-in-public.md", "linkedin-article.md", "start.md", "team-emails.md", "team-update.md", "transcript-summary.md"])
         self.assertRegex(self.copy.read_text(), r"\nfrom plugin: [0-9a-f]{12}\n---\n")
         self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "current")
         self.assertEqual(prompts.seed(self.root, self.plugin), [])
@@ -78,6 +78,24 @@ class PromptsTest(ProjectCase, unittest.TestCase):
         code, _, err = cli(self.root, "prompt", "team-emails", "--update")
         self.assertEqual(code, 1)
         self.assertIn("--force", err)
+
+
+    def test_transcript_summaries_are_our_own_by_kind_and_name_their_prompt(self):
+        prompt = (PLUGIN / "prompts" / "transcript-summary.md").read_text(encoding="utf-8")
+        for needed in ("**Exploration summary:**", "**Planning summary:**", "**Updates summary:**",
+                       "**Interview notes:**", "**Sectioned summary**", "**Written following:**",
+                       "never used", "**Idea**", "**View**", "**open again**"):
+            self.assertIn(needed, prompt)
+        skills = PLUGIN / "processes" / "meeting" / "skills"
+        summarise = (skills / "summarise-meeting" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("Pick the kind of meeting", "**Written following:**", "A service's summary is not read",
+                       "This line is never left out"):
+            self.assertIn(needed, summarise)
+        self.assertNotIn("Against Fathom's summary", summarise)
+        self.assertIn("Sounds like a decision, isn't one", (skills / "summarise-meeting" / "decisions-pass.md").read_text(encoding="utf-8"))
+        log = (skills / "log-meeting" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("never used, not even as a list of candidates", log)
+        self.assertNotIn("the account from its summary", log)
 
 
 if __name__ == "__main__":

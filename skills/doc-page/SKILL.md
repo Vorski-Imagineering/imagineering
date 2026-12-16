@@ -50,5 +50,12 @@ otherwise): send the folder with the page.
   `python3 .imagineering/holon set <document id> files='["<document>.html","<media>/"]' --why "the page is the document now"`.
   The dashboard then opens the page. Ask before deleting the Markdown draft; if they want to keep it, keep
   it out of the record's files and say it is no longer kept up to date.
+- **A PDF of the page** (a two-page summary, a handout): `python3 .imagineering/holon doc-page --pdf <page>.html
+  --pages 2` prints the page with its own print stylesheet through a headless browser already on the
+  computer (Chrome, Chromium, Edge or Brave; `IMAGINEERING_BROWSER` names another), writes `<page>.pdf` beside
+  it, and says how many pages it came to. The print rules go in a stylesheet linked with `media="print"` after
+  the page's own style (A4, `@page` margins, what to leave out). If it runs over, leave longer passages out of
+  print (`class="web-only"` with a print rule hiding it) rather than shrink the type. Open the PDF and look
+  at it. If no browser is found, say so: the person can print from their browser with headers and footers off.
 - **Rebuilding from the Markdown** is refused once the page has been edited (or was made before pages were
   stamped), because it would lose those edits. Only with the person's yes, use `--force`.

@@ -10,6 +10,11 @@ The list is kept in one place a project, never two:
 A page opened from disk can't see whether a folder exists, so `look` does that here and `write` puts what it
 saw in the viewer's sub-projects.js. That file says what is on one computer, so it is never committed (the
 viewer's .gitignore lists it). Nothing is fetched: branch and last commit are read from the local checkout.
+
+A sub-project can be shared with another project: kept in that project's folder and linked from this one by a
+path that goes up first ("../Gaia/Pop-Up Village"). If it isn't at that path, and the project sits inside the
+Holons workspace, it is looked for by its GitHub address in the workspace's portfolio.json, so a move there
+doesn't lose it.
 """
 from __future__ import annotations
 
@@ -17,6 +22,7 @@ import json
 import os
 import re
 import subprocess
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
@@ -26,9 +32,10 @@ NAME = "sub-projects.js"
 PORTFOLIO = "portfolio.json"
 ENTRY_ORDER = ["name", "path", "github", "description"]
 RECORD_ORDER = ["name", "path", "group", "github", "description", "listed", "here", "git", "worktree", "branch",
-                "last_commit", "imagineering", "dashboard"]
+                "last_commit", "imagineering", "dashboard", "shared"]
 SCAN_DEPTH = 4  # how far down the project's folder unlisted repositories are looked for
 SKIP_DIRS = {"node_modules", "vendor", "__pycache__", "venv"}
+SHARED_GROUP = "Shared with other projects"  # the group of sub-projects kept outside this project's folder
 
 
 class Refused(Exception):
@@ -67,7 +74,15 @@ def github_url(value):
     return None
 
 
+def outside(path):
+    """True when a sub-project's path leads out of the project's folder (it starts by going up)."""
+    parts = PurePosixPath(clean_path(path)).parts if path else ()
+    return bool(parts) and parts[0] == ".."
+
+
 def _group(path):
+    if outside(path):
+        return SHARED_GROUP
     parts = PurePosixPath(path).parts if path else ()
     return parts[0] if len(parts) > 1 else None
 
@@ -114,13 +129,23 @@ def problems(entry):
     path = entry.get("path")
     if not isinstance(path, str) or not path.strip():
         found.append("a sub-project needs a path: where it is checked out, from this project's folder")
-    elif path.startswith("/") or re.match(r"^[A-Za-z]:", path) or ".." in PurePosixPath(path).parts or "\\" in path:
-        found.append(f"the path {path!r} should be inside this project's folder, with / between folders")
+    elif path.startswith("/") or re.match(r"^[A-Za-z]:", path) or "\\" in path or _goes_back(path):
+        found.append(f"the path {path!r} should lead from this project's folder, with / between folders: inside "
+                     "it, or for a shared sub-project kept elsewhere, up first (../Other project/Its folder)")
     if not isinstance(entry.get("name"), str) or not entry.get("name", "").strip():
         found.append("a sub-project needs a name")
     if entry.get("github") is not None and not github_url(entry.get("github")):
         found.append(f"{entry.get('github')!r} isn't a GitHub address (owner/name or https://...)")
     return found
+
+
+def _goes_back(path):
+    """True when ".." comes after a folder name (a/../b), or the path is only ups: only leading ups are allowed."""
+    parts = PurePosixPath(clean_path(path)).parts
+    ups = 0
+    while ups < len(parts) and parts[ups] == "..":
+        ups += 1
+    return ups == len(parts) or ".." in parts[ups:]
 
 
 def clean_path(path):
@@ -210,12 +235,41 @@ def _dashboard(folder, path):
     return None
 
 
+def workspace_portfolio(root):
+    """(the folder, its portfolio.json read) of the Holons workspace this project sits in, or (None, None)."""
+    for folder in Path(root).resolve().parents:
+        data = portfolio(folder)
+        if data is not None:
+            return folder, data
+    return None, None
+
+
+def find_shared(root, github):
+    """Where a shared sub-project is checked out, found by its GitHub address in the workspace's portfolio:
+    a path from this project's folder (../...), or None."""
+    github = github_url(github)
+    folder, data = workspace_portfolio(root)
+    if not github or data is None:
+        return None
+    for entry in from_portfolio(data):
+        if entry.get("path") and entry.get("github") and entry["github"].lower() == github.lower():
+            place = folder / entry["path"]
+            if place.is_dir():
+                return clean_path(os.path.relpath(place, Path(root).resolve()).replace(os.sep, "/"))
+    return None
+
+
 def describe(root, entry):
     """One sub-project as the page shows it: the entry, and what is at its place on this computer."""
     root = Path(root)
     path = clean_path(entry.get("path")) or None
     record = {k: entry.get(k) for k in ("name", "path", "group", "github", "description")}
     record.update({"path": path, "listed": True, "here": False, "git": False})
+    if path and outside(path):
+        record["shared"] = True
+        if not (root / path).is_dir() and entry.get("github"):
+            path = find_shared(root, entry.get("github")) or path  # moved within the workspace: follow it
+            record["path"] = path
     folder = root / path if path else None
     if folder is None or not folder.is_dir():
         return record
@@ -234,6 +288,64 @@ def describe(root, entry):
     if not record.get("github") and gitdir is not None:
         record["github"] = github_url(remote(folder))
     return record
+
+
+def missing(root):
+    """The sub-projects the project's record lists that aren't on this computer: [{"name", "path", "github"}].
+    Cheap (no Git calls), for the session-start note. A portfolio's list (Holons) is left out: there, most
+    repositories are missing on purpose."""
+    root = Path(root)
+    source, entries = listed(root)
+    if source != "record":
+        return []
+    out = []
+    for entry in entries:
+        path = clean_path(entry.get("path"))
+        if not path or (root / path).is_dir():
+            continue
+        if outside(path) and entry.get("github") and find_shared(root, entry["github"]):
+            continue
+        out.append({"name": entry.get("name"), "path": path, "github": entry.get("github")})
+    return out
+
+
+def projects_here(root):
+    """The listed sub-projects that are Imagineering projects on this computer: [{"name", "path", "folder"}],
+    path from this project's folder. Only a project record's list: a portfolio's (Holons) is left out."""
+    root = Path(root)
+    source, entries = listed(root)
+    if source != "record":
+        return []
+    out = []
+    for entry in entries:
+        path = clean_path(entry.get("path"))
+        if path and outside(path) and not (root / path).is_dir() and entry.get("github"):
+            path = find_shared(root, entry["github"]) or path
+        folder = root / path if path else None
+        if folder is not None and folder.is_dir() and layout.exists(folder) and _holon(folder) is not None:
+            out.append({"name": entry.get("name") or PurePosixPath(path).name, "path": path, "folder": folder})
+    return out
+
+
+def _fold(text):
+    """A name compared without case, accents or extra spaces ("Vladimír Dolejš" is "vladimir dolejs")."""
+    text = unicodedata.normalize("NFKD", str(text or ""))
+    return " ".join("".join(c for c in text if not unicodedata.combining(c)).lower().split())
+
+
+def same_person(people, person):
+    """The person in another project's people who is this one: by GitHub username, then id, then full name."""
+    if not person:
+        return None
+    github = str(person.get("github") or "").lower().lstrip("@")
+    tests = [lambda p: github and str(p.get("github") or "").lower().lstrip("@") == github,
+             lambda p: p.get("id") == person.get("id"),
+             lambda p: _fold(p.get("name")) == _fold(person.get("name"))]
+    for test in tests:
+        found = [p for p in people if test(p)]
+        if len(found) == 1:
+            return found[0]
+    return None
 
 
 def remote(folder):
@@ -269,11 +381,18 @@ def found(root, known, depth=SCAN_DEPTH):
     return out
 
 
+def _order(entry):
+    """The project's own sub-projects first (its folder, then its subfolders by name), shared ones last."""
+    group = entry.get("group")
+    rank = 0 if not group else 2 if group == SHARED_GROUP else 1
+    return rank, (group or "").lower(), str(entry.get("name") or "").lower()
+
+
 def look(root, holon=None):
     """{"source", "checked", "sub_projects": [...]}: the listed ones first, in order, then the unlisted ones."""
     root = Path(root)
     source, entries = listed(root, holon)
-    entries = sorted(entries, key=lambda e: ((e.get("group") or "~").lower(), str(e.get("name") or "").lower()))
+    entries = sorted(entries, key=_order)
     with ThreadPoolExecutor(max_workers=8) as pool:  # one git call a checkout: side by side, not one by one
         records = list(pool.map(lambda e: describe(root, e), entries))
     known = {r["path"] for r in records if r.get("path")} | {p for e in entries for p in e.get("also") or []}
@@ -350,6 +469,8 @@ def text(seen):
             extra.append("Imagineering")
         if s.get("here") and not s.get("git"):
             extra.append("a folder, not a Git checkout")
+        if s.get("shared"):
+            extra.append("shared, kept in another project's folder")
         if not s.get("path"):
             mark = "no place set"
         lines.append(f"  [{mark}] {s.get('name')}  {s.get('path') or ''}" + (f"  ({', '.join(extra)})" if extra else ""))

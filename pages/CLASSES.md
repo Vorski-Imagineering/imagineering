@@ -2,13 +2,22 @@
 
 A project's look is `.imagineering/viewer/theme.css`. The standard pages, and any page `draw-page` makes, use only the classes below, so a theme that styles them all styles every page. `default-theme.css` in the plugin is the reference; `create-theme` must cover the same list. `theme-preview.html` shows every one of them.
 
+Every page sits in the same frame: a dark band holds the menu at the top and the assistant's bar at the
+bottom, and the page scrolls in a light panel between them. A theme colours the band with four custom
+properties: `--frame` (the band), `--frame-ink` (its text), `--frame-soft` (quieter text) and `--frame-accent`
+(the current page's underline). Left unset, the band is nearly black, tinted with `--accent`.
+
 | Class | What it marks |
 |---|---|
+| `.framed` | On `<body>`: the page sits in the standard frame (every page that shows the menu) |
+| `.frame-body` | The light panel the page scrolls in, between the menu and the assistant's bar |
 | `.masthead` | The bar at the top of every page |
+| `.masthead-stacked` | The top bar when the window is narrower: the project's name small, above the menu |
 | `.masthead-name` | The link home in it: the logo and the project's name |
 | `.masthead-logo` | The logo slot, empty and hidden unless the theme gives it a picture |
 | `.masthead-text` | The project's name as text |
 | `.nav` | The links to the other pages |
+| `.nav-compact` | The menu when even the whole width is too narrow (a phone): each icon over a small label |
 | `.nav-current` | The link to the page you are on |
 | `.nav-more` | The More menu for secondary and project-specific pages |
 | `.nav-more-menu` | The links opened by the More menu |
@@ -28,6 +37,26 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.stat` | One total: a link to where its items are |
 | `.stat-number` | The number in it |
 | `.stat-label` | What it counts |
+| `.hud` | On `<body>`: the page is a dashboard, with bars top and bottom that stay put and panels that scroll (Home) |
+| `.hud-strip` | The line under the menu: the project's name, what it is for, and the counters |
+| `.board` | The panels between the bars |
+| `.panel` | One panel on the board, with a heading and contents that scroll |
+| `.panel-head` | A panel's heading line |
+| `.panel-body` | A panel's contents |
+| `.panel-sub` | A smaller heading inside a panel |
+| `.stat-alert` | A total that needs attention (overdue items) |
+| `.meter` | How far along something is: a bar, filled by the span inside it |
+| `.meter-waiting` | … for something waiting on someone |
+| `.dock` | The bar along the bottom of every page: what to do next and questions to ask the assistant |
+| `.dock-say` | The line of text in it |
+| `.ask` | The question buttons in it |
+| `.prompt` | Help's opening box: the prompt to paste to the assistant |
+| `.prompt-text` | The prompt itself |
+| `.tiles` | A grid of small tiles (Help's steps, things to say, pages) |
+| `.tile` | One tile: a bold line and a short one under it; a link or a button |
+| `.say` | A tile that copies something to say to the assistant |
+| `.path` | Tiles in order, with an arrow between each |
+| `.fold` | A list folded away until opened (Help's full lists) |
 | `.list` | A plain list of items |
 | `.item` | One item in it |
 | `.item-title` | Its title |
@@ -74,5 +103,7 @@ A project's look is `.imagineering/viewer/theme.css`. The standard pages, and an
 | `.folder` | A folder that opens and closes |
 | `.folder-name` | A folder's name, with how many documents it holds |
 | `.doc` | One document on a single line |
-| `.doc-meta` | Where a document stands and which process made it |
+| `.doc-meta` | A document's owner on its line, and other small facts about it |
 | `.doc-date` | When a document last changed |
+| `.doc-info` | The ⓘ button at the end of a document's line, which opens its details |
+| `.details` | The panel at the side with a document's details: what it is for, its owner, files and flows |

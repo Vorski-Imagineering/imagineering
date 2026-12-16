@@ -55,8 +55,8 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
-        self.assertEqual(labels, ["Home", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions", "To-dos",
-                                  "History", "Time", "About"])
+        self.assertEqual(labels, ["Home", "Help", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
+                                  "To-dos", "History", "Time"])
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
@@ -259,6 +259,26 @@ class PagesTest(unittest.TestCase):
             "[HP.docHref({files:[{path:'https://example.org/doc',title:'Open'}]}),HP.docHref({files:['notes/a.md']}),"
             "HP.docHref({files:[{path:'javascript:x'}]}),HP.docHref({})]")
         self.assertEqual(out, ["https://example.org/doc", "../../notes/a.md", None, None])
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_a_document_sits_in_the_folder_of_the_file_it_opens(self):
+        out = self.run_hp(
+            "[HP.docFolder({files:['chapter3/a.pdf','Documents/Sources/a.md']}),"
+            "HP.docFolder({files:['x/a.md','Research/bm/index.html']}),"
+            "HP.docFolder({files:['Transcripts/fathom/']}),HP.docFolder({files:['top.md']}),"
+            "HP.docFolder({files:[{path:'a/./b/../c/n.pdf'}]}),"
+            "HP.docFolder({files:['https://example.org/d']}),HP.docFolder({})]")
+        self.assertEqual(out, ["Documents/Sources", "Research/bm", "Transcripts", "", "a/c", None, None])
+
+    def test_documents_page_is_one_line_a_document_with_details_beside(self):
+        text = (PAGES / "documents.html").read_text(encoding="utf-8")
+        for needed in ("HP.docFolder(d)", '"doc-info"', 'class="details"', "Not filed yet", "Needs an owner (",
+                       '"Escape"', '"aria-expanded"'):
+            self.assertIn(needed, text)
+        row = text[text.index("function docRow"):text.index("function details")]
+        # The purpose, the flows and the missing owner live in the details, not on the line.
+        for kept_off in ("d.purpose", "processes(d)", "Who owns this?"):
+            self.assertNotIn(kept_off, row)
 
     def test_documents_page_has_search_and_tree(self):
         text = (PAGES / "documents.html").read_text(encoding="utf-8")

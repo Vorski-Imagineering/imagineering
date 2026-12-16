@@ -44,6 +44,22 @@
   </section>
 
   <section class="section">
+    <h2 class="section-title">Documents</h2>
+    <p><input class="search" type="search" placeholder="words in the title or purpose" aria-label="Find">
+       <button class="button" type="button" aria-pressed="true">Needs an owner (3)</button></p>
+    <ul class="tree"><li><details class="folder" open><summary class="folder-name">Plans <span class="tag">2</span></summary>
+      <ul class="tree">
+        <li class="doc"><span><a href="#">Spring menu</a></span><span class="band band-active">active</span><span class="doc-meta">Ana Ruiz</span><button class="doc-info" type="button" aria-label="About Spring menu" aria-expanded="true">ⓘ</button></li>
+        <li class="doc"><span><a href="#">Opening hours</a></span><span class="band band-finished">finished</span><span class="doc-meta">—</span><button class="doc-info" type="button" aria-label="About Opening hours" aria-expanded="false">ⓘ</button></li>
+      </ul></details></li></ul>
+    <aside class="details" aria-label="About Spring menu" style="position:static;width:auto;box-shadow:none">
+      <h2><a href="#">Spring menu</a></h2>
+      <dl><dt>What it is for</dt><dd>The dishes for weekday lunches</dd><dt>Owner</dt><dd>Ana Ruiz</dd>
+        <dt>Files</dt><dd><ul><li><a href="#">Plans/spring-menu.md</a></li></ul></dd></dl>
+    </aside>
+  </section>
+
+  <section class="section">
     <h2 class="section-title">Table</h2>
     <div class="table-wrap"><table class="table"><thead><tr><th>Journey</th><th>What it is for</th><th>Maturity</th></tr></thead>
       <tbody><tr><td>Questionnaire</td><td>Ask several people the same questions</td><td>draft</td></tr>
@@ -67,6 +83,28 @@
       <a class="stat" href="#"><span class="stat-number">5</span> <span class="stat-label">open to-dos</span></a>
       <a class="stat" href="#"><span class="stat-number">14</span> <span class="stat-label">documents</span></a>
     </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">Dashboard</h2>
+    <p class="muted">Home is a dashboard: the menu and the strip of counters stay at the top, the bar below stays at the bottom, and only the panels scroll.</p>
+    <div class="stats"><a class="stat stat-alert" href="#"><span class="stat-number">2</span> <span class="stat-label">overdue</span></a>
+      <a class="stat" href="#"><span class="stat-number">3</span> <span class="stat-label">flows under way</span></a></div>
+    <section class="panel" style="max-width:26rem">
+      <div class="panel-head"><h3 class="section-title">Flows under way</h3><a class="muted" href="#">All flows</a></div>
+      <div class="panel-body"><ul class="list">
+        <li class="item"><div class="item-title"><a href="#">Spring questionnaire</a> <span class="tag">questionnaire</span></div>
+          <span class="meter meter-waiting"><span style="width:60%"></span></span>
+          <div class="item-meta"><span class="band band-waiting">waiting</span> Ben owes answers. Step 2 of 3.</div></li>
+        <li class="item"><div class="item-title"><a href="#">Kitchen research</a> <span class="tag">research</span></div>
+          <span class="meter"><span style="width:80%"></span></span>
+          <div class="item-meta"><span class="band band-active">active</span> Case studies. Step 4 of 5.</div></li>
+      </ul><h4 class="panel-sub">Suggested next steps</h4><ul class="list"><li class="item">Remind Ben about the questionnaire.</li></ul></div>
+    </section>
+    <footer class="dock" style="margin-top:0.8rem">
+      <p class="dock-say"><strong>Remind Ben about the questionnaire.</strong><span class="muted"> Ask the assistant in your session.</span></p>
+      <div class="ask"><button class="button" type="button">What's waiting on me?</button> <button class="button" type="button">Wrap up</button></div>
+    </footer>
   </section>
 
   <section class="section">
@@ -97,8 +135,9 @@
 <script>
 HP.load(function () {
   HP.masthead("theme-preview.html");
-  document.body.insertBefore(HP.el("div", { "class": "banner", role: "note" },
-    "This is how a problem banner looks."), document.querySelector(".page"));
+  var page = document.querySelector(".page");  /* inside the frame's panel now, not straight in <body> */
+  page.parentNode.insertBefore(HP.el("div", { "class": "banner", role: "note" },
+    "This is how a problem banner looks."), page);
 });
 </script>
 </body>

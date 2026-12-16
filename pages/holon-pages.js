@@ -37,10 +37,130 @@
       ".icon svg{width:100%;height:100%}" +
       ".icon-chevron{width:0.9em;height:0.9em;transition:transform .15s}" +
       ".nav-more[open]>summary .icon-chevron{transform:rotate(180deg)}" +
-      ".nav{align-items:center}" +
-      ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem}" +
+      /* The menu is one line (links that don't fit move into More); hidden ones stay hidden whatever the theme says. */
+      ".nav{align-items:center;flex-wrap:nowrap!important;flex:1 1 16rem;min-width:0}" +
+      "nav.nav [hidden]{display:none!important}" +
+      /* The name small above the menu, which then has the whole width. */
+      "header.masthead.masthead-stacked{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.35rem;" +
+      "padding-top:.5rem;padding-bottom:.35rem}" +
+      "header.masthead.masthead-stacked .masthead-name,header.masthead.masthead-stacked .masthead-text{font-size:.78rem;gap:.4rem}" +
+      "header.masthead.masthead-stacked .masthead-logo{width:1.3rem;height:1.3rem}" +
+      "header.masthead.masthead-stacked>.nav{flex:none;width:100%}" +
+      /* The compact menu: each icon over a small label, so more fit on one line. */
+      "nav.nav.nav-compact{column-gap:.85rem}" +
+      "nav.nav.nav-compact>a,nav.nav.nav-compact>.nav-more>summary{flex-direction:column;gap:.15rem;" +
+      "font-size:.68rem;line-height:1.1;letter-spacing:.02em;padding-top:.15rem;padding-bottom:.25rem}" +
+      "nav.nav.nav-compact>a>.icon,nav.nav.nav-compact>.nav-more>summary>.icon{width:1.3rem;height:1.3rem}" +
+      "nav.nav.nav-compact>.nav-more>summary>.icon-chevron{display:none}" +
+      ".nav a,.nav-more>summary{display:inline-flex;align-items:center;gap:0.4rem;white-space:nowrap;flex:none}" +
       "nav.nav .nav-more-menu a{display:flex;align-items:center;gap:0.4rem}" +
-      "nav.nav .nav-more>summary::after{content:none}";
+      "nav.nav .nav-more>summary::after{content:none}" +
+      /* The Documents page's ⓘ button and details panel, laid out ahead of a theme from before them. */
+      ".doc>.band{width:6.5rem}.doc>.doc-meta{width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".doc-info{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;" +
+      "padding:0;border:0;border-radius:50%;background:none;color:inherit;opacity:.65;cursor:pointer;font:inherit}" +
+      ".doc-info:hover,.doc-info[aria-expanded=true]{opacity:1}" +
+      ".details{position:fixed;top:0;right:0;bottom:0;z-index:20;width:min(26rem,100%);overflow:auto;" +
+      "box-sizing:border-box;padding:1.2rem 1.4rem;background:#fff;background:var(--surface,#fff);" +
+      "border-left:1px solid var(--rule,#ddd);box-shadow:-8px 0 24px rgba(0,0,0,.08)}" +
+      ".details[hidden]{display:none}" +
+      ".details dl{margin:0}.details dt{margin-top:1rem;font-size:.85rem;opacity:.7}.details dd{margin:.15rem 0 0}" +
+      ".details ul{margin:.15rem 0 0;padding-left:1.1rem}" +
+      /* Home's dashboard frame (<body class="hud">): bars top and bottom stay put, only the panels scroll.
+         The layout is scoped to body.hud so it wins over a theme from before it, which gives .stats, .yours
+         and headings page-flow sizes; the look (colours, borders, corners) is in :where(), so any theme wins. */
+      /* The frame around every page (<body class="framed">, set by HP.masthead): a dark band holds the menu at
+         the top and the assistant's bar at the bottom, and the page scrolls in a light panel between them.
+         Its colours are --frame, --frame-ink and --frame-soft, which a theme may set; by default the band is
+         nearly black, tinted with the theme's accent. Scoped to body.framed so a theme from before it can't
+         undo it. */
+      "body.framed{display:flex;flex-direction:column;height:100vh;height:100dvh;margin:0;overflow:hidden;" +
+      "background:#15181d;background:var(--frame,color-mix(in srgb,var(--accent,#2747c9) 24%,#0f1115))}" +
+      "body.framed>*{flex:none}" +
+      "body.framed>.frame-body{flex:1 1 auto;min-height:0;overflow:auto;margin:0 .5rem;border-radius:12px;" +
+      "background:#f6f7f9;background:var(--paper,#f6f7f9);color:var(--ink,#1f2933)}" +
+      "body.framed>.masthead,body.framed>.dock{margin:0;background:transparent;border:0;box-shadow:none;" +
+      "color:#f3f4f6;color:var(--frame-ink,#f3f4f6)}" +
+      "body.framed>.masthead .masthead-name,body.framed>.masthead .masthead-text{color:#f3f4f6;color:var(--frame-ink,#f3f4f6)}" +
+      "body.framed>.masthead .masthead-logo{padding:3px;border-radius:7px;background-color:rgba(255,255,255,.92);" +
+      "background-origin:content-box;mix-blend-mode:normal}" +
+      "body.framed>.masthead .nav>a,body.framed>.masthead .nav-more>summary{color:rgba(255,255,255,.72);" +
+      "color:var(--frame-soft,rgba(255,255,255,.72));background:transparent}" +
+      "body.framed>.masthead .nav>a:hover,body.framed>.masthead .nav-more>summary:hover{color:var(--frame-ink,#f3f4f6)}" +
+      "body.framed>.masthead .nav>a.nav-current,body.framed>.masthead .nav-more>summary.nav-current{color:var(--frame-ink,#f3f4f6);" +
+      "border-bottom-color:#9fb0ff;border-bottom-color:var(--frame-accent,color-mix(in srgb,var(--accent,#2747c9) 55%,#fff))}" +
+      "body.framed>.dock{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;" +
+      "padding:.55rem clamp(.8rem,2vw,1.4rem) calc(.55rem + env(safe-area-inset-bottom,0px))}" +
+      "body.framed>.dock .dock-say{flex:1 1 18rem;min-width:0;margin:0}" +
+      "body.framed>.dock .muted{color:var(--frame-soft,rgba(255,255,255,.72))}" +
+      "body.framed>.dock .ask{display:flex;flex-wrap:wrap;gap:.4rem}" +
+      "body.framed>.dock .button{border-radius:999px;font-size:.88rem;color:var(--frame-ink,#f3f4f6);" +
+      "background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)}" +
+      "body.framed>.dock .button:hover{background:rgba(255,255,255,.16)}" +
+      "@media (max-width:720px){body.framed>.dock .ask{display:none}body.framed>.dock .dock-say{display:-webkit-box;" +
+      "-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}body.framed>.frame-body{margin:0 .25rem;border-radius:9px}}" +
+      "@media print{body.framed{display:block;height:auto;overflow:visible;background:#fff}" +
+      "body.framed>.frame-body{overflow:visible;margin:0}body.framed>.dock{display:none}" +
+      "body.framed>.masthead{color:#000}}" +
+      /* Home inside the frame: the panels scroll, not the page. */
+      "body.hud>.frame-body{display:flex;flex-direction:column;overflow:hidden}body.hud .board{flex:1 1 auto}" +
+      "body.hud .hud-strip{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.2rem;margin:0;" +
+      "padding:.55rem clamp(.8rem,2vw,1.4rem)}" +
+      "body.hud .hud-strip h1{margin:0;font-size:1.2rem;line-height:1.3}" +
+      "body.hud .hud-strip .lede{flex:1 1 14rem;min-width:0;max-width:none;margin:0;font-size:.95rem;" +
+      "overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "body.hud .stats{display:flex;flex-wrap:nowrap;gap:.45rem;margin:0;max-width:100%;overflow-x:auto;scrollbar-width:none}" +
+      "body.hud .stat{flex:none;flex-direction:row;align-items:baseline;gap:.4rem;padding:.25rem .8rem;white-space:nowrap}" +
+      "body.hud .stat-number{font-size:1.05rem;line-height:1.3}" +
+      "body.hud .board{display:grid;gap:.8rem;min-height:0;max-width:none;margin:0;padding:.8rem clamp(.8rem,2vw,1.4rem);" +
+      "grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);" +
+      "grid-template-areas:'yours flows next' 'yours changed next'}" +
+      "body.hud .board>[data-area=yours]{grid-area:yours}body.hud .board>[data-area=flows]{grid-area:flows}" +
+      "body.hud .board>[data-area=changed]{grid-area:changed}body.hud .board>[data-area=next]{grid-area:next}" +
+      "body.hud .panel{display:flex;flex-direction:column;min-width:0;min-height:0;max-width:none;margin:0;padding:0}" +
+      "body.hud .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;padding:.65rem 1rem .5rem}" +
+      "body.hud .panel-head .section-title{margin:0;font-size:1rem;line-height:1.3}" +
+      "body.hud .panel-body{flex:1 1 auto;min-height:0;overflow:auto;padding:.2rem 1rem .8rem}" +
+      "body.hud .panel-sub{margin:.9rem 0 .2rem;font-size:.8rem}" +
+      "body.hud .panel .list{margin:0}" +
+      "@media (max-width:1100px){body.hud .board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);" +
+      "grid-template-areas:'yours flows' 'next changed'}}" +
+      /* A phone or a short window: the page scrolls as one column and the bar at the bottom stays. */
+      "@media (max-width:720px),(max-height:560px){body.hud>.frame-body{display:block;overflow:auto}" +
+      "body.hud .board{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;" +
+      "grid-template-areas:'yours' 'next' 'flows' 'changed'}body.hud .panel,body.hud .panel-body{min-height:auto}" +
+      "body.hud .panel-body{overflow:visible}}" +
+      ":where(body.hud .hud-strip){border-bottom:1px solid #ddd;border-bottom-color:var(--rule,#ddd)}" +
+      ":where(body.hud .panel){background:#fff;background:var(--surface,#fff);border:1px solid #ddd;" +
+      "border-color:var(--rule,#ddd);border-radius:8px}" +
+      ":where(body.hud .panel-head){border-bottom:1px solid #ddd;border-bottom-color:var(--rule,#ddd)}" +
+      ":where(body.hud .panel-head .section-title,body.hud .panel-sub){letter-spacing:.06em;text-transform:uppercase}" +
+      ":where(.meter){display:block;height:6px;margin:.35rem 0 .15rem;border-radius:3px;overflow:hidden;" +
+      "background:rgba(127,127,127,.2)}" +
+      ":where(.meter>span){display:block;height:100%;border-radius:inherit;background:#2747c9;background:var(--accent,#2747c9)}" +
+      ":where(.meter-waiting>span){background:var(--waiting,#a86a12)}" +
+      ":where(.stat-alert .stat-number){color:var(--danger,#b42318)}" +
+      /* Help's prompt box, tiles and folded lists, for a theme from before them. */
+      ".prompt{margin:0 0 2rem;padding:1.2rem 1.4rem}" +
+      ".prompt .section-title{margin-top:0}" +
+      ".prompt-text{margin:0 0 .8rem;font-size:1.25rem;line-height:1.45}" +
+      ".tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.7rem;margin:0 0 1rem;padding:0;list-style:none}" +
+      ".tile{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;margin:0;padding:.8rem 1rem;" +
+      "text-align:left;font:inherit;color:inherit;text-decoration:none}" +
+      ".tile>strong{display:inline-flex;align-items:center;gap:.4rem}" +
+      "button.tile{cursor:pointer}" +
+      ".path{counter-reset:none}.path>.tile{position:relative}" +
+      ".fold>summary{cursor:pointer;padding:.6rem 0;font-weight:600}" +
+      ":where(.prompt){background:#fff;background:var(--surface,#fff);border:1px solid #ddd;" +
+      "border-color:var(--accent,#2747c9);border-radius:10px}" +
+      ":where(.prompt-text){font-family:var(--serif,Georgia,serif)}" +
+      ":where(.tile){background:#fff;background:var(--surface,#fff);border:1px solid #ddd;border-color:var(--rule,#ddd);border-radius:8px}" +
+      ":where(a.tile:hover,button.tile:hover){border-color:var(--accent,#2747c9)}" +
+      ":where(.path>.tile:not(:last-child))::after{content:'\\2192';position:absolute;right:-.62rem;top:50%;" +
+      "transform:translateY(-50%);color:var(--accent,#2747c9);font-weight:700}" +
+      ":where(.fold){border-top:1px solid #ddd;border-top-color:var(--rule,#ddd)}" +
+      "@media (max-width:40rem){:where(.path>.tile:not(:last-child))::after{content:'\\2193';right:auto;left:50%;" +
+      "top:auto;bottom:-.95rem;transform:translateX(-50%)}}";
     document.head.insertBefore(style, document.head.firstChild);
   })();
 
@@ -456,6 +576,19 @@
     }
     return files.length ? HP.fileHref(files[0]) : null;
   };
+  /* The folder a document sits in on the Documents page: the folder of the file it opens (its HTML page, else
+     its Markdown, else its first file in the repository), so a PDF kept elsewhere doesn't pull it away from its
+     neighbours. A document that is a folder ("Transcripts/fathom/") sits beside it, in "Transcripts". "" for the
+     top; null when it has no file in the repository (nothing yet, or only web addresses). */
+  HP.docFolder = function (doc) {
+    var local = HP.docFiles(doc).filter(function (p) { return !/^[a-z][a-z0-9+.-]*:/i.test(p); });
+    var home = local.filter(function (p) { return /\.html?$/i.test(p); })[0] ||
+      local.filter(function (p) { return /\.md$/i.test(p); })[0] || local[0];
+    if (home === undefined) return null;
+    var path = HP.cleanPath(home);
+    var cut = path.lastIndexOf("/");
+    return cut > 0 ? path.slice(0, cut) : "";
+  };
   /* A path from the project root, with ./ and ../ worked out: "Plans/../Notes/a.md" is "Notes/a.md". */
   HP.cleanPath = function (path) {
     var out = [];
@@ -526,8 +659,13 @@
     history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>',
     time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01" stroke-width="2.6"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.8"/>' +
+      '<path d="M12 17.3h.01" stroke-width="2.6"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
     page: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/>' +
       '<path d="M14 3v5h5"/>',
+    folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 ' +
+      '1.5 0 0 1 3 18.5z"/>',
     chevron: '<path d="M6 9l6 6 6-6"/>'
   };
   HP.icon = function (name) {
@@ -541,7 +679,8 @@
     if (document.querySelector && document.querySelector("header.masthead")) return;
     var holon = HP.holon();
     var chapterRun = HP.runs().filter(function (r) { return r.process === "plan-a-chapter"; }).slice(-1)[0];
-    var links = [["index.html", "Home", false, "home"]];
+    /* Help comes straight after Home and never folds into More, so it is always there to find. */
+    var links = [["index.html", "Home", false, "home"], ["about.html", "Help", false, "help"]];
     if (HP.subProjects().some(function (s) { return s.listed; })) links.push(["projects.html", "Sub-projects", false, "projects"]);
     links.push(["run.html", "Flows", false, "flows"]);
     if (chapterRun) links.push(["chapter-comparison.html", "Chapters", false, "chapters"]);
@@ -554,9 +693,8 @@
       var name = (page.path || "").split("/").pop();
       return standard.indexOf(name) < 0;
     }).map(function (page) { return [page.path, page.title || "Project page", true, "page"]; });
-    /* More: the standard History, Time and About, then, under their own heading, the pages made for this project. */
-    var moreLinks = [["activity.html", "History", false, "history"], ["time.html", "Time", false, "time"],
-                     ["about.html", "About", false, "about"]].concat(own);
+    /* More: the standard History and Time, then, under their own heading, the pages made for this project. */
+    var moreLinks = [["activity.html", "History", false, "history"], ["time.html", "Time", false, "time"]].concat(own);
     var currentName = (current || "").split("/").pop();
     function anchor(l) {
       var name = (l[0] || "").split("/").pop();
@@ -564,22 +702,105 @@
       return HP.el("a", { href: l[2] ? HP.fileHref(l[0]) : HP.pages + l[0],
         "class": selected ? "nav-current" : null, "aria-current": selected ? "page" : null }, [HP.icon(l[3]), HP.el("span", {}, l[1])]);
     }
-    var nav = HP.el("nav", { "class": "nav", "aria-label": "Project pages" }, links.map(function (l) {
-      return anchor(l);
-    }).concat([HP.el("details", { "class": "nav-more" }, [
-      HP.el("summary", { "class": moreLinks.some(function (l) {
-        return (l[0] || "").split("/").pop() === currentName;
-      }) ? "nav-current" : null }, [HP.icon("more"), HP.el("span", {}, "More"),
-        HP.icon("chevron")]),
-      HP.el("div", { "class": "nav-more-menu" }, moreLinks.slice(0, 3).map(anchor).concat(own.length ?
-        [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
-    ])]));
+    /* Every main link also has a copy at the top of More, hidden until the link itself doesn't fit. */
+    var spares = links.map(function (l) { var a = anchor(l); a.hidden = true; return a; });
+    var mainLinks = links.map(anchor);
+    var summary = HP.el("summary", {}, [HP.icon("more"), HP.el("span", {}, "More"), HP.icon("chevron")]);
+    var nav = HP.el("nav", { "class": "nav", "aria-label": "Project pages" }, mainLinks.concat([
+      HP.el("details", { "class": "nav-more" }, [summary,
+        HP.el("div", { "class": "nav-more-menu" }, spares.concat(moreLinks.slice(0, 2).map(anchor)).concat(own.length ?
+          [HP.el("div", { "class": "nav-more-heading" }, "Made for this project")].concat(own.map(anchor)) : []))
+      ])]));
     var header = HP.el("header", { "class": "masthead" }, [
       HP.el("a", { "class": "masthead-name", href: HP.pages + "index.html" }, [
         HP.el("span", { "class": "masthead-logo", "aria-hidden": "true" }),
         HP.el("span", { "class": "masthead-text" }, holon.name || "Project")]), nav]);
     document.body.insertBefore(header, document.body.firstChild);
+    /* The menu keeps to one line, in steps as the window narrows: the project's name beside the menu; then
+       the name small above it, so the menu has the whole width; then links move into More, from the right,
+       keeping icons beside their labels; and when fewer than four would still show (a phone), each icon goes
+       over a small label so more fit. Home and Help always stay. */
+    function fit() {
+      function over() { return nav.scrollWidth > nav.clientWidth + 1; }
+      mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
+      header.classList.remove("masthead-stacked");
+      nav.classList.remove("nav-compact");
+      if (over()) header.classList.add("masthead-stacked");
+      function fold() {
+        mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
+        var shown = mainLinks.length;
+        for (var i = mainLinks.length - 1; i > 1 && over(); i--) { mainLinks[i].hidden = true; spares[i].hidden = false; shown--; }
+        return shown;
+      }
+      /* Labels beside icons as long as four links still fit that way; fewer (a phone): the compact bar. */
+      if (fold() < Math.min(4, mainLinks.length)) { nav.classList.add("nav-compact"); fold(); }
+      var inMore = moreLinks.some(function (l) { return (l[0] || "").split("/").pop() === currentName; }) ||
+        links.some(function (l, i) { return mainLinks[i].hidden && (l[0] || "").split("/").pop() === currentName; });
+      summary.className = inMore ? "nav-current" : "";
+    }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(header);
+    else window.addEventListener("resize", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    frame(header);
     document.title = (document.title ? document.title + ": " : "") + (holon.name || "Project");
+  };
+
+  /* A button that copies some text (a prompt to paste to the assistant) and says so for a moment. */
+  HP.copyButton = function (label, text, cls) {
+    var b = HP.el("button", { "class": cls || "button", type: "button", title: "Copy: " + text }, [
+      HP.el("span", {}, [HP.icon("copy"), " ", HP.el("span", {}, label)])]);
+    var shown = b.querySelector("span span");
+    b.addEventListener("click", function () {
+      function copied() { shown.textContent = "Copied"; setTimeout(function () { shown.textContent = label; }, 1200); }
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(copied, fallback);
+      fallback();
+      function fallback() {
+        var t = HP.el("textarea", { style: "position:fixed;opacity:0" }, text);
+        document.body.appendChild(t); t.select();
+        try { if (document.execCommand("copy")) copied(); } catch (e) { /* nothing to copy with here */ }
+        t.remove();
+      }
+    });
+    return b;
+  };
+
+  /* The frame around every page: the page's own content moves into a panel that scrolls between the menu
+     and the assistant's bar. Whatever the page adds to <body> later goes into the panel too. */
+  function frame(header) {
+    var body = document.body;
+    if (!body.classList || body.classList.contains("framed")) return;
+    var panel = HP.el("div", { "class": "frame-body" });
+    function stays(n) {
+      return n === header || n === panel || n.nodeName === "SCRIPT" || n.id === "hp-banner" || n.id === "hp-outside" ||
+        (n.classList && n.classList.contains("dock"));
+    }
+    Array.prototype.slice.call(body.childNodes).forEach(function (n) { if (!stays(n)) panel.appendChild(n); });
+    body.insertBefore(panel, header.nextSibling);
+    body.appendChild(HP.dock());
+    body.classList.add("framed");
+    if (window.MutationObserver) new MutationObserver(function (changes) {
+      changes.forEach(function (c) {
+        Array.prototype.forEach.call(c.addedNodes, function (n) {
+          if (n.nodeType === 1 && !stays(n) && n.nodeName !== "TEXTAREA") panel.appendChild(n);
+        });
+      });
+    }).observe(body, { childList: true });
+  }
+
+  /* The assistant's bar at the bottom of every page: the one thing that stands out, and questions to ask,
+     copied on a click. */
+  HP.dock = function () {
+    var suggestions = HP.suggest(), me = HP.me(), mine = me ? HP.waiting(me) : [];
+    var lead = suggestions.length ? suggestions[0].text : mine.length ?
+      "You have " + mine.length + (mine.length === 1 ? " part" : " parts") + " to give." : "Nothing stands out right now.";
+    return HP.el("footer", { "class": "dock", "aria-label": "Ask the assistant" }, [
+      HP.el("p", { "class": "dock-say" }, [HP.el("strong", {}, lead),
+        HP.el("span", { "class": "muted" }, " Ask the assistant in your session. A click copies the question.")]),
+      HP.el("div", { "class": "ask" }, ["What's waiting on me?", "What should we do next?", "Wrap up"].map(function (q) {
+        return HP.copyButton(q, q);
+      }))
+    ]);
   };
 
   HP.param = function (name) {

@@ -42,7 +42,7 @@ No GitHub username yet: skip this part; the email asks them for one, and you inv
 
 Read the team-email prompt first and follow it: `python3 .imagineering/holon prompt team-emails` (the project's own version, if it has one). Write the email in the sender's voice, from what is in the project, never from memory:
 
-- **What the project is:** its name and description (read `.imagineering/data/holon.js`; the About page shows the same), in a line or two.
+- **What the project is:** its name and description (read `.imagineering/data/holon.js`; the Help page shows the same), in a line or two.
 - **What's in it:** the documents and conversations that matter to them (`python3 .imagineering/holon find --type <type>`; `Documents/INDEX.md` if there is one), in a short bullet list.
 - **What has been decided:** `python3 .imagineering/holon find --type decision --state agreed`, and what is proposed and waits for them (`--state proposed`).
 - **What's waiting on them:** `python3 .imagineering/holon waiting --person <id>` (their parts in flows and the open to-dos they own). If nothing is waiting, say what you'd love them to look at first, and ask the sender.
