@@ -15,7 +15,7 @@ queue = "Dev Ready"
 columns = { in_progress = "In progress", needs_human = "Human!Help!" }
 
 [hard_stops]
-source = "CLAUDE.md § Hard Stops"
+source = "AGENTS.md § Hard Stops"
 form = "categories"
 items = [
   "Who writes project data: only `tools/holon.py`.",
