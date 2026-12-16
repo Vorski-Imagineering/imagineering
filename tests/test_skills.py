@@ -10,7 +10,7 @@ import holon
 
 CORE = {"start-project", "start-run", "my-part", "run-status", "next-step", "remind", "check-in", "wrap-up", "find",
         "draw-page", "settings", "create-theme", "new-repo", "transcribe", "show-dashboard", "invite-member", "join-project",
-        "sub-projects", "publish-dashboard"}
+        "sub-projects", "publish-dashboard", "create-voice"}
 PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire", "summarise-responses"},
                   "meeting": {"plan-agenda", "log-meeting", "summarise-meeting"},
                   "plan-a-chapter": {"plan-chapter", "look-back"},
@@ -93,6 +93,24 @@ class SkillsTest(unittest.TestCase):
         text = (PLUGIN / "skills" / "create-theme" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ("CLASSES.md", "theme-preview.html", "theme/SOURCES.md", "4.5:1", "licence"):
             self.assertIn(needed, text)
+
+    def test_create_voice_covers_the_brief(self):
+        text = (PLUGIN / "skills" / "create-voice" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("status: template", "prompt voice --plugin", "Who we serve", "Our story in time",
+                       "before and after", "explicit yes", "from plugin:", "guard scan-all", "Show drafts"):
+            self.assertIn(needed, text)
+
+    def test_writing_skills_load_the_voice_first(self):
+        steer = (PLUGIN / "processes" / "state-of-the-nation" / "skills" / "state-of-the-nation" / "SKILL.md")
+        sotn_prompts = PLUGIN / "processes" / "state-of-the-nation" / "templates" / "prompts.md"
+        for path in (steer, sotn_prompts):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("prompt voice", text, path)
+            self.assertIn("writing-report-section", text, path)
+        agents = (PLUGIN / "project" / "AGENTS.md").read_text(encoding="utf-8")
+        for needed in ("**Writing for the project:**", "holon prompt voice", "holon prompt writing", "create-voice",
+                       "status: template"):
+            self.assertIn(needed, agents)
 
     def test_what_people_read_says_process_and_document(self):
         for path in skill_files():

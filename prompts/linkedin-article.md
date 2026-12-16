@@ -33,14 +33,22 @@ Draft a LinkedIn article by {name} about <the idea>, and a short post to share i
 Rework this LinkedIn article draft with my comments: <comments>. Follow our LinkedIn-article prompt.
 ```
 
+## For the assistant: the project's voice first
+
+Read `python3 .imagineering/holon prompt voice`, then `python3 .imagineering/holon prompt writing`. Who we are,
+who we serve, our current story and our words come from the voice; the sentence and paragraph rules
+from the writing prompt. This prompt adds what is particular to a LinkedIn article. If the voice's front matter still says
+`status: template`, the project has no voice yet: go on with the writing prompt, and offer once to build
+the voice with the `create-voice` skill.
+
 ## For the assistant: before writing
 
 1. **Find the one idea.** Write it in one sentence before drafting anything. If there are two ideas, there
    are two articles: say so and ask which one comes first.
 2. **Take it from the record, not from memory:** the documents, decisions and research behind the idea, and
    what was said in this session. Note which of these are public and which are private.
-3. **Learn the author's voice from their own words:** their published posts and articles, a voice brief if
-   the project keeps one, and how they talk in this session. Keep their phrases where they are good. Don't
+3. **Learn the author's voice from their own words:** their published posts and articles, their line under
+   "Our authors" in the project's voice, and how they talk in this session. Keep their phrases where they are good. Don't
    polish them into someone else's style.
 4. **Ask only what blocks the draft,** in one message: the audience, whether anyone named has agreed to be
    named, and what is not yet public. If nothing blocks it, draft first and list the questions after.

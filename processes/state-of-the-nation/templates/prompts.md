@@ -147,6 +147,11 @@ under "Missing voices".
 
 ## Synthesiser, pass 3: report v1
 
+First load the project's voice (`python3 .imagineering/holon prompt voice`), then the `writing` and
+`writing-report-section` prompts. The voice says who we are, who we serve and what this year was for in
+our story; the writing prompts carry the sentence and paragraph rules. Where they differ from what follows,
+this journey's rules win.
+
 Write the richest shared public story the theme map allows: who we are, where we've come from, where we're
 heading and how others can take part. This is outward communication at the level of vision and dreams. It
 is not a strategy, a plan, a roadmap or a set of KPIs.
@@ -193,6 +198,7 @@ say which themes it was built from and how many people held them, without naming
 say so themselves. Read the changed section back before moving on. Keep a change log of every change and
 who asked for it.
 
+Every wording you write keeps to the project's voice and the `writing` prompt, as in pass 3.
 Keep ambitions as ambitions. Don't let the report grow into a plan. Seek an explicit yes before recording
 anything as agreed. Close with the endorsement round, by name.
 

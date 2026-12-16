@@ -31,6 +31,14 @@ Draft my team update for {project} as a Slack post: what I did and decided, and 
 Draft my team update for {project} as a short message: the one or two things that matter most, and what I need. Follow our team-update prompt.
 ```
 
+## For the assistant: the project's voice first
+
+Read `python3 .imagineering/holon prompt voice`, then `python3 .imagineering/holon prompt writing`. Who we are,
+who we serve, our current story and our words come from the voice; the sentence and paragraph rules
+from the writing prompt. This prompt adds what goes in an update and its three sizes; where they differ, it wins. If the voice's front matter still says
+`status: template`, the project has no voice yet: go on with the writing prompt, and offer once to build
+the voice with the `create-voice` skill.
+
 ## For the assistant: what goes in every version
 
 Take it from the record, not from memory: what this person did since their last update or check-in

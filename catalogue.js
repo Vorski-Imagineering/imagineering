@@ -684,6 +684,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "create-voice",
+  "name": "create-voice",
+  "purpose": "Build the project's voice (who we are, who we serve, our story this year, how we sound, the words we use and avoid, a checklist) from its website, published writing and vision documents, and record it on the person's yes, so every assistant writing for the project sounds the same."
+},
+{
+  "kind": "skill",
   "id": "doc-page",
   "name": "doc-page",
   "purpose": "Make or change a presentation page (a concept, a proposal, a brief, an info page, a pamphlet) as one styled HTML file, with diagrams, maps of the place and photos, that opens by double-click with no server."
