@@ -112,6 +112,11 @@ then `python3 .imagineering/holon step <run id> draft-report --why "drafting the
 Three passes, each in the synthesiser prompt: points, the theme map, then report v1. The map is what makes
 the draft trustworthy: the team can see why each sentence is there.
 
+Before writing any of the report, load the project's voice and the `writing` and `writing-report-section`
+prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If the voice still says
+`status: template`, write from the writing prompts alone and offer once to build the voice (the
+`create-voice` skill).
+
 1. **Points.** Read the baseline as corrected and every response in the flow (`status <run id> --json` lists
    them; `show <response id>`). Break each answer into points, one idea each, tagged by question and person.
 2. **The theme map.** In `<folder>/theme-map.md` (filled in step 1 with the record's points),

@@ -10,6 +10,20 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: every project has a voice
+
+- **New shared prompts, copied into each project** like the others: `voice` (the project's own voice, from a
+  template), `writing` (the rules every piece of writing shares, including the sentence and paragraph rules)
+  and one per format: `writing-article`, `writing-report-section`, `writing-one-pager`, `writing-social-post`.
+- **The voice is a template until it is filled.** While its front matter says `status: template` the project
+  has no voice, and writing prompts offer once to build one. **`create-voice`** builds it from the project's
+  website, published writing and vision documents, shows drafts and records it on the person's yes. A filled
+  voice carries no `from plugin:` line, so it is the project's own and `doctor` never asks to replace it.
+- **Writing loads the voice first:** `build-in-public`, `linkedin-article`, `team-update`, `team-emails`, the
+  State of the Nation skill and its prompts, and the Imagineering block of `AGENTS.md`, which now has a
+  "Writing for the project" paragraph. Projects whose copies of the four changed prompts are untouched are
+  offered the new versions by `doctor`, as usual. No data migration.
+
 ## 16 December 2026: CLAUDE.md is a link to AGENTS.md
 
 - **One file for every assistant.** `sync` (and so `init` and `upgrade`) makes `CLAUDE.md` a symlink to

@@ -39,6 +39,14 @@ Draft a build-in-public blog post about {project}: where we are, what we learned
 Draft a short public post announcing <milestone> in {project}, in a LinkedIn and an X version. Follow our build-in-public prompt.
 ```
 
+## For the assistant: the project's voice first
+
+Read `python3 .imagineering/holon prompt voice`, then `python3 .imagineering/holon prompt writing`. Who we are,
+who we serve, our current story and our words come from the voice; the sentence and paragraph rules
+from the writing prompt. This prompt adds what is particular to a public post, and what never goes in one. If the voice's front matter still says
+`status: template`, the project has no voice yet: go on with the writing prompt, and offer once to build
+the voice with the `create-voice` skill.
+
 ## For the assistant: what makes a good post
 
 - **One story per post.** A thing we made, a decision and why, a lesson learned, a question we're stuck on.
