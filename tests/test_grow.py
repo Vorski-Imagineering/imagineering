@@ -174,9 +174,18 @@ class HolonsTest(GrowCase):
         self.assertTrue(any("sentence" in m for m in plan["missing"]))
         self.assertTrue(any("why" in m for m in plan["missing"]))
 
-    def test_no_brief_is_refused(self):
+    def test_no_brief_lists_what_is_missing(self):
+        plan = self.plan()
+        self.assertTrue(any("brief" in m and "doesn't exist" in m for m in plan["missing"]))
+        self.assertIsNone(plan["name"])
         with self.assertRaises(Exception):
-            self.plan()
+            grow.read_brief(Project(self.root), f"holons:run/{SLUG}")
+
+    def test_unrecognised_look_is_said_not_dropped(self):
+        brief(self.root, holon="Vorski Imagineering", look="the blue one from last year")
+        plan = self.plan()
+        self.assertTrue(any("the blue one from last year" in m for m in plan["missing"]))
+        self.assertEqual(plan["look"]["how"], "default")
 
 
 class RecordTest(GrowCase):
@@ -190,6 +199,14 @@ class RecordTest(GrowCase):
         self.assertEqual(plan["parent"], "gaia")
         self.assertEqual(plan["listing"], "record")
         self.assertEqual(plan["look"], {"how": "copy", "from": ".imagineering/viewer/theme.css"})
+
+    def test_non_github_remote_means_missing_owner(self):
+        self.project(self.root, "gaia")
+        git(self.root, "remote", "add", "origin", "git@gitlab.com:Acme/gaia.git")
+        brief(self.root)
+        plan = self.plan()
+        self.assertIsNone(plan["owner"])
+        self.assertTrue(any("owner" in m for m in plan["missing"]))
 
     def test_no_remote_means_missing_owner_and_default_look_without_theme(self):
         self.project(self.root, "gaia")

@@ -33,7 +33,10 @@ def read_brief(project, run):
     path = seed_folder(project.root, run) / "brief.md"
     if not path.is_file():
         raise Refused(f"No brief at {path.relative_to(project.root).as_posix()}: capture the seed first.")
-    raw = catalogue.front_matter(path)
+    return _fields(catalogue.front_matter(path))
+
+
+def _fields(raw):
     brief = {key: (raw.get(key) or "").strip() or None for key in BRIEF_KEYS}
     brief["public"] = (brief["public"] or "").lower() in ("yes", "true", "y")
     return brief
@@ -103,11 +106,15 @@ def _newest_themed_sibling(root, data, holon):
     return best[1] if best else None
 
 
+def _named(root, text):
+    return Path(text) if Path(text).is_absolute() else Path(root) / text
+
+
 def _look(root, brief_look, copy_from):
     if brief_look:
-        if brief_look.lower().startswith("http"):
+        if brief_look.lower().startswith(("http://", "https://")):
             return {"how": "create-theme", "from": brief_look}
-        named = Path(brief_look) if Path(brief_look).is_absolute() else Path(root) / brief_look
+        named = _named(root, brief_look)
         if named.exists():
             if named.name == "theme.css":
                 return {"how": "copy", "from": _rel(root, named) if named.resolve().is_relative_to(Path(root).resolve())
@@ -152,8 +159,13 @@ def _blockers(root, folder, repo, owner):
 def plan(project, run_id):
     """The filled-in plan for growing a seed, with anything missing and anything in the way, as plain sentences."""
     root = project.root
-    brief = read_brief(project, run_id)
     missing = []
+    brief_path = seed_folder(root, run_id) / "brief.md"
+    if brief_path.is_file():
+        brief = read_brief(project, run_id)
+    else:
+        brief = _fields({})
+        missing.append(f"the seed's brief ({SEEDS}/{slug_of(run_id)}/brief.md) doesn't exist yet")
     name = brief["name"]
     if name is None:
         missing.append("the seed's name (brief.md has none)")
@@ -187,13 +199,17 @@ def plan(project, run_id):
         listing = "record"
         origin = subprojects.remote(root)
         github = subprojects.github_url(origin) if origin else None
-        owner = github.rstrip("/").rsplit("/", 2)[-2] if github else None
+        on_github = bool(github) and github.lower().startswith("https://github.com/")
+        owner = github.rstrip("/").rsplit("/", 2)[-2] if on_github else None
         if owner is None:
-            missing.append("the GitHub owner (the parent has no GitHub remote)")
+            missing.append("the GitHub owner (the parent has no remote on github.com)")
         folder = name
         parent = project.short
         copy_from = _theme(root)
     look = _look(root, brief["look"], copy_from)
+    stated = brief["look"]
+    if stated and not stated.lower().startswith(("http://", "https://")) and not _named(root, stated).exists():
+        missing.append(f"the look the brief names ({stated}) isn't a web address or a file I can find")
 
     return {"run": run_id, "name": name, "short": short, "repo": repo, "owner": owner,
             "private": not brief["public"], "folder": folder, "kind": "project", "parent": parent,
