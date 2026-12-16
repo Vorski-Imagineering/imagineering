@@ -81,7 +81,7 @@ Either way the documents stay where they are, findable on the Documents page.
 When someone says "bring <name> back" or what was waiting has happened, find the finished journey, reopen the decision and say what changed:
 
 ```bash
-python3 .imagineering/holon find "<name>"
+python3 .imagineering/holon find --type run --text "<name>" --band finished
 python3 .imagineering/holon step <run id> decide --band active --why "<what brought it back>"
 ```
 
