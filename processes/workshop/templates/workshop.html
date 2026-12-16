@@ -18,6 +18,8 @@
 .workshop-timer { margin-left: auto; font-variant-numeric: tabular-nums; }
 .workshop-answers { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .5rem 1rem; }
 .workshop-answers dd { margin: 0; }
+.workshop-round-line { font-weight: 600; }
+.workshop-source { font-size: .8em; }
 </style>
 </head>
 <body data-masthead>
@@ -42,7 +44,9 @@
       <dt>Decide or inform</dt><dd>{{Do we decide here, or shape something someone else decides?}}</dd>
       <dt>Who's here</dt><dd>{{The members, and what each brings}}</dd>
       <dt>If we don't get there</dt><dd>{{What happens if this workshop doesn't reach its outcome}}</dd>
-      <dt>Constraints</dt><dd>{{Time, what is already settled, what is out of scope}}</dd>
+      <dt>Constraints</dt><dd>{{Time, and what is already settled}}</dd>
+      <dt>Out of scope today</dt><dd>{{What we won't go into: point here when talk drifts}}</dd>
+      <dt>Roles</dt><dd>{{Facilitator, note-taker, timekeeper}}</dd>
     </dl>
   </section>
 
@@ -54,11 +58,14 @@
 
     <div class="card" data-round="opening">
       <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Opening question}}</blockquote>
+      <blockquote class="quote workshop-question">{{Opening question, word for word}}</blockquote>
+      <p class="workshop-round-line">{{Round 1: your own view, about 2 minutes each, no replies yet}}</p>
       <p class="muted">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
+      <!-- An answer given in writing before the day: a two-line gist (about 25 words) its owner approved,
+           tagged Written (date), the full text folded below. An answer given in the room: tagged Said today. -->
       <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Waiting</dd>
+        <dt>{{PERSON_A}}</dt><dd class="answer" data-speaker="{{person-a}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
+        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Up next</dd>
       </dl>
     </div>
 
@@ -70,6 +77,7 @@
 
     <div class="card" data-round="followup">
       <h3>Second round</h3>
+      <p class="workshop-round-line">{{Round 2: reply to what you heard, about 1 minute each}}</p>
       <p class="muted">Speaking order: {{PERSON_A}}, then {{PERSON_B}}</p>
       <dl class="workshop-answers">
         <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
@@ -83,10 +91,20 @@
     </div>
   </section>
 
-  <!-- Keep this slide last. -->
+  <!-- The agenda's last 10 minutes: typed in the room, each item read back and confirmed. -->
+  <section class="section workshop-slide" id="readback" aria-labelledby="readback-title">
+    <p class="muted">{{Last 10 min}}</p>
+    <h2 id="readback-title" tabindex="-1">What we agreed</h2>
+    <p class="workshop-round-line">Readback: each item read out, then a clear yes from the room.</p>
+    <div class="card"><h3>Agreed the direction</h3><ul class="list"></ul></div>
+    <div class="card"><h3>Decisions</h3><ul class="list"></ul></div>
+    <div class="card"><h3>To-dos</h3><ul class="list"></ul></div>
+  </section>
+
+  <!-- Keep this slide last. It starts empty: only the room puts questions on it. -->
   <section class="section workshop-slide" id="open-questions" aria-labelledby="open-questions-title">
     <h2 id="open-questions-title" tabindex="-1">Open questions</h2>
-    <ul class="list"><li class="item muted">Nothing yet</li></ul>
+    <ul class="list"></ul>
   </section>
 
   <footer class="footer">{{Where this comes from: the agenda and records it draws on}}</footer>

@@ -10,17 +10,32 @@ works on a document instead, such as the State of the Nation report: see "Editor
 
 ## Question rounds
 
-Find the page: `python3 .imagineering/holon status <run id> --json`; it is the workshop document's first file. If there is none yet, prepare it first with `plan-workshop`. Open it where everyone can see it.
+Find the page: `python3 .imagineering/holon status <run id> --json`; it is the workshop document's first file.
+**Don't start until `prepare` has been given**: the step's approval (framing, scope, questions, readiness,
+gists, roles) is what the room stands on. If it hasn't, say so and go back to `plan-workshop` with the lead;
+if they insist on starting anyway, record that on the run
+(`step <run id> prepare --state "started without approval, <lead>'s call" --why "..."`) and say what's
+missing. If the flow centres on a document, this is editorial mode, not slides. Open the page where everyone
+can see it, read the brief on slide 1 aloud, including the **scope line** and who holds which **role**.
 
 For each slide:
 
-1. **Ask.** Show the question in chat and, if voice is wanted, read it aloud by playing it yourself (on macOS, `say`). Name who goes first. Stop speaking when asked.
-2. **Capture.** Write each answer into that person's place, in their words. Set the speaker timer.
+1. **Ask.** Read the slide's **round line** first, so the room knows what the round is for. Show the question in chat and, if voice is wanted, read it aloud by playing it yourself (on macOS, `say`). Name who goes first. Stop speaking when asked.
+2. **Capture.** Write each answer into that person's place, in their words, tagged `Said today`, as a
+   two-line gist with the full words folded in `<details>`. Keep written answers (`Written (date)`) apart from
+   what's said. Set the speaker timer. When talk drifts into what the scope line puts out of scope, point
+   at it and park the point on the open-questions slide.
 3. **Analyse.** Once all are in: what they share, where they differ (by name), what to resolve. One or two neutral follow-ups. On a specialist slide, apply its brief.
 4. **Second round**, in the order shown.
-5. **Read back** what was heard and what remains open. Agreement is theirs to confirm.
+5. **Read back** what was heard and what remains open. Agreement is theirs to confirm, with a clear yes:
+   "I'm good" is not one, so ask "do we agree that ...?" and record it as "agreed the direction", never as
+   "endorsed" (endorsement is a yes to a written document).
 6. **Collect** unresolved questions on the last slide, each with the slide it came from; remove any now answered.
 7. **Wait for "next".**
+
+**Keep the last 10 minutes** for the readback slide ("What we agreed"): watch the time, and when it comes,
+move there even if a slide is unfinished (note it as open). Type each direction agreed, decision and to-do
+onto its card in the room, read each back, and get the room's yes; say who owns each to-do.
 
 The page reloads every few seconds, so edit the file and it appears on screen. Keep each edit to the current slide and leave earlier answers as they were.
 
@@ -107,8 +122,9 @@ the tone.
 Keep to the document's level: ambitions, not promises; no plans or KPIs creeping in. Seek an explicit yes
 before anything is recorded as agreed.
 
-**The endorsement round.** Call it by name, one person at a time. Each says "I endorse it", "I endorse it
-with this change", or "not section 4, because...". Fill their row of the endorsement grid as they answer: in
+**The endorsement round.** Call it by name, one person at a time, on the document **as it stands on
+screen**: "Do you endorse the report as it is now?" Each says "I endorse it", "I endorse it with this change",
+or "not section 4, because...". "I'm good" or a nod is not endorsement: ask again for the words. Fill their row of the endorsement grid as they answer: in
 each section's cell `data-endorse="yes"`, `"change"`, `"no"`, or `"parked"` when the section has moved to
 the notes. Record each endorsement on the flow at once, in their words:
 
