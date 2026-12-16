@@ -46,6 +46,14 @@
 
 **Gaps:**
 
+## From the record: where we've pulled in different directions
+
+For the editor, in case they come up. If they can't be settled in the room, they go to the exploration notes,
+not the report.
+
+| Topic | Views | Where, when | Kind |
+|---|---|---|---|
+
 ## Everyone is here
 
 - [Name]: [the themes their points went into]

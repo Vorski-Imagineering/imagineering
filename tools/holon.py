@@ -1346,7 +1346,48 @@ def register_publish_check(sub, common):
     p.set_defaults(func=cmd_publish_check)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site]
+def cmd_sotn_ready(args):
+    from holonlib import readiness
+
+    project = Project.find(args.root)
+    result = readiness.check(project, args.run)
+    show(args, result, readiness.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_sotn_ready(sub, common):
+    p = sub.add_parser("sotn-ready", parents=[common],
+                       help="is a State of the Nation flow ready for its editorial workshop: answers, theme map, "
+                            "report v1, live page (reads only)")
+    p.add_argument("run", help="the flow's id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_sotn_ready)
+
+
+def cmd_chat_export(args):
+    from holonlib import chatexport
+
+    try:
+        result = chatexport.convert(args.export, split_ids(args.people), args.out)
+    except (chatexport.Refused, FileNotFoundError, ValueError) as problem:
+        raise Refused(str(problem))
+    show(args, result, chatexport.report_lines(result))
+
+
+def register_chat_export(sub, common):
+    p = sub.add_parser("chat-export", parents=[common],
+                       help="read a team chat export (Telegram, WhatsApp) into plain text outside the repository, "
+                            "only the members' messages, codes and contact details held back")
+    p.add_argument("export", help="the export: a Telegram export folder or result.json, or a WhatsApp .txt")
+    p.add_argument("--people", required=True, help="the team members' names as the chat shows them, comma separated")
+    p.add_argument("--out", required=True, help="where to write the text: a scratch folder outside any repository")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_chat_export)
+
+
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site, register_sotn_ready,
+                  register_chat_export]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.
@@ -1373,7 +1414,7 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_chat_export):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")
