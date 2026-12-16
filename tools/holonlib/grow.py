@@ -12,7 +12,7 @@ import shutil
 from datetime import date
 from pathlib import Path, PurePosixPath
 
-from . import catalogue, layout, model, subprojects
+from . import artifacts, catalogue, layout, model, subprojects
 from .project import NotAProject, Project, Refused, document_folders
 
 SEEDS = "Seeds"
@@ -155,7 +155,8 @@ def _blockers(root, folder, repo, owner, resuming=False):
         parts = (entry.get("github") or "").rstrip("/").lower().rsplit("/", 2)
         same_repo = bool(repo) and len(parts) == 3 and parts[2] == repo.lower() \
             and (not owner or parts[1] == owner.lower())
-        if resuming and same_path and subprojects.clean_path(entry.get("path")) == folder:
+        if resuming and same_path and subprojects.clean_path(entry.get("path")) == folder \
+                and (not entry.get("github") or same_repo):
             continue
         if same_path or same_repo:
             blockers.append(f"{entry.get('name') or repo} is already listed as a sub-project"
@@ -320,14 +321,10 @@ def _document_lines(project, plan_, run, new_root, who, why):
         source = (parent_doc or {}).get("body") or (parent_doc or {}).get("purpose") or "the seed's files"
         source = str(source).strip().rstrip(".")
         captured = _long_date((parent_doc or {}).get("created"))
-        today = model.today()
-        record = {"id": new.new_id("document", title), "type": "document", "title": title, "state": "drafted",
-                  "band": "active",
-                  "body": f'From the seed "{run.get("title")}" in {project.holon.get("name")}, captured {captured} '
-                          f"from {source}.",
-                  "files": [destination], "runs": [], "evidence": None, "approved": None, "created": today,
-                  "updated": today, "folder": folder}
-        new.add_artifact(record)
+        body = (f'From the seed "{run.get("title")}" in {project.holon.get("name")}, captured {captured} '
+                f"from {source}.")
+        record, _ = artifacts.create(new, "document", title,
+                                     extra={"body": body, "files": [destination], "folder": folder})
         new.save()
         new.log(who, "added document", [record["id"]], why)
         done.append(f"Recorded the document {title} ({record['id']}).")
@@ -345,15 +342,9 @@ def _listing_lines(project, plan_, target, who, why):
         return [line + ("" if plan_["private"] else " --public")]
     if listed:
         return []
-    children = project.holon.get("children")
-    children = children if isinstance(children, list) else []
-    entry = {"name": plan_["name"], "path": where, "github": subprojects.github_url(f"{plan_['owner']}/{plan_['repo']}")}
-    refused = subprojects.problems(entry)
-    if refused:
-        raise Refused("; ".join(refused))
-    project.holon["children"] = children + [entry]
-    project.save()
-    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    entry = {"name": plan_["name"], "path": where,
+             "github": subprojects.github_url(f"{plan_['owner']}/{plan_['repo']}")}
+    subprojects.add_child(project, entry, who, why)
     return [f"Listed {plan_['name']} as a sub-project at {where}."]
 
 
@@ -375,6 +366,18 @@ def _finish_lines(project, plan_, who, why):
     return [f"Finished the seed: {state}."]
 
 
+def _require_its_own(target, plan_):
+    """Refuse a project that isn't the one this seed grows into: its name is the seed's name, or its origin is
+    the planned repository."""
+    if (Project(target).holon.get("name") or "").strip().lower() == plan_["name"].strip().lower():
+        return
+    origin = subprojects.github_url(subprojects.remote(target) or "") or ""
+    if origin.lower().rstrip("/").endswith(f"/{plan_['owner']}/{plan_['repo']}".lower()):
+        return
+    raise Refused(f"{target.name} isn't the project for this seed (it is not named {plan_['name']!r} and its origin "
+                  f"is not {plan_['owner']}/{plan_['repo']}); not carrying anything into it.")
+
+
 def apply(project, run_id, new_root, who, why):
     """Carry a seed into its new project, from the first step not yet done. Returns what it did, as plain lines."""
     run = project.get(run_id)
@@ -392,6 +395,7 @@ def apply(project, run_id, new_root, who, why):
         raise Refused("The plan is not complete: " + "; ".join(plan_["missing"]) + ".")
     if "/" in plan_["name"] or "\\" in plan_["name"]:
         raise Refused(f"The name {plan_['name']!r} has a / in it; a folder can't be named so.")
+    _require_its_own(target, plan_)
     where = os.path.relpath(target, Path(project.root).resolve()).replace(os.sep, "/")
     blockers = _blockers(project.root, where, plan_["repo"], plan_["owner"], resuming=True)
     if blockers:

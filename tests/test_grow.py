@@ -34,10 +34,10 @@ class GrowCase(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def project(self, folder, short, themed=True):
+    def project(self, folder, short, themed=True, name=None):
         """An initialised Imagineering project in folder (made with its own checkout), optionally with a theme."""
         checkout(folder)
-        code, _, err = cli(folder, "init", "--name", short.title(), "--short", short, "--kind", "project",
+        code, _, err = cli(folder, "init", "--name", name or short.title(), "--short", short, "--kind", "project",
                            "--why", "start")
         self.assertEqual(code, 0, err)
         theme = folder / ".imagineering" / "viewer" / "theme.css"
@@ -262,7 +262,7 @@ class ApplyTest(GrowCase):
         (self.root / ".imagineering" / "viewer" / "theme").mkdir()
         (self.root / ".imagineering" / "viewer" / "theme" / "SOURCES.md").write_text("Parent sources.\n",
                                                                                      encoding="utf-8")
-        self.new = self.project(self.root / "Riverside Commons", "riverside", themed=False)
+        self.new = self.project(self.root / "Riverside Commons", "riverside", themed=False, name="Riverside Commons")
 
     def apply(self, new=None, why="grow"):
         return grow.apply(Project(self.root), self.RUN, new or self.new, "victor", why)
@@ -318,7 +318,8 @@ class ApplyTest(GrowCase):
         self.holons()
         (self.root / "Vorski Imagineering").mkdir()
         brief(self.root, holon="Vorski Imagineering", public="yes")
-        new = self.project(self.root / "Vorski Imagineering" / "Riverside Commons", "riverside", themed=False)
+        new = self.project(self.root / "Vorski Imagineering" / "Riverside Commons", "riverside", themed=False,
+                           name="Riverside Commons")
         before = (self.root / "portfolio.json").read_text(encoding="utf-8")
         lines = self.apply(new)
         self.assertIn('Run: bin/holons add Vorski-Imagineering/riverside-commons --holon "Vorski Imagineering" '
@@ -343,6 +344,25 @@ class ApplyTest(GrowCase):
             self.apply(Path("/etc"))
         project = Project(self.root)
         project.get(self.RUN)["process"] = "meeting"
+        project.save()
+        with self.assertRaises(Refused):
+            self.apply()
+
+    def test_apply_refuses_an_unrelated_project(self):
+        other = self.project(self.root / "Other Thing", "other", themed=False)
+        with self.assertRaises(Refused) as caught:
+            self.apply(other)
+        self.assertIn("isn't the project for this seed", str(caught.exception))
+        self.assertNotEqual(Project(self.root).get(self.RUN)["band"], "finished")
+        self.assertEqual(Project(other).artifacts.get("document", []), [])
+        # a project whose origin is the planned repository is accepted whatever it is called
+        git(other, "remote", "add", "origin", "git@github.com:TheCoherenceCompany/riverside-commons.git")
+        self.assertTrue(self.apply(other))
+
+    def test_apply_refuses_another_repository_listed_at_the_same_path(self):
+        project = Project(self.root)
+        project.holon["children"] = [{"name": "Riverside Commons", "path": "Riverside Commons",
+                                      "github": "https://github.com/TheCoherenceCompany/something-else"}]
         project.save()
         with self.assertRaises(Refused):
             self.apply()

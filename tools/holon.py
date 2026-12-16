@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
+from holonlib import artifacts, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -160,31 +160,12 @@ def cmd_add(args):
         return
     if not (args.type and args.title):
         raise Usage("an artifact needs --type and --title")
-    model.slugify(args.type)
-    run = project.require(args.run, "run") if args.run else None
-    if run is not None and not args.step:
+    if args.run and not args.step:
         raise Usage("--run needs --step too")
-    today = model.today()
-    default_state = "proposed" if args.type == decisions.TYPE else "drafted"
-    record = {"id": project.new_id(args.type, args.title, args.slug), "type": args.type, "title": args.title,
-              "state": args.state or default_state, "band": args.band or "active", "files": [], "runs": [],
-              "evidence": None, "approved": None, "created": today, "updated": today}
-    if record["band"] not in model.BANDS:
-        raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
-    extra = parse_pairs(args.set)
-    for key in FIXED_FIELDS:
-        if key in extra:
-            raise Refused(f"{key} is set by holon.py and can't be given")
-    record.update(extra)
-    decisions.settle_band(record, given=args.band is not None or "band" in extra)
-    refused = decisions.problems(project, record)
-    if refused:
-        raise Refused("; ".join(refused))
-    if run is not None:
-        record["runs"].append({"run": run["id"], "step": args.step, "role": args.run_role})
-        run.setdefault("artifacts", []).append(record["id"])
-    project.add_artifact(record)
-    superseded = decisions.supersede(project, record)
+    record, superseded = artifacts.create(project, args.type, args.title, slug=args.slug, state=args.state,
+                                          band=args.band, extra=parse_pairs(args.set), run_id=args.run,
+                                          step=args.step, run_role=args.run_role)
+    run = project.get(args.run) if args.run else None
     project.save()
     project.log(who, "added " + args.type, [record["id"]] + ([run["id"]] if run else []), why)
     log_superseded(project, who, record, superseded)
@@ -1256,15 +1237,7 @@ def cmd_sub_projects(args):
              "github": subprojects.github_url(github) if github else None, "description": args.description}
     if args.github and not entry["github"]:
         raise Refused(f"{args.github!r} isn't a GitHub address (owner/name or https://github.com/owner/name)")
-    refused = subprojects.problems(entry)
-    if any(subprojects.clean_path(c.get("path")) == path for c in children if isinstance(c, dict)):
-        refused.append(f"a sub-project is already listed at {path!r}")
-    if refused:
-        raise Refused("; ".join(refused))
-    entry = {k: v for k, v in entry.items() if v is not None}
-    project.holon["children"] = children + [entry]
-    project.save()
-    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    entry = subprojects.add_child(project, entry, who, why)
     here = "checked out here" if folder.is_dir() else "not on this computer"
     print(f"Added the sub-project {entry['name']} at {path} ({here}).")
 
