@@ -1,0 +1,202 @@
+"""Grow: what a seed would grow into, read from its brief and the parent project (`holon.py grow <run> --plan`).
+
+Read-only: nothing here writes a file or logs an action."""
+
+from __future__ import annotations
+
+import filecmp
+import json
+from pathlib import Path, PurePosixPath
+
+from . import catalogue, layout, model, subprojects
+from .project import Refused
+
+SEEDS = "Seeds"
+BRIEF_KEYS = ("name", "holon", "look", "public", "sentence", "why")
+DEFAULT_THEME = Path(__file__).resolve().parents[2] / "default-theme.css"
+
+
+def slug_of(run_id):
+    """The seed's folder name: the slug of its run id (<short>:run/<slug>)."""
+    try:
+        return model.parse_id(run_id)[2]
+    except ValueError as error:
+        raise Refused(str(error)) from error
+
+
+def seed_folder(root, run_id):
+    return Path(root) / SEEDS / slug_of(run_id)
+
+
+def read_brief(project, run):
+    """The brief's front matter: `public` a bool, blanks None. Refused when there is no brief."""
+    path = seed_folder(project.root, run) / "brief.md"
+    if not path.is_file():
+        raise Refused(f"No brief at {path.relative_to(project.root).as_posix()}: capture the seed first.")
+    raw = catalogue.front_matter(path)
+    brief = {key: (raw.get(key) or "").strip() or None for key in BRIEF_KEYS}
+    brief["public"] = (brief["public"] or "").lower() in ("yes", "true", "y")
+    return brief
+
+
+def _rel(root, path):
+    return PurePosixPath(Path(path).resolve().relative_to(Path(root).resolve())).as_posix()
+
+
+def _theme(folder):
+    return Path(folder) / layout.VIEWER / "theme.css"
+
+
+def _has_theme_of_its_own(folder):
+    theme = _theme(folder)
+    return theme.is_file() and not (DEFAULT_THEME.is_file() and filecmp.cmp(theme, DEFAULT_THEME, shallow=False))
+
+
+def _holon_project(folder):
+    """The short name of the project a folder is, or None when it isn't an Imagineering project."""
+    if not (Path(folder) / layout.IMAGINEERING / "data" / "holon.js").is_file():
+        return None
+    record = subprojects._holon(Path(folder))
+    return record.get("short") if record else None
+
+
+def _holons_owner(root, holon):
+    try:
+        data = json.loads((Path(root) / "holons.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    owners = data.get("github") if isinstance(data, dict) else None
+    if not isinstance(owners, dict):
+        return None
+    return owners.get(holon) or owners.get("*") or None
+
+
+def _holons_holon(root, holon):
+    """The holon's name when holons.json knows it, or its folder is here; else None."""
+    if not holon:
+        return None
+    try:
+        data = json.loads((Path(root) / "holons.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    known = data.get("holons") if isinstance(data, dict) else None
+    if isinstance(known, dict) and holon in known:
+        return holon
+    return holon if (Path(root) / holon).is_dir() else None
+
+
+def _newest_themed_sibling(root, data, holon):
+    best = None
+    for repo in data.get("repositories") or []:
+        if not isinstance(repo, dict) or repo.get("holon") != holon:
+            continue
+        for checkout in repo.get("checkouts") or []:
+            path = checkout.get("path") if isinstance(checkout, dict) else None
+            if not path:
+                continue
+            folder = Path(root) / path
+            if _holon_project(folder) is None or not _has_theme_of_its_own(folder):
+                continue
+            stamp = _theme(folder).stat().st_mtime
+            if best is None or stamp > best[0]:
+                best = (stamp, folder)
+    return best[1] if best else None
+
+
+def _look(root, brief_look, copy_from):
+    if brief_look:
+        if brief_look.lower().startswith("http"):
+            return {"how": "create-theme", "from": brief_look}
+        named = Path(brief_look) if Path(brief_look).is_absolute() else Path(root) / brief_look
+        if named.exists():
+            if named.name == "theme.css":
+                return {"how": "copy", "from": _rel(root, named) if named.resolve().is_relative_to(Path(root).resolve())
+                        else str(named)}
+            return {"how": "create-theme", "from": brief_look}
+    if copy_from is not None and Path(copy_from).is_file():
+        return {"how": "copy", "from": _rel(root, copy_from)}
+    return {"how": "default", "from": None}
+
+
+def _documents(root, run_id):
+    folder = seed_folder(root, run_id)
+    found = []
+    if folder.is_dir():
+        for path in folder.rglob("*"):
+            relative = path.relative_to(root)
+            if path.is_file() and not any(part.startswith(".") for part in path.relative_to(folder).parts):
+                found.append(PurePosixPath(relative).as_posix())
+    return sorted(found)
+
+
+def _blockers(root, folder, repo, owner):
+    blockers = []
+    if folder:
+        target = Path(root) / folder
+        if target.is_dir() and any(target.iterdir()):
+            blockers.append(f"The folder {folder} already exists and is not empty.")
+        elif target.exists() and not target.is_dir():
+            blockers.append(f"{folder} already exists and is a file.")
+    for entry in subprojects.listed(root)[1]:
+        same_path = folder and entry.get("path") and subprojects.clean_path(entry["path"]) == folder
+        parts = (entry.get("github") or "").rstrip("/").lower().rsplit("/", 2)
+        same_repo = bool(repo) and len(parts) == 3 and parts[2] == repo.lower() \
+            and (not owner or parts[1] == owner.lower())
+        if same_path or same_repo:
+            blockers.append(f"{entry.get('name') or repo} is already listed as a sub-project"
+                            f"{' at ' + entry['path'] if entry.get('path') else ''}.")
+            break
+    return blockers
+
+
+def plan(project, run_id):
+    """The filled-in plan for growing a seed, with anything missing and anything in the way, as plain sentences."""
+    root = project.root
+    brief = read_brief(project, run_id)
+    missing = []
+    name = brief["name"]
+    if name is None:
+        missing.append("the seed's name (brief.md has none)")
+    short = repo = model.slugify(name) if name else None
+    for key, label in (("sentence", "the sentence on what it is"), ("why", "why it is wanted")):
+        if brief[key] is None:
+            missing.append(f"{label} (the brief's {key} is blank)")
+
+    owner = folder = parent = copy_from = None
+    data = subprojects.portfolio(root)
+    if data is not None:  # in Holons
+        holon = _holons_holon(root, brief["holon"])
+        listing = "portfolio"
+        if holon is None:
+            missing.append("which holon it belongs to (the brief's holon is blank or not one of Holons')"
+                           if not brief["holon"] else f"a known holon (the brief names {brief['holon']!r})")
+        else:
+            owner = _holons_owner(root, holon)
+            if owner is None:
+                missing.append(f"the GitHub owner for the holon {holon} (holons.json has no github map)")
+            folder = f"{holon}/{name}" if name else None
+            holon_folder = Path(root) / holon
+            parent = _holon_project(holon_folder)
+            if parent is not None:
+                copy_from = _theme(holon_folder)
+            else:
+                copy_from = _newest_themed_sibling(root, data, holon)
+                if copy_from is not None:
+                    copy_from = _theme(copy_from)
+    else:
+        listing = "record"
+        origin = subprojects.remote(root)
+        github = subprojects.github_url(origin) if origin else None
+        owner = github.rstrip("/").rsplit("/", 2)[-2] if github else None
+        if owner is None:
+            missing.append("the GitHub owner (the parent has no GitHub remote)")
+        folder = name
+        parent = project.short
+        copy_from = _theme(root)
+    look = _look(root, brief["look"], copy_from)
+
+    return {"run": run_id, "name": name, "short": short, "repo": repo, "owner": owner,
+            "private": not brief["public"], "folder": folder, "kind": "project", "parent": parent,
+            "sentence": brief["sentence"], "why": brief["why"], "look": look,
+            "documents": _documents(root, run_id), "listing": listing, "missing": missing,
+            "blockers": _blockers(root, folder, repo, owner)}

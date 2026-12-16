@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
+from holonlib import bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -1269,6 +1269,27 @@ def cmd_sub_projects(args):
     print(f"Added the sub-project {entry['name']} at {path} ({here}).")
 
 
+def cmd_grow(args):
+    """What a seed would grow into (--plan, read-only); --apply is Task 4."""
+    if args.apply:
+        raise Usage("grow --apply is not available yet; use --plan to see what the seed would grow into")
+    if not args.plan:
+        raise Usage("say what to do: holon.py grow <run> --plan")
+    project = Project.find(args.root)
+    if project.get(args.run) is None:
+        raise Refused(f"No run {args.run!r}; holon.py runs lists them.")
+    print(json.dumps(grow.plan(project, args.run), ensure_ascii=False, indent=2))
+
+
+def register_grow(sub, common):
+    p = sub.add_parser("grow", parents=[common], help="what a seed would grow into, from its brief and its parent")
+    p.add_argument("run", help="the seed's run id, like demo:run/riverside-commons")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="print the plan as JSON (writes nothing)")
+    mode.add_argument("--apply", action="store_true", help="carry the plan out (not yet)")
+    p.set_defaults(func=cmd_grow)
+
+
 def register_subprojects(sub, common):
     p = sub.add_parser("sub-projects", parents=[common],
                        help="the repositories this project is made of, and which are on this computer")
@@ -1386,7 +1407,7 @@ def register_chat_export(sub, common):
     p.set_defaults(func=cmd_chat_export)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site, register_sotn_ready,
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_grow, register_publish_check, register_site, register_sotn_ready,
                   register_chat_export]
 
 
