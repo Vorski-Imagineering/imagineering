@@ -374,10 +374,14 @@ HOLON.data("catalogue", [
   "purpose": "Take an idea from its first sources to a decision, and if the answer is yes, to a finished project of its own",
   "length": "long",
   "maturity": "draft",
-  "skills": [],
+  "skills": [
+    "capture-seed",
+    "develop-seed"
+  ],
   "steps": [
     {
       "id": "capture",
+      "skill": "capture-seed",
       "name": "Capture the idea",
       "who": {
         "kind": "person",
@@ -390,6 +394,7 @@ HOLON.data("catalogue", [
     },
     {
       "id": "develop",
+      "skill": "develop-seed",
       "name": "Develop the concept",
       "who": {
         "kind": "person",
@@ -405,6 +410,7 @@ HOLON.data("catalogue", [
     },
     {
       "id": "share",
+      "skill": "develop-seed",
       "name": "Share the concept",
       "who": {
         "kind": "person",
@@ -420,6 +426,7 @@ HOLON.data("catalogue", [
     },
     {
       "id": "decide",
+      "skill": "develop-seed",
       "name": "Decide: grow, park or drop",
       "who": {
         "kind": "person",
@@ -958,6 +965,20 @@ HOLON.data("catalogue", [
   "name": "plan-research",
   "purpose": "Plan a piece of research before any searching and get the plan approved: the questions and who they are for, keywords in each language, sources, prompts for deeper searches, the output formats (case studies, organisation profiles, a briefing) and the phases.",
   "process": "research"
+},
+{
+  "kind": "skill",
+  "id": "capture-seed",
+  "name": "capture-seed",
+  "purpose": "Start a seed journey for a new idea and capture what it started from: make its folder, bring in the sources (an exported ChatGPT thread, pasted text, files, links), write the first seed brief, and record each as a document. Asks nothing beyond the idea.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
+  "id": "develop-seed",
+  "name": "develop-seed",
+  "purpose": "Carry a seed forward from its brief to a decision: rounds of writing the concept, deeper work as its own flow (research, a meeting, a questionnaire, a workshop), sharing the concept when asked, and the decision to grow, park or drop, including bringing a parked seed back.",
+  "process": "seed"
 },
 {
   "kind": "skill",

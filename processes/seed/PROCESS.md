@@ -31,4 +31,4 @@ The Lead is the member who starts the flow, unless they name someone else.
 
 ## Skills
 
-None yet. `capture-seed`, `develop-seed` and `grow-seed` follow.
+`capture-seed` (Capture) and `develop-seed` (Develop, Share and Decide, including parking, dropping and bringing a seed back). `grow-seed` follows for the last step.

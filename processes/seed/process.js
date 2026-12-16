@@ -7,6 +7,7 @@ HOLON.data("process", [
   "steps": [
     {
       "id": "capture",
+      "skill": "capture-seed",
       "name": "Capture the idea",
       "who": {
         "kind": "person",
@@ -19,6 +20,7 @@ HOLON.data("process", [
     },
     {
       "id": "develop",
+      "skill": "develop-seed",
       "name": "Develop the concept",
       "who": {
         "kind": "person",
@@ -34,6 +36,7 @@ HOLON.data("process", [
     },
     {
       "id": "share",
+      "skill": "develop-seed",
       "name": "Share the concept",
       "who": {
         "kind": "person",
@@ -49,6 +52,7 @@ HOLON.data("process", [
     },
     {
       "id": "decide",
+      "skill": "develop-seed",
       "name": "Decide: grow, park or drop",
       "who": {
         "kind": "person",
