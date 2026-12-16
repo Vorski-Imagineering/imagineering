@@ -16,7 +16,8 @@ PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire
                   "plan-a-chapter": {"plan-chapter", "look-back"},
                   "workshop": {"plan-workshop", "run-workshop", "write-up-workshop"},
                   "research": {"plan-research", "do-research"},
-                  "state-of-the-nation": {"state-of-the-nation"}}
+                  "state-of-the-nation": {"state-of-the-nation"},
+                  "seed": set()}
 DATA_FILES = re.compile(r"\b(runs\.js|people\.js|actions\.js|records\.js|holon\.js)\b")
 
 
