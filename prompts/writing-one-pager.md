@@ -1,7 +1,7 @@
 ---
 name: Writing a one-pager
 for: one page about the project that a busy reader (an investor, a partner organisation, a prospective member) reads in two minutes and remembers
-drafted: 16 Dec 2026, at Victor Vorski's request, from EMET's one-pager prompt
+drafted: 16 Dec 2026, at Victor Vorski's request
 kept: each project has its own copy in .imagineering/project/prompts/writing-one-pager.md, made from this one when the project is set up or upgraded; edit the copy there
 ---
 

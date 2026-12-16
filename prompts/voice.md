@@ -2,7 +2,7 @@
 name: Our voice
 for: everything written for the project or in its name (articles, reports, one-pagers, social posts, build-in-public posts, team updates and emails); every writing prompt loads it first
 status: template
-drafted: 16 Dec 2026, at Victor Vorski's request, from EMET's voice guide
+drafted: 16 Dec 2026, at Victor Vorski's request
 kept: each project has its own copy in .imagineering/project/prompts/voice.md, made from this template when the project is set up or upgraded. The create-voice skill fills it in from the project's website, published writing and vision documents; once filled, it is the project's own and the plugin never changes it
 ---
 
