@@ -10,6 +10,8 @@ This repository is the working home of a project, kept with the Imagineering plu
 
 **Upgrades:** when `doctor` says an Imagineering update is available, tell the person in a line what it brings and ask before upgrading; never upgrade without their say-so. `python3 .imagineering/holon version` shows the release this project needs and the installed plugin's. Upgrade with `python3 .imagineering/holon upgrade --why "..."`; never edit version or migration fields by hand, nor `.imagineering/release.json`.
 
+**These instructions:** `CLAUDE.md` is a link to this file, so Claude, Codex and Hermes read the same rules. Write any rule for this project here, above the Imagineering block, never in a separate `CLAUDE.md`; `doctor` names lines that only Claude would see.
+
 **Sensitive information** never goes into the repository: no contact details, bank or card numbers, credentials or keys. Contact details go in `.imagineering/settings/contacts.md`, which Git ignores. A pre-commit check refuses commits that contain them.
 
 **Words people see:** use METIS's words, as the pages do (Flows, Documents, History, Help): a process definition is a **journey**, each time one is started (a run) is a **flow**, its participants are **members**, the person who leads it is its **lead (responsible)**, and an artifact is a **document**. The data, the tools and the command names keep `process`, `run`, `participants` and `artifact`.
