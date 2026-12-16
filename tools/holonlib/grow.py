@@ -1,15 +1,19 @@
-"""Grow: what a seed would grow into, read from its brief and the parent project (`holon.py grow <run> --plan`).
+"""Grow: what a seed would grow into, read from its brief and the parent project (`holon.py grow <run> --plan`),
+and carrying it out once the new project exists (`--apply`, safe to run again).
 
-Read-only: nothing here writes a file or logs an action."""
+`plan` is read-only: it writes no file and logs no action. `apply` writes through the project's own records."""
 
 from __future__ import annotations
 
 import filecmp
 import json
+import os
+import shutil
+from datetime import date
 from pathlib import Path, PurePosixPath
 
 from . import catalogue, layout, model, subprojects
-from .project import Refused
+from .project import NotAProject, Project, Refused, document_folders
 
 SEEDS = "Seeds"
 BRIEF_KEYS = ("name", "holon", "look", "public", "sentence", "why")
@@ -136,9 +140,11 @@ def _documents(root, run_id):
     return sorted(found)
 
 
-def _blockers(root, folder, repo, owner):
+def _blockers(root, folder, repo, owner, resuming=False):
+    """What is in the way. When resuming (the target is already the new project), its own folder and its own
+    listing at that folder are not in the way."""
     blockers = []
-    if folder:
+    if folder and not resuming:
         target = Path(root) / folder
         if target.is_dir() and any(target.iterdir()):
             blockers.append(f"The folder {folder} already exists and is not empty.")
@@ -149,6 +155,8 @@ def _blockers(root, folder, repo, owner):
         parts = (entry.get("github") or "").rstrip("/").lower().rsplit("/", 2)
         same_repo = bool(repo) and len(parts) == 3 and parts[2] == repo.lower() \
             and (not owner or parts[1] == owner.lower())
+        if resuming and same_path and subprojects.clean_path(entry.get("path")) == folder:
+            continue
         if same_path or same_repo:
             blockers.append(f"{entry.get('name') or repo} is already listed as a sub-project"
                             f"{' at ' + entry['path'] if entry.get('path') else ''}.")
@@ -216,3 +224,180 @@ def plan(project, run_id):
             "sentence": brief["sentence"], "why": brief["why"], "look": look,
             "documents": _documents(root, run_id), "listing": listing, "missing": missing,
             "blockers": _blockers(root, folder, repo, owner)}
+
+
+# ---- apply ------------------------------------------------------------------------------------------
+
+
+def _safe_target(root, into):
+    """The new project's folder as a resolved path, refused when it could lead anywhere unexpected."""
+    text = str(into or "").strip()
+    if not text:
+        raise Refused("say which folder the new project is in: --into <folder>")
+    if ".." in PurePosixPath(text.replace("\\", "/")).parts:
+        raise Refused(f"--into {text!r} goes up with ..; name the folder from the project's own folder.")
+    target = _named(root, text).resolve()
+    top = Path(root).resolve().parent
+    if target == Path(root).resolve() or not target.is_relative_to(top):
+        raise Refused(f"--into {text!r} isn't a folder inside {top}.")
+    return target
+
+
+def _long_date(text):
+    try:
+        day = date.fromisoformat(str(text)[:10])
+    except ValueError:
+        day = date.fromisoformat(model.today())
+    return f"{day.day} {day.strftime('%b')} {day.year}"
+
+
+def _parent_record(project, path):
+    """The parent's document that holds this file, or None."""
+    for kind, record in project.records():
+        if kind == "artifact" and record.get("type") == "document" and path in _paths_of(record):
+            return record
+    return None
+
+
+def _paths_of(record):
+    return [f if isinstance(f, str) else (f or {}).get("path") for f in record.get("files") or []]
+
+
+def _look_lines(project, plan_, new_root, who, why):
+    look = plan_["look"]
+    if look["how"] == "create-theme":
+        return [f"Run create-theme with {look['from']}"]
+    if look["how"] != "copy":
+        return []
+    source = _named(project.root, look["from"])
+    target = _theme(new_root)
+    if _has_theme_of_its_own(new_root):
+        return []
+    notes = target.parent / "theme" / "SOURCES.md"
+    marker = f"Copied from {project.holon.get('name')} on "
+    if notes.is_file() and marker in notes.read_text(encoding="utf-8"):
+        return []
+    if not source.is_file():
+        return []
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    folder = source.parent / "theme"
+    if folder.is_dir():
+        shutil.copytree(folder, target.parent / "theme", dirs_exist_ok=True)
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    old = notes.read_text(encoding="utf-8") if notes.is_file() else ""
+    line = f"{marker}{_long_date(model.today())} by grow."
+    notes.write_text(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n", encoding="utf-8")
+    Project(new_root).log(who, "copied the look from " + str(project.holon.get("name")), [], why)
+    return [f"Copied the look from {look['from']}."]
+
+
+def _document_lines(project, plan_, run, new_root, who, why):
+    new = Project(new_root)
+    base = document_folders(new_root)[0][0]
+    slug = slug_of(plan_["run"])
+    folder = f"{base}/{slug}"
+    seed = f"{SEEDS}/{slug}/"
+    done, made = [], False
+    titles = {}
+    for path in plan_["documents"]:
+        titles.setdefault(PurePosixPath(path).name, []).append(path)
+    for path in plan_["documents"]:
+        inside = path[len(seed):] if path.startswith(seed) else PurePosixPath(path).name
+        destination = f"{folder}/{inside}"
+        parent_doc = _parent_record(project, path)
+        title = (parent_doc or {}).get("title") or (PurePosixPath(path).name if len(titles[PurePosixPath(path).name]) == 1
+                                                     else inside)
+        copied = Path(new_root) / destination
+        if not copied.exists():
+            copied.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(Path(project.root) / path, copied)
+            done.append(f"Copied {path} to {destination}.")
+        known = any(d.get("title") == title and d.get("folder") == folder
+                    or destination in _paths_of(d) for d in new.artifacts.get("document", []))
+        if known:
+            continue
+        source = (parent_doc or {}).get("body") or (parent_doc or {}).get("purpose") or "the seed's files"
+        source = str(source).strip().rstrip(".")
+        captured = _long_date((parent_doc or {}).get("created"))
+        today = model.today()
+        record = {"id": new.new_id("document", title), "type": "document", "title": title, "state": "drafted",
+                  "band": "active",
+                  "body": f'From the seed "{run.get("title")}" in {project.holon.get("name")}, captured {captured} '
+                          f"from {source}.",
+                  "files": [destination], "runs": [], "evidence": None, "approved": None, "created": today,
+                  "updated": today, "folder": folder}
+        new.add_artifact(record)
+        new.save()
+        new.log(who, "added document", [record["id"]], why)
+        done.append(f"Recorded the document {title} ({record['id']}).")
+    return done
+
+
+def _listing_lines(project, plan_, target, who, why):
+    where = os.path.relpath(target, Path(project.root).resolve()).replace(os.sep, "/")
+    listed = [e for e in subprojects.listed(project.root)[1]
+              if e.get("path") and subprojects.clean_path(e["path"]) == where]
+    if plan_["listing"] == "portfolio":
+        if listed:
+            return []
+        line = f'Run: bin/holons add {plan_["owner"]}/{plan_["repo"]} --holon "{_holon_of(plan_)}" --path "{where}"'
+        return [line + ("" if plan_["private"] else " --public")]
+    if listed:
+        return []
+    children = project.holon.get("children")
+    children = children if isinstance(children, list) else []
+    entry = {"name": plan_["name"], "path": where, "github": subprojects.github_url(f"{plan_['owner']}/{plan_['repo']}")}
+    refused = subprojects.problems(entry)
+    if refused:
+        raise Refused("; ".join(refused))
+    project.holon["children"] = children + [entry]
+    project.save()
+    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    return [f"Listed {plan_['name']} as a sub-project at {where}."]
+
+
+def _holon_of(plan_):
+    return PurePosixPath(plan_["folder"]).parts[0]
+
+
+def _finish_lines(project, plan_, who, why):
+    run = project.require(plan_["run"], "run")
+    state = f"grew into {plan_['owner']}/{plan_['repo']}"
+    if run.get("band") == "finished" and run.get("state") == state:
+        return []
+    change = {k: [run.get(k), v] for k, v in (("band", "finished"), ("state", state)) if run.get(k) != v}
+    run.update(band="finished", state=state)
+    if "updated" in run:
+        run["updated"] = model.today()
+    project.save()
+    project.log(who, "changed " + ", ".join(change), [run["id"]], why, change=change)
+    return [f"Finished the seed: {state}."]
+
+
+def apply(project, run_id, new_root, who, why):
+    """Carry a seed into its new project, from the first step not yet done. Returns what it did, as plain lines."""
+    run = project.get(run_id)
+    if run is None or project.kind_of(run_id) != "run":
+        raise Refused(f"No run {run_id!r}; holon.py runs lists them.")
+    if run.get("process") != "seed":
+        raise Refused(f"{run_id} is a {run.get('process')} flow, not a seed; only a seed grows.")
+    target = _safe_target(project.root, new_root)
+    try:
+        Project(target)
+    except (NotAProject, OSError):
+        raise Refused(f"{new_root} isn't an Imagineering project yet: run new-repo's steps first.") from None
+    plan_ = plan(project, run_id)
+    if plan_["name"] is None or plan_["owner"] is None or plan_["folder"] is None:
+        raise Refused("The plan is not complete: " + "; ".join(plan_["missing"]) + ".")
+    if "/" in plan_["name"] or "\\" in plan_["name"]:
+        raise Refused(f"The name {plan_['name']!r} has a / in it; a folder can't be named so.")
+    where = os.path.relpath(target, Path(project.root).resolve()).replace(os.sep, "/")
+    blockers = _blockers(project.root, where, plan_["repo"], plan_["owner"], resuming=True)
+    if blockers:
+        raise Refused("Not growing: " + " ".join(blockers))
+    lines = _look_lines(project, plan_, target, who, why)
+    lines += _document_lines(project, plan_, run, target, who, why)
+    lines += _listing_lines(project, plan_, target, who, why)
+    lines += _finish_lines(project, plan_, who, why)
+    return lines

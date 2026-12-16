@@ -1270,14 +1270,20 @@ def cmd_sub_projects(args):
 
 
 def cmd_grow(args):
-    """What a seed would grow into (--plan, read-only); --apply is Task 4."""
-    if args.apply:
-        raise Usage("grow --apply is not available yet; use --plan to see what the seed would grow into")
-    if not args.plan:
-        raise Usage("say what to do: holon.py grow <run> --plan")
+    """What a seed would grow into (--plan, read-only), or carry it into its new project (--apply)."""
+    if not (args.plan or args.apply):
+        raise Usage("say what to do: holon.py grow <run> --plan, or --apply --into <folder> --why \"...\"")
     project = Project.find(args.root)
     if project.get(args.run) is None:
         raise Refused(f"No run {args.run!r}; holon.py runs lists them.")
+    if args.apply:
+        if not args.into:
+            raise Usage("--apply needs --into <folder>: the new project's folder")
+        who = log.who_am_i(project.root, args.who)
+        why = need_why(args)
+        for line in grow.apply(project, args.run, args.into, who, why):
+            print(line)
+        return
     print(json.dumps(grow.plan(project, args.run), ensure_ascii=False, indent=2))
 
 
@@ -1286,7 +1292,8 @@ def register_grow(sub, common):
     p.add_argument("run", help="the seed's run id, like demo:run/riverside-commons")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--plan", action="store_true", help="print the plan as JSON (writes nothing)")
-    mode.add_argument("--apply", action="store_true", help="carry the plan out (not yet)")
+    mode.add_argument("--apply", action="store_true", help="carry the plan out into the new project, safe to run again")
+    p.add_argument("--into", help="--apply: the new project's folder, from this project's folder")
     p.set_defaults(func=cmd_grow)
 
 

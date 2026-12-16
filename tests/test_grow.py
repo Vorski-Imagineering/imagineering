@@ -10,7 +10,7 @@ from pathlib import Path
 from tests.support import PLUGIN, cli
 from tests.test_subprojects import checkout, git
 from holonlib import grow
-from holonlib.project import Project
+from holonlib.project import Project, Refused, document_folders
 
 SLUG = "riverside-commons"
 THEMED = "/* a look of its own */\n"
@@ -239,6 +239,138 @@ class RecordTest(GrowCase):
         self.assertEqual(before, seen())
         code, _, err = cli(self.root, "grow", "gaia:run/nothing", "--plan")
         self.assertNotEqual(code, 0)
+
+
+class ApplyTest(GrowCase):
+    RUN = f"gaia:run/{SLUG}"
+
+    def setUp(self):
+        super().setUp()
+        self.project(self.root, "gaia")
+        git(self.root, "remote", "add", "origin", "git@github.com:TheCoherenceCompany/gaia.git")
+        shutil.copy(PLUGIN / "catalogue.js", self.root / ".imagineering" / "catalogue.js")
+        run = {"id": self.RUN, "process": "seed", "title": "Riverside Commons", "state": "", "band": "active",
+               "step": "develop", "started": "2026-12-01", "participants": []}
+        project = Project(self.root)
+        project.runs.append(run)
+        project.save()
+        brief(self.root)
+        seed = self.root / "Seeds" / SLUG
+        (seed / "sources").mkdir()
+        (seed / "sources" / "thread.md").write_text("A thread.\n", encoding="utf-8")
+        (seed / "concept.md").write_text("A concept.\n", encoding="utf-8")
+        (self.root / ".imagineering" / "viewer" / "theme").mkdir()
+        (self.root / ".imagineering" / "viewer" / "theme" / "SOURCES.md").write_text("Parent sources.\n",
+                                                                                     encoding="utf-8")
+        self.new = self.project(self.root / "Riverside Commons", "riverside", themed=False)
+
+    def apply(self, new=None, why="grow"):
+        return grow.apply(Project(self.root), self.RUN, new or self.new, "victor", why)
+
+    def records(self, folder):
+        return (folder / ".imagineering" / "data" / "actions.js").read_text(encoding="utf-8").count('"when"')
+
+    def test_apply_copies_look_documents_and_lists_in_record(self):
+        lines = self.apply()
+        theme = self.new / ".imagineering" / "viewer"
+        self.assertEqual((theme / "theme.css").read_text(encoding="utf-8"), THEMED)
+        self.assertIn("Copied from", (theme / "theme" / "SOURCES.md").read_text(encoding="utf-8"))
+        docs = Project(self.new).artifacts["document"]
+        self.assertEqual(len(docs), 3)
+        folder = document_folders(self.new)[0][0]
+        self.assertTrue((self.new / folder / SLUG / "sources" / "thread.md").is_file())
+        self.assertTrue(all(d["folder"] == f"{folder}/{SLUG}" for d in docs))
+        children = Project(self.root).holon["children"]
+        self.assertEqual([(c["path"], c["github"]) for c in children],
+                         [("Riverside Commons", "https://github.com/TheCoherenceCompany/riverside-commons")])
+        run = Project(self.root).get(self.RUN)
+        self.assertEqual((run["band"], run["state"]), ("finished", "grew into TheCoherenceCompany/riverside-commons"))
+        self.assertTrue(lines)
+
+    def test_apply_twice_changes_nothing_the_second_time(self):
+        self.apply()
+        actions, children = self.records(self.new), Project(self.root).holon["children"]
+        parent_actions = self.records(self.root)
+        files = sorted(p.relative_to(self.new).as_posix() for p in self.new.rglob("*") if p.is_file())
+        sources = (self.new / ".imagineering/viewer/theme/SOURCES.md").read_text(encoding="utf-8")
+        self.apply()
+        self.assertEqual(self.records(self.new), actions)
+        self.assertEqual(self.records(self.root), parent_actions)
+        self.assertEqual(Project(self.root).holon["children"], children)
+        self.assertEqual(len(Project(self.new).artifacts["document"]), 3)
+        self.assertEqual(files, sorted(p.relative_to(self.new).as_posix() for p in self.new.rglob("*") if p.is_file()))
+        self.assertEqual(sources, (self.new / ".imagineering/viewer/theme/SOURCES.md").read_text(encoding="utf-8"))
+
+    def test_apply_resumes_after_the_documents_were_carried(self):
+        self.apply()
+        project = Project(self.root)
+        project.holon["children"] = []
+        run = project.get(self.RUN)
+        run.update(band="active", state="")
+        project.save()
+        self.apply()
+        self.assertEqual(len(Project(self.root).holon["children"]), 1)
+        self.assertEqual(Project(self.root).get(self.RUN)["band"], "finished")
+        self.assertEqual(len(Project(self.new).artifacts["document"]), 3)
+
+    def test_apply_in_holons_returns_the_bin_holons_line_and_leaves_portfolio_alone(self):
+        shutil.rmtree(self.root / "Riverside Commons")
+        self.holons()
+        (self.root / "Vorski Imagineering").mkdir()
+        brief(self.root, holon="Vorski Imagineering", public="yes")
+        new = self.project(self.root / "Vorski Imagineering" / "Riverside Commons", "riverside", themed=False)
+        before = (self.root / "portfolio.json").read_text(encoding="utf-8")
+        lines = self.apply(new)
+        self.assertIn('Run: bin/holons add Vorski-Imagineering/riverside-commons --holon "Vorski Imagineering" '
+                      '--path "Vorski Imagineering/Riverside Commons" --public', lines)
+        self.assertEqual(before, (self.root / "portfolio.json").read_text(encoding="utf-8"))
+        self.assertEqual(Project(self.root).holon["children"], [])
+
+    def test_apply_refuses_a_folder_that_is_not_a_project(self):
+        plain = self.root / "Plain"
+        plain.mkdir()
+        with self.assertRaises(Refused) as caught:
+            self.apply(plain)
+        self.assertIn("new-repo", str(caught.exception))
+        with self.assertRaises(Refused):
+            self.apply(self.root / "nowhere")
+        self.assertNotEqual(Project(self.root).get(self.RUN)["band"], "finished")
+
+    def test_apply_refuses_unsafe_paths_and_other_processes(self):
+        with self.assertRaises(Refused):
+            self.apply(self.root / ".." / ".." / "elsewhere")
+        with self.assertRaises(Refused):
+            self.apply(Path("/etc"))
+        project = Project(self.root)
+        project.get(self.RUN)["process"] = "meeting"
+        project.save()
+        with self.assertRaises(Refused):
+            self.apply()
+
+    def test_apply_refuses_when_something_is_in_the_way(self):
+        project = Project(self.root)
+        project.holon["children"] = [{"name": "Other", "path": "Elsewhere",
+                                      "github": "https://github.com/TheCoherenceCompany/riverside-commons"}]
+        project.save()
+        with self.assertRaises(Refused):
+            self.apply()
+
+    def test_origin_line_in_body(self):
+        self.apply()
+        docs = Project(self.new).artifacts["document"]
+        for doc in docs:
+            self.assertRegex(doc["body"], r'^From the seed "Riverside Commons" in Gaia, captured \d{1,2} [A-Z][a-z]{2} '
+                                          r'\d{4} from .+\.$')
+        self.assertTrue(any("from the seed's files." in d["body"] for d in docs))
+
+    def test_cli_apply_needs_into_and_why(self):
+        code, _, err = cli(self.root, "grow", self.RUN, "--apply", "--why", "x")
+        self.assertNotEqual(code, 0)
+        code, out, err = cli(self.root, "grow", self.RUN, "--apply", "--into", "Riverside Commons", "--why", "grow it")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(Project(self.root).get(self.RUN)["band"], "finished")
+        code, out2, err = cli(self.root, "grow", self.RUN, "--apply", "--into", "Riverside Commons", "--why", "again")
+        self.assertEqual(code, 0, err)
 
 
 if __name__ == "__main__":
