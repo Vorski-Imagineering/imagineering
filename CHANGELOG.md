@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: CLAUDE.md is a link to AGENTS.md
+
+- **One file for every assistant.** `sync` (and so `init` and `upgrade`) makes `CLAUDE.md` a symlink to
+  `AGENTS.md`, so Claude, Codex and Hermes read the same rules, and what Claude writes to `CLAUDE.md` lands
+  in `AGENTS.md`. A `CLAUDE.md` that only imports `AGENTS.md` (`@AGENTS.md`), or is a copy of it, becomes the
+  link; one with rules of its own is left alone.
+- **`doctor` names what drifted:** a missing or replaced link (`--tidy` makes it again), and the lines of a
+  `CLAUDE.md` that `AGENTS.md` doesn't have, to be moved into `AGENTS.md` on the person's yes.
+- **A clone without symlinks** (Windows without Developer Mode) gets a `CLAUDE.md` that imports `AGENTS.md`
+  from `doctor --fix`, kept out of Git's changes.
+
 ## 16 December 2026: preparing a workshop is a path with gates
 
 - **`plan-workshop` walks the person through six stages**, shown as a checklist: frame (one question at a
