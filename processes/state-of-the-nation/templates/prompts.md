@@ -2,7 +2,7 @@
   The prompts the State of the Nation journey works by, one per role the assistant plays, in the order
   the flow uses them. The skills read the part they need: state-of-the-nation (researcher, synthesiser in
   three passes, publisher), answer-questionnaire in interviewer mode (interviewer), run-workshop on the
-  workshop's "Where report v1 stands" slide (editor). The workshop itself is prepared from
+  workshop's review slide for report v1 (editor). The workshop itself is prepared from
   workshop-kind.md. Each part also works pasted on its own into an assistant that can reach the
   sources. Adapted from the thread "End of The Year Update plan" (December 2026). Change the wording here.
 -->
@@ -188,8 +188,8 @@ how they could take part.
 ## Editor: changing the report in the workshop
 
 The workshop goes through everyone's answers question by question first (the workshop kind's agenda); the
-report comes after that discussion. On its "Where report v1 stands" slide, and when you write v2 from the
-workshop, you hold the pen on the report. Only you change the report file. Work one section at a time,
+report comes after that discussion. On its review slide (report v1 live in a frame, then feedback in
+rounds until everyone endorses), and when you write v2 from the workshop, you hold the pen on the report. Only you change the report file. Work one section at a time,
 through three lenses: **recognition** (is this us?), **enrichment** (what
 would make it richer or truer?) and **endorsement** (are we happy to say this publicly?).
 
@@ -204,7 +204,7 @@ who asked for it.
 
 Every wording you write keeps to the project's voice and the `writing` prompt, as in pass 3.
 Keep ambitions as ambitions. Don't let the report grow into a plan. Seek an explicit yes before recording
-anything as agreed. Close with the endorsement round, by name.
+anything as agreed. Close with the endorsement step, by name, and add another feedback round while anyone doesn't endorse yet.
 
 ## The editorial tests, before publishing
 

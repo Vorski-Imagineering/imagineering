@@ -36,12 +36,13 @@ discussed so far possible?"). One question per slide.
 | Slide | Time | What the room does |
 |---|---|---|
 | Why we're here | 2 min | the brief read out |
-| One slide per question | an equal share each | first round, analysis and one follow-up, second round, readback |
+| One slide per question | an equal share each | the written answers on the left; on the right the steps: the open discussion, then one or two short questions that each ask one thing; for each, the host records the talk, the assistant writes each person's words into their Said today slot and the agreed answer into the step, reads it back for a yes, and the host checks it off |
 | What we agreed | last 10 min | each direction, decision and to-do typed on its card, read back and confirmed |
 | Open questions | | only what the room put there |
 
 ## Page
 
+Held live in Claude (see `run-workshop`): the host serves the page over http and records each discussion.
 `workshop/workshop.html`, copied into the flow's folder as `<folder>/<slug>.html`:
 `python3 .imagineering/holon template workshop/workshop.html <folder>/<slug>.html`.
 
@@ -63,5 +64,5 @@ Answers, readbacks and open questions on the page; "agreed the direction" for wh
 ## Example
 
 `state-of-the-nation/workshop-example.html`: a workshop on a team's written answers, the shape that ran best
-so far. Take its brief, its round lines, its gists and its readback; leave out what belongs to State of the
+so far. Take its brief, its question slides (written answers, Said today, the steps and their answers) and its readback; leave out what belongs to State of the
 Nation (the year in short, the report and its endorsement).

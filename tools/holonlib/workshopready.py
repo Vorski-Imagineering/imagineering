@@ -8,7 +8,12 @@ first and doesn't start on a page that fails it. It looks at the workshop record
   (a comment that contains another comment's opening ends early and spills its text onto the page);
 - **questions**: every question of the flow's questionnaire (or its parent's) is on the page word for word;
 - **theme**: the page links the project's theme, so it takes the project's look;
-- **live**: the page still reloads itself, so edits show on the shared screen;
+- **slides**: every question slide is built to be held live in Claude: a Said today slot for each person,
+  and steps to check off, each with its icon, speaking order and answer slot, the first the open discussion;
+  no round cards for the facilitator on screen;
+- **review**: a review slide's document is beside the page and doesn't reload itself;
+- **live**: the page has its live-edit script, which swaps in changed slides over http, and doesn't reload
+  itself (a reload flickers and loses the place);
 - **approved**: the lead approved the page (`approved` on its record, set by plan-workshop's last stage),
   and in the Workshop journey the `prepare` step is given.
 """
@@ -21,6 +26,9 @@ from . import directory, layout, publish
 
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,200}\}\}")
 RELOAD = re.compile(r"location\.reload\s*\(")
+LIVE = re.compile(r"<script\b[^>]*\bdata-workshop-live\b")
+SLIDE = re.compile(r"<section\b([^>]*\bworkshop-slide\b[^>]*)>(.*?)</section>", re.S)
+SLIDE_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
 THEME_LINK = re.compile(r"""<link\b[^>]*\bhref\s*=\s*["']([^"']*theme\.css)["']""", re.I)
 
 
@@ -71,7 +79,7 @@ def questions(project, run):
 
 
 def page_checks(project, page, wanted_questions=()):
-    """The checks on one page file: filled, questions, theme, live. Returns {name: {ok, lines}}."""
+    """The checks on one page file: filled, questions, theme, slides, live. Returns {name: {ok, lines}}."""
     root = project.root
     text = page.read_text(encoding="utf-8", errors="replace")
     visible, _ = publish.page_text(text)
@@ -113,11 +121,88 @@ def page_checks(project, page, wanted_questions=()):
         else:
             results["theme"] = {"ok": True, "lines": [f"takes the project's theme ({link.group(1)})"]}
 
-    live = bool(RELOAD.search(text))
-    results["live"] = {"ok": live, "lines": ["the page refreshes itself, so edits show on the shared screen"
-                                             if live else "the reload line is gone: put it back from the "
-                                                          "template before the workshop"]}
+    results["slides"] = slide_check(text)
+    review = review_check(page, text)
+    if review:
+        results["review"] = review
+
+    if RELOAD.search(text):
+        results["live"] = {"ok": False, "lines": ["the page reloads itself, which flickers and loses the place: "
+                                                  "take the reload line out and use the template's live-edit script"]}
+    elif not LIVE.search(text):
+        results["live"] = {"ok": False, "lines": ["the live-edit script is gone: put it back from the template "
+                                                  "before the workshop"]}
+    else:
+        results["live"] = {"ok": True, "lines": ["served over http, the page swaps in each edit, so it shows on "
+                                                 "the shared screen"]}
     return results
+
+
+OPEN_PROMPT = "Discuss what you agree, what you differ, what comes to mind."
+
+
+def _count(cls, body):
+    return len(re.findall(r"""class\s*=\s*["'][^"']*\b""" + re.escape(cls) + r"""\b(?![-\w])""", body))
+
+
+def slide_check(text):
+    """Question slides, built to be held live in Claude: the written answers each with a Said today slot, and the
+    steps, each with its icon, its speaking order, an answer slot and a check button, the first step the open
+    discussion. The page sets which step is current, never the markup; round cards for the facilitator don't
+    belong on the shared screen."""
+    bare = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    asked, stepped, problems = 0, 0, []
+    for attrs, body in SLIDE.findall(bare):
+        found = SLIDE_ID.search(attrs)
+        name = found.group(1) if found else "a slide"
+        if "data-round=" in body:
+            problems.append(f"{name}: round cards on screen (the old design); rebuild it from the template")
+            continue
+        steps = _count("ws-step", body)
+        if not steps:
+            continue
+        stepped += 1
+        people, slots = _count("ws-answer", body), _count("ws-said", body)
+        asked += bool(people)
+        if slots < people:
+            problems.append(f"{name}: {people - slots} of {people} people have no Said today slot")
+        for part, what in (("ws-icon", "an icon"), ("ws-order", "a speaking order"), ("ws-a", "an answer slot"),
+                           ("ws-check", "a check button")):
+            if _count(part, body) < steps:
+                problems.append(f"{name}: {steps - _count(part, body)} of {steps} steps have no {what}")
+        if people and normalise(OPEN_PROMPT) not in normalise(re.sub(r"<[^>]+>", " ", body.split("ws-step", 1)[1].split("</li>", 1)[0])):
+            problems.append(f"{name}: step 1 isn't the open discussion (\"{OPEN_PROMPT}\")")
+        if re.search(r"""class\s*=\s*["'][^"']*\bis-(current|done)\b""", body):
+            problems.append(f"{name}: a step is marked current or done in the file; the page sets that itself "
+                            f"from the host's check-offs")
+    if problems:
+        return {"ok": False, "lines": problems}
+    if not stepped:
+        return {"ok": True, "lines": ["no slides with steps"]}
+    return {"ok": True, "lines": [f"{asked} question slide{'' if asked == 1 else 's'}, each with a Said today slot per "
+                                  f"person; every step on {stepped} slide{'' if stepped == 1 else 's'} with its icon, "
+                                  f"speaking order, answer slot and check button"]}
+
+
+DOC_FRAME = re.compile(r"""<div\b[^>]*\bws-doc\b[^>]*>\s*<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']""", re.S)
+
+
+def review_check(page, text):
+    """A review slide shows its document live in a frame: the document must be there, beside the page, and must
+    not reload itself (the workshop page reloads the frame; a reload of its own flickers inside it)."""
+    sources = DOC_FRAME.findall(re.sub(r"<!--.*?-->", " ", text, flags=re.S))
+    if not sources:
+        return None
+    problems, fine = [], []
+    for src in sources:
+        doc = page.parent / src
+        if not doc.is_file():
+            problems.append(f"the review slide shows {src}, which isn't beside the page")
+        elif RELOAD.search(doc.read_text(encoding="utf-8", errors="replace")):
+            problems.append(f"{src} reloads itself and would flicker in the frame: take out its reload line")
+        else:
+            fine.append(src)
+    return {"ok": not problems, "lines": problems or [f"the review slide shows {', '.join(fine)}, live"]}
 
 
 def check(project, run_id):
@@ -149,8 +234,15 @@ def check(project, run_id):
             next_steps.append("Bring the questions in word for word from the questionnaire record.")
         if not checks["theme"]["ok"]:
             next_steps.append(f"Copy the page again with holon template so it links the project's theme.")
+        if not checks["slides"]["ok"]:
+            next_steps.append("Build every question slide as the template has it: a Said today slot per person, the "
+                              "steps with their icons, speaking order, answer slots and check buttons, the open "
+                              "discussion first; keep the facilitator's notes in comments.")
+        if "review" in checks and not checks["review"]["ok"]:
+            next_steps.append("Point the review slide's frame at the document beside the page, and take the "
+                              "document's own reload line out.")
         if not checks["live"]["ok"]:
-            next_steps.append("Put the reload line back at the end of the page.")
+            next_steps.append("Use the template's live-edit script at the end of the page, not a reload line.")
 
     if record:
         approved = record.get("approved")

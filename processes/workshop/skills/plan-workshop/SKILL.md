@@ -10,10 +10,44 @@ straight to `run-workshop`. One page is both the slides and the record. If there
 standalone workshop, start one with `start-run` (process `workshop`) when the person says yes.
 
 A page built in five minutes, with nobody doing the framing, the walkthrough or the approval, is how a
-workshop drifts: the room doesn't know what each round is for, and written and spoken answers get mixed.
+workshop drifts: the room doesn't know what each slide is for, and written and spoken answers get mixed.
 And an assistant that followed only a journey's own skill once spent an evening writing a final report when
 the lead wanted the workshop prepared. So this is a path with gates. Don't skip a stage, don't build the page
 before the framing is confirmed, and don't build anything big before saying what it will be.
+
+## What the page is for: a workshop live in Claude
+
+Build the page for how the workshop runs, by default for every question workshop (the State of the Nation's
+included): the host serves the page over http and shares it on screen; for each discussion the host presses
+record in Claude, and the talk arrives in the chat; the assistant writes each person's words into their
+**Said today** slot and the agreed answer into the step's slot, and reads it back for a yes; the host checks
+the step off, and the next one lights up. The page swaps in each edit every 2 seconds, with no reload.
+`run-workshop` holds it.
+
+So every question slide has, as the template builds it:
+
+- **one heading**, the question we answered, word for word: "We answered: <question>", large, in full ink,
+  the full width;
+- **on the left, the written answers**, one card per person, each with an empty Said today slot;
+- **on the right, the steps**, in a panel that stays in view: step 1 the open discussion ("Discuss what you
+  agree, what you differ, what comes to mind."), then one or two short questions that each ask one thing,
+  so nobody rambles (for State of the Nation, drawn from what each report section needs). Each step has its
+  icon (a question mark with a badge for its kind: `discuss`, `report` or `decide`), the speaking order, an
+  empty answer slot and a check button.
+
+Where the workshop ends in endorsing a written document (the State of the Nation's report), it has a
+**review slide**: the document itself on the left, live in a frame, and the steps on the right: read,
+feedback round 1 ("What must change?"), endorse. The document must not reload itself (take out its reload
+line): the workshop page reloads the frame when the file changes. Where there is no such document, delete the
+template's review slide.
+
+Above every slide one compact header stays in view: the logo, the organisation's name, the title ("<flow
+title> · Workshop") and the date on the left, and on the right "Slide n of m", a progress bar and the arrow
+buttons. The workshop's purpose goes on slide 1 ("Why we're here"), not in the header.
+
+Nothing on screen is for the facilitator alone: your notes go in the slide's comment. The look comes from
+the project's theme (its colours, fonts and logo); never restyle the page for one project, and keep its
+class names, which start with `ws-` so no theme's own classes reach it.
 
 ## Where are we
 
@@ -137,36 +171,46 @@ can end up on screen.
 Fill every `{{...}}`: the brief on the first slide (with the scope line and the roles), then one slide per
 step of the kind's agenda. **For each slide, fill in and show the person:**
 
-- **the question**, word for word;
-- **the round line**: what the round is, in one line ("Round 1: your own view, about 2 minutes each, no
-  replies yet");
-- **the speaking order and time box**: shuffle who speaks first in every round, give each an equal share;
-  those who answered in writing speak after those who didn't, and the rows follow the speaking order;
-- **the gists**: where someone answered in writing, their answer as a two-line gist (about 25 words), marked
-  `Written (date)`, with the full text folded in `<details>`. **Each member approves their own gist before
-  the day.** Someone who answers in the room has "To say in the room" in their place; their answer, once
-  given, is marked `Said today`.
+- **the question**, word for word, as the slide's heading ("We answered: <question>");
+- **the written answers**: where someone answered in writing, their answer, or a two-line gist of a long
+  one (about 25 words) with the full text folded in `<details>`, marked `Written (date)`. **Each member
+  approves their own gist before the day.** Someone who answers in the room has "To say in the room" in
+  their place. Under each person, an empty **Said today** slot with their id
+  (`<div class="ws-said" data-said="<id>"></div>`), and the cards in the speaking order;
+- **the steps**: the open discussion first, then one or two short questions, each asking one thing, with
+  its kind (`data-kind="report"` or `"decide"`, and the icon's badge to match); the **speaking order** on
+  every step: shuffle it from slide to slide, those who answered in writing after those who didn't;
+- **your notes in the slide's comment**, never on screen: what the answers share and where they differ, and
+  the follow-up worth asking.
 
 Group related slides with a shared label. Put reading material on pages of its own and link it.
 **Specialist slides**, only where a slide needs expertise: copy `workshop/specialist-brief.md` to
 `<folder>/<slug>-specialists/<area>.md`
 (`python3 .imagineering/holon template workshop/specialist-brief.md <file>`), fill it from the project's
-records with source links, name it in the slide's analysis part, and add it to the record's `files` with
+records with source links, name it in the slide's comment, and add it to the record's `files` with
 `holon.py set`.
 
-**Build the ending in.** The agenda's **last 10 minutes** are the readback (for State of the Nation, the
-endorsement round and what we agreed): decisions, to-dos and open questions typed onto their cards in the
-room, each read back and confirmed. The open-questions slide starts **empty**: nothing goes on it before the
-room puts it there.
+**Build the ending in.** The agenda's **last 10 minutes** are the readback: decisions, to-dos and open
+questions typed onto their cards in the room, each read back and confirmed. The open-questions slide
+starts **empty**: nothing goes on it before the room puts it there. **A closing or celebratory workshop** (the State
+of the Nation's) **ends on celebration, never planning**: its last slide is the template's celebration
+("Congratulations", one line on what was achieved, one of the team's own framing, What we built, and one
+step: Publish); delete What we agreed and Open questions. Its points parked during the day go in the review
+slide's Parked points, which start empty ("Nothing parked yet.") and are settled in the feedback round.
 
 When the page is filled, `python3 .imagineering/holon workshop-ready <run id>` must show everything but the
-approval passing: the questions word for word, nothing left to fill, the theme linked, no guidance showing.
+approval passing: the questions word for word, nothing left to fill, the theme linked, no guidance showing,
+the live-edit script in place, and on every question slide a Said today slot for each person and the
+steps, the open discussion first.
 
 ### 5. Walkthrough
 
 With the lead, **the evening before at the latest**. Open slide 1 in the browser as the room will see it
 (full screen, the shared-screen size) and ask: **"Would someone who's never seen this know what to do?"** Then
-go through each slide the same way. Fix what they find on the page, not in chat.
+go through each slide the same way. Serve it over http as `run-workshop` says, write a line into one step's
+answer slot and watch it appear within 2 seconds, where you are, without the page jumping; check a step off
+and see the next one light up; then take the line out and undo the check. Fix what they find on the
+page, not in chat.
 
 ### 6. Approve
 

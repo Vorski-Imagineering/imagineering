@@ -34,7 +34,8 @@ every journey with a workshop step ships one, with every section filled and ever
 4. **`## Questions`**: where the questions come from (word for word, from which record) and how many. A
    rewording needs the lead's yes.
 5. **`## Agenda`**: the slides in order, with their time boxes, and for each slide what it draws on and what
-   the room does there. The last 10 minutes are the readback.
+   the room does there. The last 10 minutes are the readback; a closing or celebratory workshop ends on
+   the celebration slide instead (see the gates).
 6. **`## Page`**: the page template to copy (`<journey>/<file>.html`, or `workshop/workshop.html`) and the
    file name it gets in the flow's folder.
 7. **`## Readiness`**: the check to run the day before and an hour before (always `holon workshop-ready`,
@@ -60,6 +61,22 @@ These come from the workshops that went wrong. No kind may drop them.
   will see it, then the approval, one yes per item.
 - **No approval, no workshop.** `run-workshop` runs `holon workshop-ready <run id>` first and stops if the
   page isn't approved.
+- **Held live in Claude**, unless the kind says otherwise: the host serves the page over http and records
+  each discussion in Claude; the assistant writes each person's words into their Said today slot and the
+  agreed answer into the step, and reads it back for a yes; the host checks the step off. So every question
+  slide has "We answered: <question>" as its one heading, the written answers on the left with a Said today
+  slot each, and on the right the steps to check off: the open discussion first, then one or two short
+  questions that each ask one thing, each step with its icon, speaking order and answer slot. The page swaps
+  in edits with no reload, and nothing on screen is for the facilitator alone (notes go in comments). The
+  structure is the plugin's; the look is the project's theme. On 16 December 2026 an assistant built a page
+  with none of this, and the workshop could not be held as Victor holds them. `workshop-ready` checks the
+  slots, the steps and the live-edit script.
+- **A celebration ends on celebration, never planning.** A closing or celebratory workshop (the State of
+  the Nation's) ends on the celebration slide: the logo, "Congratulations", one line on what was achieved,
+  one of the team's own framing, What we built, and one step, Publish. No open-questions slide and no
+  planning at the end; points parked during the day sit at the bottom of the review slide and are settled
+  in its feedback round. Victor, 16 December 2026: "The last slide should be congratulations, celebrate,
+  let's publish."
 - **Questions word for word**, from the record. `workshop-ready` compares them.
 - **The page takes the project's look**: it links the project's theme through `holon template`, and nothing
   of the template's own guidance shows on the page.

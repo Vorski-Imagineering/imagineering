@@ -1,14 +1,16 @@
 <!doctype html>
 <!--
-  The State of the Nation workshop page: the team's answers, question by question, then where report v1
-  stands, then endorsement. plan-workshop builds it from the kind (state-of-the-nation/workshop-kind.md);
+  The State of the Nation workshop page: the team's answers, question by question, then report v1 itself,
+  reviewed in rounds until everyone endorses it. plan-workshop builds it from the kind (state-of-the-nation/workshop-kind.md);
   read the worked example (state-of-the-nation/workshop-example.html) first.
   Copy it beside the report with holon template state-of-the-nation/workshop.html (folder)/workshop.html,
   which points the two viewer links below at the project's viewer, so the page takes the project's theme.
   Fill every {{...}}. Each question is copied word for word from the questionnaire record.
-  An answer given in writing: a two-line gist its owner approved, tagged Written (date), the full answer
-  folded below it. Someone who hasn't answered: "To say in the room", and they speak first.
-  Rows follow the speaking order.
+  A question slide: the question we answered as its one heading; on the left everyone's written answer (a
+  long one as a two-line gist its owner approved, the full answer folded below) with a Said today slot; on
+  the right the steps: the open discussion, then one or two short questions for the report section it feeds,
+  each asking one thing. Someone who hasn't answered: "To say in the room", and they speak first. Notes for
+  the facilitator stay in comments: nothing on screen is for the facilitator alone.
 -->
 <html lang="en">
 <head>
@@ -18,37 +20,141 @@
 <link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
 <script src="../../.imagineering/viewer/holon-pages.js"></script>
 <style>
-.workshop-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .5rem 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
-.workshop-slide { scroll-margin-top: 5rem; }
-.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; text-wrap: balance; }
-.workshop-question { font: 400 clamp(1.4rem, 3vw, 2.4rem)/1.2 var(--serif); }
-.workshop-timer { margin-left: auto; font-variant-numeric: tabular-nums; }
-.workshop-answers { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .5rem 1rem; }
+/* The look comes from the project's theme (.imagineering/viewer/theme.css): its --accent, --ink, --ink-soft,
+   --rule, --surface, --serif and --sans, with the plugin's defaults where a theme lacks one. Every class of
+   this page starts with ws- or workshop-, so no theme's own classes (.steps, .step, .quote) reach it. */
+:root {
+  --ws-accent: var(--accent, #2747c9);
+  --ws-ink: var(--ink, #1f2933);
+  --ws-soft: var(--ink-soft, #52606d);
+  --ws-rule: var(--rule, #d9dee4);
+  --ws-surface: var(--surface, #ffffff);
+  --ws-ghost: color-mix(in srgb, var(--ws-accent) 9%, var(--ws-surface));
+  --ws-serif: var(--serif, Georgia, serif);
+  --ws-sans: var(--sans, system-ui, sans-serif);
+}
+.workshop-slide { scroll-margin-top: calc(var(--ws-head) + .75rem); }
+.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; max-width: none; text-wrap: wrap; }
+.workshop-timer { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.workshop-answers { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .5rem 1rem; font-size: 1.25rem; line-height: 1.5; }
 .workshop-answers dd { margin: 0; }
-.workshop-round-line { font-weight: 600; }
-.workshop-source { font-size: .8em; }
+.workshop-answers dt { font-weight: 600; }
 /* Presenter mode, for a screen in a room: no masthead, footer or assistant bar, bigger text, the full width. */
 .masthead, .footer, .banner, .dock { display: none !important; }
 html { font-size: 125%; }
 .page { max-width: none; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
 .workshop-slide .prose { font-size: 1.3rem; line-height: 1.5; }
-.workshop-answers { font-size: 1.25rem; line-height: 1.5; grid-template-columns: minmax(8rem, max-content) 1fr; }
-.workshop-answers dt { font-weight: 600; }
+/* A card still empty shows nothing, so no label reads as one more question. */
+.workshop-slide .card:has(> .list:empty) { display: none; }
+/* A question slide: the question we answered is the one heading, large, in full ink, the full width. */
+.workshop-slide h2.ws-asked { font: 400 clamp(2rem, 3.6vw, 3rem)/1.15 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0 1.25rem; }
+/* Answers on the left; the steps to work through on the right, in view while the answers scroll. */
+.ws-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.ws-answers { display: grid; gap: 1rem; }
+.ws-answer { background: var(--ws-surface); border: 1px solid var(--ws-rule); border-radius: 10px; padding: 1rem 1.25rem; }
+.ws-answer h3 { font: 600 1.2rem/1.3 var(--ws-sans); color: var(--ws-ink); margin: 0 0 .5rem; }
+.ws-written { font: 400 1.05rem/1.55 var(--ws-sans); color: var(--ws-ink); margin: 0; }
+.ws-written.ws-none { color: var(--ws-soft); }
+.ws-source { display: inline-block; font: 500 .8rem/1.4 var(--ws-sans); color: var(--ws-soft); border: 1px solid var(--ws-rule); border-radius: 999px; padding: 0 .5rem; margin-right: .4rem; }
+.ws-answer details { margin-top: .4rem; font: 400 1rem/1.55 var(--ws-sans); color: var(--ws-ink); }
+/* What each person said today, written in by the assistant: hidden while empty. */
+.ws-said:empty { display: none; }
+.ws-said { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--ws-rule); font: 400 1.05rem/1.55 var(--ws-sans); color: var(--ws-ink); }
+.ws-steps { position: sticky; top: calc(var(--ws-head) + .75rem); }
+.ws-steps.ws-solo { position: static; max-width: 52rem; }
+.ws-list { list-style: none; margin: 0; padding: 0; counter-reset: ws-step; display: grid; gap: .75rem; }
+.ws-step { counter-increment: ws-step; display: grid; grid-template-columns: 4.25rem 1fr auto; gap: 1rem; align-items: start; margin: 0; background: var(--ws-surface); border: 1px solid var(--ws-rule); border-radius: 12px; padding: 1rem 1.1rem; }
+.ws-step-body { min-width: 0; }
+.ws-label { font: 600 .95rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); margin: 0 0 .25rem; }
+.ws-label::before { content: counter(ws-step) " · "; }
+.ws-step:only-child .ws-label::before { content: "· "; }
+.ws-q { font: 400 clamp(1.4rem, 2.2vw, 1.9rem)/1.2 var(--ws-serif); color: var(--ws-ink); margin: 0; max-width: none; }
+.ws-order { font: 500 1.05rem/1.4 var(--ws-sans); color: var(--ws-soft); margin: .35rem 0 0; }
+/* The agreed answer, written in by the assistant: hidden while empty. */
+.ws-a:empty { display: none; }
+.ws-a { max-width: none; font: 400 1.1rem/1.55 var(--ws-sans); color: var(--ws-ink); margin-top: .6rem; padding: .6rem .9rem; background: var(--ws-ghost); border-radius: 8px; }
+/* The big question mark, with the kind of question (discuss, report, decide) as a badge on it. */
+.ws-icon { position: relative; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--ws-ghost); color: var(--ws-accent); display: grid; place-items: center; }
+.ws-mark { font: 400 2.6rem/1 var(--ws-serif); transform: translateY(.1rem); }
+.ws-kind { position: absolute; right: -.45rem; bottom: -.35rem; width: 1.9rem; height: 1.9rem; padding: .3rem; box-sizing: border-box; border-radius: 50%; background: var(--ws-surface); color: var(--ws-accent); border: 2px solid var(--ws-ghost); }
+.ws-check { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--ws-rule); background: var(--ws-surface); color: transparent; cursor: pointer; padding: .45rem; }
+.ws-check svg { width: 100%; height: 100%; }
+.ws-check:hover { border-color: var(--ws-accent); color: var(--ws-accent); }
+/* The page marks the first step not done as current; the host checks steps off. */
+.ws-step.is-current { border: 2px solid var(--ws-accent); box-shadow: 0 6px 22px color-mix(in srgb, var(--ws-accent) 16%, transparent); }
+.ws-step.is-current .ws-icon { background: var(--ws-accent); color: var(--ws-surface); }
+.ws-step.is-current .ws-kind { color: var(--ws-accent); border-color: var(--ws-accent); }
+.ws-step.is-done { opacity: .55; }
+.ws-step.is-done .ws-check { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-surface); }
+.ws-step.is-done .ws-q { text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } .ws-steps { position: static; } }
+/* One compact header, in view on every slide: who and what on the left, the slide navigator on the right. */
+:root { --ws-head: 4rem; --ws-paper: var(--paper, var(--ws-surface)); }
+.page { padding-top: 0; }
+.ws-head { position: sticky; top: 0; z-index: 3; box-sizing: border-box; min-height: var(--ws-head); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; margin-bottom: 1rem; background: var(--ws-paper); border-bottom: 1px solid var(--ws-rule); }
+.ws-brand { display: flex; align-items: center; gap: .6rem; min-width: 0; white-space: nowrap; }
+.ws-head .masthead-logo { width: 1.6rem; height: 1.6rem; flex: none; }
+.ws-org { font: 600 .95rem/1 var(--ws-sans); color: var(--ws-ink); }
+.ws-head h1 { font: 400 1.35rem/1.1 var(--ws-serif); color: var(--ws-ink); margin: 0; padding-left: .6rem; border-left: 1px solid var(--ws-rule); overflow: hidden; text-overflow: ellipsis; }
+.ws-date { font: 400 .9rem/1 var(--ws-sans); color: var(--ws-soft); }
+.ws-head .workshop-bar { position: static; display: flex; align-items: center; flex-wrap: nowrap; gap: .6rem; padding: 0; border: 0; background: none; }
+.ws-head .workshop-timer { margin-left: 0; }
+.ws-position { font: 400 .95rem/1 var(--ws-sans); color: var(--ws-soft); white-space: nowrap; }
+.ws-head progress { width: 7rem; accent-color: var(--ws-accent); }
+.ws-nav { min-width: 2.6rem; padding: .35rem .7rem; font-size: 1.15rem; line-height: 1; }
+@media (max-width: 900px) { .ws-org, .ws-date { display: none; } }
+/* A document to review: the document itself on the left, live in a frame; the steps on the right. */
+.ws-grid.ws-review { grid-template-columns: minmax(0, 1.6fr) minmax(19rem, 1fr); }
+.ws-doc { position: sticky; top: calc(var(--ws-head) + .75rem); border: 1px solid var(--ws-rule); border-radius: 12px; overflow: hidden; background: var(--ws-surface); }
+.ws-doc iframe { display: block; width: 100%; height: calc(100vh - var(--ws-head) - 3rem); border: 0; }
+.ws-note { font: 400 .95rem/1.45 var(--ws-sans); color: var(--ws-soft); margin: .75rem 0 0; }
+@media (max-width: 900px) { .ws-grid.ws-review { grid-template-columns: 1fr; } .ws-doc { position: static; } }
+/* Parked points, at the bottom of a review slide: settled in its feedback round. */
+.ws-parked { margin-top: 1.25rem; padding: 1rem 1.1rem; border: 1px dashed var(--ws-rule); border-radius: 12px; }
+.ws-parked h3 { font: 600 1rem/1.3 var(--ws-sans); color: var(--ws-ink); margin: 0 0 .25rem; }
+.ws-parked-hint { font: 400 .95rem/1.45 var(--ws-sans); color: var(--ws-soft); margin: 0 0 .5rem; }
+.ws-parked-list { margin: 0; padding-left: 1.2rem; font: 400 1.05rem/1.5 var(--ws-sans); color: var(--ws-ink); }
+.ws-parked-list:empty::before { content: "Nothing parked yet."; display: block; margin-left: -1.2rem; color: var(--ws-soft); font-style: italic; }
+/* A celebration: the last slide of a closing workshop. Congratulations, then publish. */
+.ws-celebrate { text-align: center; }
+.ws-cele-hero { padding: 3rem 1rem 1.5rem; display: grid; justify-items: center; }
+.ws-cele-hero .masthead-logo { width: 4.5rem; height: 4.5rem; }
+.workshop-slide h2.ws-cele-title { font: 400 clamp(3.5rem, 8vw, 6.5rem)/1 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0; }
+.ws-cele-line { font: 400 clamp(1.4rem, 2.6vw, 2rem)/1.3 var(--ws-serif); color: var(--ws-ink); margin: 0 0 .75rem; max-width: none; }
+.ws-cele-quote { font: 400 1.15rem/1.4 var(--ws-sans); color: var(--ws-accent); margin: 0; max-width: none; }
+.ws-cele-built { max-width: 46rem; margin: 1.5rem auto; text-align: left; }
+.ws-cele-built:has(.ws-a:empty) { display: none; }
+.ws-cele-built h3 { font: 600 1rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); }
+.ws-cele-steps { margin: 1.5rem auto 0; max-width: 40rem; text-align: left; }
+@keyframes ws-pop { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(70vh) rotate(540deg); opacity: 0; } }
+.ws-confetti { position: fixed; top: -1rem; width: .6rem; height: .9rem; border-radius: 2px; pointer-events: none; z-index: 10; animation: ws-pop 2.4s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { .ws-confetti { display: none; } }
 </style>
 </head>
 <body data-masthead>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ws-i-discuss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></symbol>
+  <symbol id="ws-i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="ws-i-decide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
+  <symbol id="ws-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
 <main class="page" id="main">
-  <h1>State of the Nation {{year}}: our workshop</h1>
-  <p class="lede">{{What this workshop is trying to make happen, in one line}} <span class="muted"><time datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time></span></p>
-
-  <nav class="workshop-bar" aria-label="Slides">
-    <span id="position" aria-live="polite"></span>
-    <progress id="slide-progress" aria-label="Slide position"></progress>
-    <button type="button" class="button" id="previous">Previous</button>
-    <button type="button" class="button" id="next">Next</button>
-    <!-- Set data-slide, data-speaker and data-started-at (ISO time) when someone starts; data-ended-at when they finish. -->
-    <span class="workshop-timer" id="speaker-timer" hidden data-slide="" data-speaker="" data-started-at="" data-ended-at=""><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
-  </nav>
+  <header class="ws-head">
+    <div class="ws-brand">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <span class="ws-org">{{Project}}</span>
+      <h1>State of the Nation {{year}} · Workshop</h1>
+      <time class="ws-date" datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time>
+    </div>
+    <nav class="workshop-bar" aria-label="Slides">
+      <!-- Set data-slide, data-speaker and data-started-at (ISO time) when someone starts; data-ended-at when they finish. -->
+      <span class="workshop-timer" id="speaker-timer" hidden data-slide="" data-speaker="" data-started-at="" data-ended-at=""><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
+      <span class="ws-position" id="position" aria-live="polite"></span>
+      <progress id="slide-progress" aria-label="Slide position"></progress>
+      <button type="button" class="button ws-nav" id="previous" aria-label="Previous slide" title="Previous slide">&larr;</button>
+      <button type="button" class="button ws-nav" id="next" aria-label="Next slide" title="Next slide">&rarr;</button>
+    </nav>
+  </header>
 
   <!-- The brief, from framing the workshop: the first slide, read out to open. -->
   <section class="section workshop-slide" id="brief" aria-labelledby="brief-title">
@@ -59,7 +165,7 @@ html { font-size: 125%; }
       <dt>Who's here</dt><dd>{{The members, who has answered in writing, and who speaks first}}</dd>
       <dt>If we don't get there</dt><dd>{{What happens if we fall short: the report goes out thin or late}}</dd>
       <dt>Constraints</dt><dd>{{The time we have. No roadmap, no KPIs: vision and ambition, not planning. Nothing is published until everyone has endorsed it}}</dd>
-      <dt>Out of scope today</dt><dd>{{Planning: structure, roles, sales, money. Parked under "For the next chapter" on the last slide}}</dd>
+      <dt>Out of scope today</dt><dd>{{Planning: structure, roles, sales, money. Parked at the bottom of the report review, for the next chapter}}</dd>
       <dt>Roles</dt><dd>{{Facilitator, note-taker, timekeeper}}</dd>
     </dl>
   </section>
@@ -76,244 +182,260 @@ html { font-size: 125%; }
   </section>
 
   <section class="section workshop-slide" id="question-1" aria-labelledby="question-1-title">
-    <p class="muted"><span class="tag">Our year</span> {{time box, e.g. 4–12 min}}</p>
-    <h2 id="question-1-title" tabindex="-1">Where we started, and where we are now</h2>
-    <p class="prose">The arc of the year as each of us sees it: how our work, our team and our direction have changed. {{One line: where the answers share and differ, from the theme map}}</p>
-
-    <div class="card" data-round="opening">
-      <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Question 1, word for word from the questionnaire}}</blockquote>
-      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
-      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="analysis">
-      <h3>What we share, where we differ</h3>
-      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
-      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
-    </div>
-
-    <div class="card" data-round="followup">
-      <h3>Second round</h3>
-      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
-      <p class="muted">Speaking order: {{a different order from round 1}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="readback">
-      <h3>Readback</h3>
-      <p class="muted">What we heard, and what remains open</p>
+    <!-- For the facilitator, never on screen: where we started, and where we are now. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-1-title" tabindex="-1" class="ws-asked">We answered: {{Question 1, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
     </div>
   </section>
 
   <section class="section workshop-slide" id="question-2" aria-labelledby="question-2-title">
-    <p class="muted"><span class="tag">Where we're heading</span> {{time box, e.g. 4–12 min}}</p>
-    <h2 id="question-2-title" tabindex="-1">The next months, and the bigger goals</h2>
-    <p class="prose">What is clear for the months ahead, and the direction beyond them. {{One line: where the answers share and differ, from the theme map}}</p>
-
-    <div class="card" data-round="opening">
-      <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Question 2, word for word from the questionnaire}}</blockquote>
-      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
-      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="analysis">
-      <h3>What we share, where we differ</h3>
-      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
-      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
-    </div>
-
-    <div class="card" data-round="followup">
-      <h3>Second round</h3>
-      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
-      <p class="muted">Speaking order: {{a different order from round 1}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="readback">
-      <h3>Readback</h3>
-      <p class="muted">What we heard, and what remains open</p>
+    <!-- For the facilitator, never on screen: the next months, and the bigger goals. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-2-title" tabindex="-1" class="ws-asked">We answered: {{Question 2, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
     </div>
   </section>
 
   <section class="section workshop-slide" id="question-3" aria-labelledby="question-3-title">
-    <p class="muted"><span class="tag">What we learned</span> {{time box, e.g. 4–12 min}}</p>
-    <h2 id="question-3-title" tabindex="-1">What we learned</h2>
-    <p class="prose">About our work, our people and ourselves: what we know now, or do differently, that we didn't a year ago. {{One line: where the answers share and differ, from the theme map}}</p>
-
-    <div class="card" data-round="opening">
-      <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Question 3, word for word from the questionnaire}}</blockquote>
-      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
-      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="analysis">
-      <h3>What we share, where we differ</h3>
-      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
-      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
-    </div>
-
-    <div class="card" data-round="followup">
-      <h3>Second round</h3>
-      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
-      <p class="muted">Speaking order: {{a different order from round 1}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="readback">
-      <h3>Readback</h3>
-      <p class="muted">What we heard, and what remains open</p>
+    <!-- For the facilitator, never on screen: what we learned. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-3-title" tabindex="-1" class="ws-asked">We answered: {{Question 3, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
     </div>
   </section>
 
   <section class="section workshop-slide" id="question-4" aria-labelledby="question-4-title">
-    <p class="muted"><span class="tag">Join us</span> {{time box, e.g. 4–12 min}}</p>
-    <h2 id="question-4-title" tabindex="-1">Who joins us in {{next year}}</h2>
-    <p class="prose">The people, organisations and skills we need, and why our journey is one they'd want to be part of. {{One line: where the answers share and differ, from the theme map}}</p>
-
-    <div class="card" data-round="opening">
-      <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Question 4, word for word from the questionnaire}}</blockquote>
-      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
-      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="analysis">
-      <h3>What we share, where we differ</h3>
-      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
-      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
-    </div>
-
-    <div class="card" data-round="followup">
-      <h3>Second round</h3>
-      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
-      <p class="muted">Speaking order: {{a different order from round 1}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="readback">
-      <h3>Readback</h3>
-      <p class="muted">What we heard, and what remains open</p>
+    <!-- For the facilitator, never on screen: who joins us next year. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-4-title" tabindex="-1" class="ws-asked">We answered: {{Question 4, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
     </div>
   </section>
 
   <section class="section workshop-slide" id="question-5" aria-labelledby="question-5-title">
-    <p class="muted"><span class="tag">Who we are</span> {{time box, e.g. 4–12 min}}</p>
-    <h2 id="question-5-title" tabindex="-1">{{Project}} in the bigger narratives</h2>
-    <p class="prose">The shifts and stories in the world that our work belongs to, and the part we play in them. {{One line: where the answers share and differ, from the theme map}}</p>
-
-    <div class="card" data-round="opening">
-      <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Question 5, word for word from the questionnaire}}</blockquote>
-      <p class="workshop-round-line">Round 1: your own view, about 2 minutes each, no replies yet.</p>
-      <p class="muted">Speaking order: {{those who haven't answered in writing first}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer" data-speaker="{{person-b}}"><span class="tag workshop-source">Written {{D Mon}}</span> {{Two-line gist}}<details><summary>Full answer</summary>{{Their written answer}}</details></dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="analysis">
-      <h3>What we share, where we differ</h3>
-      <!-- For the facilitator: what to compare, the one follow-up worth asking. -->
-      <p class="muted">{{What the answers share, where they differ by name; the one follow-up question}}</p>
-    </div>
-
-    <div class="card" data-round="followup">
-      <h3>Second round</h3>
-      <p class="workshop-round-line">Round 2: reply to what you heard, about 1 minute each.</p>
-      <p class="muted">Speaking order: {{a different order from round 1}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="readback">
-      <h3>Readback</h3>
-      <p class="muted">What we heard, and what remains open</p>
+    <!-- For the facilitator, never on screen: the project in the bigger narratives. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-5-title" tabindex="-1" class="ws-asked">We answered: {{Question 5, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <p class="ws-q">Discuss what you agree, what you differ, what comes to mind.</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <p class="ws-q">{{One short question for the report section this answers, asking one thing}}</p>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
     </div>
   </section>
 
-  <section class="section workshop-slide" id="report" aria-labelledby="report-title">
-    <p class="muted"><span class="tag">The report</span> {{time box}}</p>
-    <h2 id="report-title" tabindex="-1">Where report v1 stands</h2>
-    <p class="prose">Report v1 is written from our answers. <a href="report.html">Open it</a>. What it says, and what today changes:</p>
-    <div class="card">
-      <h3>What v1 says</h3>
-      <ul class="list">
-        <li class="item"><strong>{{Section}}:</strong> {{what it says, in one line}}</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>To discuss</h3>
-      <!-- The places marked to discuss in report v1 and the exploration notes, each as a concrete question. -->
-      <ul class="list">
-        <li class="item">{{A place where answers differed or were thin, as a question}}</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>Changes agreed today</h3>
-      <!-- Typed in the room, each read back; the same changes go into the report and its change log. -->
-      <ul class="list"></ul>
-    </div>
-  </section>
-
-  <!-- The last 10 minutes. Endorsement is a yes to the written report; "I'm good" to a direction is not. -->
+  <!-- A document to review, where a workshop ends in endorsing a written document: the document itself on
+       the left, live in a frame (its own reload line removed), the steps on the right. The assistant changes the
+       document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. -->
   <section class="section workshop-slide" id="endorse" aria-labelledby="endorse-title">
-    <p class="muted"><span class="tag">Endorsement</span> {{last 10 min}}</p>
-    <h2 id="endorse-title" tabindex="-1">Can we stand behind it?</h2>
-    <div class="card" data-round="opening">
-      <h3>Round by name</h3>
-      <blockquote class="quote workshop-question">Do you endorse the report with today's changes, and what must change before we publish?</blockquote>
-      <p class="workshop-round-line">Each of us in turn: "I endorse it", "I endorse it with this change", or "not this section, because".</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">To say in the room</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">To say in the room</dd>
-      </dl>
-    </div>
-    <div class="card" data-round="readback">
-      <h3>What we agreed</h3>
-      <ul class="list"></ul>
+    <h2 id="endorse-title" tabindex="-1" class="ws-asked">Report v1, as it now stands</h2>
+    <div class="ws-grid ws-review">
+      <div class="ws-doc">
+        <iframe src="report.html" title="Report v1"></iframe>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Read</p>
+            <p class="ws-q">Read report v1 on the left.</p>
+            <p class="ws-order">Everyone, quietly, about five minutes</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Feedback, round 1</p>
+            <p class="ws-q">What must change?</p>
+            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="decide">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Endorse</p>
+            <p class="ws-q">Do you endorse the report as it now stands?</p>
+            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      <p class="ws-note">Changes are made in the report as you speak. If anyone doesn't endorse yet, another feedback round follows.</p>
+      <div class="ws-parked">
+        <h3>Parked points</h3>
+        <p class="ws-parked-hint">Points from the day that left their slide. We settle them in the feedback round: into the report, or into our notes for later.</p>
+        <ul class="ws-parked-list"></ul>
+      </div>
+      </div>
     </div>
   </section>
 
-  <!-- Keep this slide last. It starts empty: only the room puts questions on it. -->
-  <section class="section workshop-slide" id="open-questions" aria-labelledby="open-questions-title">
-    <h2 id="open-questions-title" tabindex="-1">Open questions</h2>
-    <ul class="list"></ul>
-    <h3>For the next chapter, not this report</h3>
-    <ul class="list"></ul>
+  <!-- The last slide of a closing or celebratory workshop: it ends on celebration, never planning. One line
+       on what was achieved, one line of the team's own framing in their words, What we built (filled from the
+       day, hidden while empty), and one step: publish. Checking it fires a short burst of confetti. -->
+  <section class="section workshop-slide ws-celebrate" id="celebrate" aria-labelledby="celebrate-title">
+    <div class="ws-cele-hero">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <h2 id="celebrate-title" tabindex="-1" class="ws-cele-title">Congratulations</h2>
+      <p class="ws-cele-line">{{What we achieved, in one line: State of the Nation <year> is ours, and we stand behind it}}</p>
+      <p class="ws-cele-quote">{{The team's own framing, in their words, from the day}}</p>
+    </div>
+    <div class="ws-cele-built">
+      <h3>What we built</h3>
+      <div class="ws-a"></div>
+    </div>
+    <div class="ws-steps ws-solo ws-cele-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="decide">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Publish</p>
+            <p class="ws-q">Shall we publish it?</p>
+            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+    </div>
   </section>
 
   <footer class="footer">{{Where this comes from: the answers, the theme map and the baseline, in this folder}}</footer>
@@ -358,17 +480,104 @@ html { font-size: 125%; }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
   });
   show(false);
-  // Keep the place on the slide across the reloads that show edits live.
-  var key = 'workshop-scroll:' + location.pathname + location.hash, saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
-  if (saved) scrollTo(0, saved.y);
-  addEventListener('pagehide', function () {
-    try { sessionStorage.setItem('workshop-scroll:' + location.pathname + location.hash, JSON.stringify({ y: scrollY })); } catch (e) {}
+  // The steps: the host checks each off; the first not done is the current one. Kept per slide in this
+  // browser, and applied again after every live swap.
+  var doneKey = function (slide) { return 'ws-done:' + location.pathname + ':' + slide.id; };
+  function doneOf(slide) { try { return JSON.parse(localStorage.getItem(doneKey(slide)) || '[]'); } catch (e) { return []; } }
+  window.wsSteps = function () {
+    document.querySelectorAll('section.workshop-slide').forEach(function (slide) {
+      var done = doneOf(slide), current = false;
+      slide.querySelectorAll('.ws-step').forEach(function (step, i) {
+        var isDone = done.indexOf(i) !== -1;
+        step.classList.toggle('is-done', isDone);
+        step.classList.toggle('is-current', !isDone && !current);
+        if (!isDone) current = true;
+        var button = step.querySelector('.ws-check');
+        if (button) button.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+      });
+    });
+  };
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('.ws-check'); if (!button) return;
+    var slide = button.closest('section.workshop-slide');
+    var i = Array.prototype.indexOf.call(slide.querySelectorAll('.ws-step'), button.closest('.ws-step'));
+    var done = doneOf(slide), at = done.indexOf(i);
+    if (at === -1) done.push(i); else done.splice(at, 1);
+    try { localStorage.setItem(doneKey(slide), JSON.stringify(done)); } catch (e2) {}
+    window.wsSteps();
+    if (at === -1 && slide.classList.contains('ws-celebrate')) confetti();
   });
+  // A short burst of confetti in the theme's colours when the celebration's step is checked; none for
+  // anyone who asked their system for less motion.
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colours = ['var(--ws-accent)', 'var(--ws-ink)', 'var(--ws-ghost)',
+                   'color-mix(in srgb, var(--ws-accent) 55%, var(--ws-surface))', 'var(--ws-soft)'];
+    for (var n = 0; n < 80; n++) {
+      var piece = document.createElement('span'); piece.className = 'ws-confetti';
+      piece.style.left = Math.random() * 100 + 'vw'; piece.style.background = colours[n % colours.length];
+      piece.style.animationDelay = Math.random() * .6 + 's';
+      document.body.appendChild(piece); setTimeout(function (el) { el.remove(); }, 3200, piece);
+    }
+  }
+  window.wsSteps();
   setInterval(tick, 1000);
 })();
 </script>
-<!-- Shows edits on screen during the workshop. Remove this line once it is over. -->
-<script>setTimeout(function () { location.reload(); }, 5000);</script>
+<!-- Live edits: served over http (run-workshop says how), the page checks its file every 2 seconds and swaps
+     in only the slides and styles that changed, with no reload: nothing flickers, the place on the slide stays,
+     and the steps checked off stay checked. Opened as a file, it does nothing. Remove it once the workshop is over. -->
+<script data-workshop-live>
+(function () {
+  if (location.protocol === 'file:') return;
+  var last = null;
+  function swap() {
+    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (text) {
+      if (text === last) return;
+      var first = last === null; last = text;
+      if (first) return;
+      var doc = new DOMParser().parseFromString(text, 'text/html');
+      var css = doc.querySelector('head style'), mine = document.querySelector('head style');
+      if (css && mine && css.textContent !== mine.textContent) mine.textContent = css.textContent;
+      doc.querySelectorAll('section.workshop-slide[id]').forEach(function (fresh) {
+        var here = document.getElementById(fresh.id);
+        if (!here || here.innerHTML === fresh.innerHTML) return;
+        var hidden = here.hidden;
+        if (here.querySelector('.ws-doc')) {
+          var a = here.querySelector('.ws-steps'), b = fresh.querySelector('.ws-steps');
+          if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML;
+        } else { here.innerHTML = fresh.innerHTML; }
+        here.hidden = hidden;
+      });
+      if (window.wsSteps) window.wsSteps();
+    }).catch(function () {});
+  }
+  swap(); setInterval(swap, 2000);
+})();
+</script>
+<!-- The document on a review slide: served over http, the page checks it every 2 seconds and, when it
+     changed, reloads only its frame and keeps the frame's place. Remove it with the live-edit script. -->
+<script data-workshop-live>
+(function () {
+  if (location.protocol === 'file:') return;
+  var last = {};
+  setInterval(function () {
+    document.querySelectorAll('.ws-doc iframe').forEach(function (frame) {
+      var src = frame.getAttribute('src');
+      fetch(src, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (text) {
+        if (last[src] !== undefined && text !== last[src]) {
+          var y = 0; try { y = frame.contentWindow.scrollY; } catch (e) {}
+          frame.addEventListener('load', function once() {
+            frame.removeEventListener('load', once);
+            try { frame.contentWindow.scrollTo(0, y); } catch (e) {}
+          });
+          try { frame.contentWindow.location.replace(frame.contentWindow.location.href); } catch (e) { frame.src = src; }
+        }
+        last[src] = text;
+      }).catch(function () {});
+    });
+  }, 2000);
+})();
+</script>
 </body>
 </html>

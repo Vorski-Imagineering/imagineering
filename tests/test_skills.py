@@ -140,7 +140,7 @@ class SkillsTest(unittest.TestCase):
                        'src="../../.imagineering/viewer/holon-pages.js"'):
             self.assertIn(needed, page)
         shared = set(re.findall(r"`\.([a-z-]+)`", (PLUGIN / "pages" / "CLASSES.md").read_text(encoding="utf-8")))
-        own = set(re.findall(r"\.(workshop-[a-z-]+)", page.split("</style>")[0]))
+        own = set(re.findall(r"\.((?:workshop|ws)-[a-z-]+)", page.split("</style>")[0]))
         used = {c for group in re.findall(r'class="([^"]+)"', page) for c in group.split()}
         self.assertLessEqual(used, shared | own, sorted(used - shared - own))
 
@@ -190,8 +190,11 @@ class SkillsTest(unittest.TestCase):
         for needed in ("workshop-kind.md", "example page", "Say what you'll build, then wait for a yes",
                        "the evening before at the latest", "approved=<lead id>", "holon workshop-ready",
                        "never\nstraight to `run-workshop`", "one question at a time", "What is out of scope today?",
-                       "Roles", "word for word", "the lead's yes", "round line", "Written (date)", "Said today",
+                       "Roles", "word for word", "the lead's yes", "a workshop live in Claude", "Written (date)", "Said today",
+                       "presses\nrecord in Claude", "checks\nthe step off", "with no reload", "one heading",
+                       "ask one thing", "Nothing on screen is for the facilitator alone", "start with `ws-`",
                        "approves their own gist", "last 10 minutes", "starts **empty**",
+                       "ends on celebration, never planning", "Parked points",
                        "Would someone who's never seen this know what to do?", "one yes per item",
                        "at least a day before", "their own gist to check", "agreed the direction",
                        'step <run id> <step> --state "readiness:'):
@@ -202,12 +205,26 @@ class SkillsTest(unittest.TestCase):
         # Nothing big is built before the lead's yes.
         self.assertLess(plan.index("Say what you'll build, then wait for a yes"), plan.index("holon template <journey>/<template>.html"))
         for needed in ("Don't start on a page that isn't approved", "There is no starting without it",
-                       "holon workshop-ready", "round line", "Keep the last 10 minutes",
+                       "holon workshop-ready", "## How it runs: live in Claude", "presses record in Claude",
+                       "python3 -m http.server", "Write the agreed answer", "The host checks the step off",
+                       "never set `is-current`", "Never into the written answer",
+                       "Nothing on screen is for the facilitator alone", "Keep the last 10 minutes",
+                       "## The celebration", "Shall we publish it?", "settled in the feedback round",
                        "agreed the direction", "\"I'm good\" is not one", "as it stands on\nscreen"):
             self.assertIn(needed, run)
-        for needed in ("Out of scope today", "Roles", "workshop-round-line", "Written {{D Mon}}", "<details>",
-                       'id="readback"', "Up next"):
+        for needed in ("Out of scope today", "Roles", 'class="ws-asked">We answered:', "Written {{D Mon}}",
+                       "<details>", 'class="ws-said" data-said="{{person-a}}"', 'class="ws-steps"',
+                       "Discuss what you agree, what you differ, what comes to mind.", "Speaking order:",
+                       ".ws-said:empty", ".ws-a:empty", 'id="ws-i-discuss"', 'id="ws-i-report"',
+                       'id="ws-i-decide"', 'class="ws-check"', "localStorage", "data-workshop-live",
+                       "class=\"masthead-logo\"", 'class="ws-head"', 'aria-label="Next slide"', 'class="ws-doc"',
+                       "<iframe", "querySelectorAll('.ws-doc iframe')", 'class="ws-parked-list"></ul>',
+                       'id="celebrate"', "Shall we publish it?", "prefers-reduced-motion", 'id="readback"'):
             self.assertIn(needed, page)
+        # Nothing for the facilitator alone on the shared screen, no reload, no colour of one project's own.
+        for gone in ("data-round", "workshop-round-line", "Second round", "Up next", "location.reload(",
+                     "text-wrap: balance", "rgba(", "#156d6d", "Coherence", 'class="lede"'):
+            self.assertNotIn(gone, page)
         self.assertNotIn("Nothing yet", page)
         self.assertLess(page.index('id="readback"'), page.index('id="open-questions"'))
 
@@ -218,9 +235,8 @@ class SkillsTest(unittest.TestCase):
         for section in ("who-we-are", "our-year", "what-we-learned", "where-were-heading", "join-us"):
             self.assertIn(f'id="{section}"', page)
         self.assertEqual(page.count('<td data-endorse=""></td>'), 5)  # one cell per section in the grid
-        workshop = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
-        reload_line = workshop[workshop.index("<!-- Shows edits"):workshop.index("</body>")]
-        self.assertIn(reload_line, page)  # the same reload line as the workshop page, removed when it ends
+        # In the workshop the report is shown in a frame the workshop page reloads: no reload line of its own.
+        self.assertNotIn("location.reload(", page)
         for needed in ('id="endorsement"', 'data-endorse=""', "workshop-only", ".changed", 'href="report-print.css"'):
             self.assertIn(needed, page)
         for template in ("invitation.md", "questions.md", "baseline.md", "exploration-notes.md", "prompts.md",
@@ -243,7 +259,8 @@ class SkillsTest(unittest.TestCase):
 
     def test_document_on_screen_and_interviewer_mode(self):
         run = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
-        for needed in ("## Question rounds", "## Changing a document on screen", "after the question rounds, never in their place",
+        for needed in ("## Question slides", "## Reviewing a document, in rounds, until we agree", "after the\nquestion slides, never in their place",
+                       "Feedback, round 2", "reloads only the frame",
                        "## The endorsement round", "both versions side by side", "exploration notes",
                        "change log", "give <run id> workshop --person <id> --note", "Endorsing afterwards",
                        "Silence is not agreement"):

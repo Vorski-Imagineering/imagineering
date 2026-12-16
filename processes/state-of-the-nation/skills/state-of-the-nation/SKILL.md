@@ -186,9 +186,12 @@ place of the discussion, and the report never replaces the workshop.
    and its worked example (`state-of-the-nation/workshop-example.html`), then frames the workshop with the
    lead, settles readiness (who has answered, the lead's choice for anyone who hasn't), brings the five
    questions in word for word, and builds the page from `state-of-the-nation/workshop.html` into
-   `<folder>/workshop.html`: why we're here, our year in short, one slide per question (everyone's answers
-   side by side, speaking order with those who haven't answered first, analysis and one follow-up, a second
-   round, readback), where report v1 stands, the endorsement round, and open questions. Before building it,
+   `<folder>/workshop.html`: why we're here, our year in short, one slide per question ("We answered:
+   <question>" as its heading, everyone's written answers on the left with a Said today slot under each, and
+   on the right the steps: the open discussion, then one or two short questions for the report section it
+   feeds, those who haven't answered speaking first), then the review of report v1 (the report itself on the
+   left, live in a frame; on the right: read, feedback in rounds, endorse; parked points at its bottom), and
+   the celebration: "Congratulations", and one step, publish. It ends on celebration, never planning. Before building it,
    say in a few lines what the page will hold and get the lead's yes.
 2. **The lead walks through the page and approves it the evening before**, one yes per item, which
    `plan-workshop` records on the page's record.
@@ -197,8 +200,11 @@ place of the discussion, and the report never replaces the workshop.
    report v1 is written, and whether the workshop page is recorded, approved, carries the five questions
    word for word and takes the project's theme; then what to do next, in order.
 4. **On the day, `run-workshop`**, run by the host (the lead, or whoever they ask). It refuses to start on a
-   page that isn't approved. It follows the kind's agenda: the question rounds, then where report v1 stands,
-   where agreed changes may be typed into the report on screen, then the endorsement round by name.
+   page that isn't approved. It is held live in Claude: the host serves the page over http and records each discussion, the assistant
+   writes each person's words and the agreed answer onto the slide and reads it back, and the host checks
+   each step off; the page swaps in each edit with no reload. It follows the kind's agenda: the question slides,
+   then the review of report v1: the room reads it, gives feedback in rounds while the assistant changes the
+   report in the frame, and endorses it by name; another feedback round follows until everyone endorses.
 5. **Missing answers** are settled in `plan-workshop`'s readiness stage, not on the day. The lead chooses,
    and the choice is recorded on the Reflect step
    (`step <run id> reflect --band finished --state "<the choice>" --why "<lead>'s call"`): **wait** (move the
@@ -221,7 +227,7 @@ missing; then close the step:
 ## 5. Publish
 
 1. **Tidy the page**: remove every `workshop-only` element, every `changed` class, every `<!-- from: -->`
-   comment, and the reload line at the end; set `data-focus=""`. Update the footer's date.
+   comment; set `data-focus=""`. Update the footer's date.
 2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
    page, looks for any sentence from a response or the exploration notes that appears word for word, checks
    every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are

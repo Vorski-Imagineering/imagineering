@@ -5,8 +5,8 @@
 
 # Workshop kind: State of the Nation
 
-The team meets for 45 to 75 minutes to go through everyone's answers question by question, then looks at
-where report v1 stands, then says whether it can stand behind the report. The report is written from the
+The team meets for 45 to 75 minutes to go through everyone's answers question by question, then reviews
+report v1 on screen in rounds of feedback until everyone can stand behind it. The report is written from the
 discussion, never instead of it.
 
 ## Step
@@ -32,7 +32,7 @@ needs each member's endorsement of the written report.
   analysis line.
 - **Report v1** (`<folder>/report.html`) and the places marked to discuss in it and in the exploration
   notes. `python3 .imagineering/holon sotn-ready <run id>` says whether each is there. Without report v1 the
-  "Where report v1 stands" slide has nothing to show: write v1 first (step 3 of the `state-of-the-nation`
+  review slide has nothing to show: write v1 first (step 3 of the `state-of-the-nation`
   skill), and say so to the lead before building the page.
 
 ## Questions
@@ -49,16 +49,16 @@ For three people, about 47 minutes; give each question about 8 minutes and keep 
 |---|---|---|---|
 | Why we're here | 2 min | the framing | the brief read out: outcome, decide or inform, who's here, if we don't get there, constraints, out of scope today, roles |
 | Our year in short | 2 min | the baseline | the arc in five or six lines, read out; no discussion |
-| Question 1 to 5, one slide each | about 8 min each | the answers, the theme map | first round (own view, about 2 minutes each, those who haven't answered in writing first), analysis and one follow-up, second round (reply to what you heard), readback |
-| Where report v1 stands | 5 min | report v1, its to-discuss notes | what v1 says, section by section in a line each; what today's rounds change; the places marked to discuss; the room agrees the changes, which may be typed into the report on screen |
-| Endorsement | last 10 min | the report, today's changes | each member by name: can you endorse the report with today's changes, and what must change before we publish? Then the readback of what was agreed |
-| Open questions | | what the room said | only what was said in the room, as questions; what belongs to the next chapter, not this report, in its own list |
+| Question 1 to 5, one slide each | about 8 min each | the answers, the theme map | the written answers on the left; on the right the steps: the open discussion ("what you agree, what you differ, what comes to mind"), then one or two short questions for the report section it feeds, each asking one thing; those who haven't answered in writing speak first; for each step the host records, the assistant writes each person's words into their Said today slot and the agreed answer into the step, reads it back for a yes, and the host checks it off |
+| Report v1, as it now stands | 15 min | report v1, its to-discuss notes, today's slides | the report itself on the left, live in a frame (its own reload line removed); on the right the steps: read it quietly (about five minutes); feedback, round 1, "What must change?" in the speaking order, while the assistant changes the report as people speak; endorse, by name, "Do you endorse the report as it now stands?". If anyone doesn't endorse yet, the assistant adds another feedback round step, live, until everyone does. Parked points sit at the bottom of this slide ("Nothing parked yet." until the room parks one) and are settled in its feedback round: into the report, or into the notes for later |
+| Congratulations | last 5 min | the day | the celebration, never planning: the logo, a big "Congratulations", one line on what we achieved, one line of the team's own framing, What we built (filled from the day); one step, Publish, "Shall we publish it?", and checking it sets off a short burst of confetti. No open-questions slide |
 
 Out of scope, every time: planning. No roadmap, no KPIs, no budgets: when talk turns to structure, roles,
-sales or money, point at the scope line and park it under "For the next chapter, not this report".
+sales or money, point at the scope line and park it in the review slide's Parked points, to settle into the notes for the next chapter.
 
 ## Page
 
+Held live in Claude (see `run-workshop`): the host serves the page over http and records each discussion.
 `state-of-the-nation/workshop.html`, copied into the flow's folder as `<folder>/workshop.html`, beside the
 report: `python3 .imagineering/holon template state-of-the-nation/workshop.html <folder>/workshop.html`.
 
@@ -66,7 +66,7 @@ report: `python3 .imagineering/holon template state-of-the-nation/workshop.html 
 
 - `python3 .imagineering/holon sotn-ready <run id>` the day before and an hour before: answers, the theme
   map, report v1, and the workshop page (recorded, approved, the five questions word for word, the theme
-  linked, the page live). It includes `workshop-ready`.
+  linked, the live-edit script in place, a Said today slot for each person and the steps on every question slide). It includes `workshop-ready`.
 - **Missing answers.** The lead chooses, before the page is built, and the choice is recorded on the Reflect
   step (`step <run id> reflect --band finished --state "<the choice>" --why "<lead>'s call"`):
   **wait** (move the workshop); **interview them** before the day (the answer prompt, about 15 minutes);
@@ -80,7 +80,7 @@ report: `python3 .imagineering/holon template state-of-the-nation/workshop.html 
 
 - **Answers given in the room** become that person's response on the Reflect step, read back to them and
   approved (`answer-questionnaire`, interviewer mode, from what they said).
-- **The agreed changes** to the report: typed into the report during "Where report v1 stands" or right after,
+- **The agreed changes** to the report: made in the report on its review slide or right after,
   each logged in the exploration notes' change log; real disagreements parked there under "For future
   exploration", each view by name.
 - **Endorsement** is each member's yes, or their change, to the **written report**: `give <run id> workshop
@@ -105,7 +105,10 @@ What those runs taught, kept in this kind:
 
 - The first page was built in five minutes with no framing, walkthrough or approval, and had its own wording
   of four questions: build from the record, walk it through, get it approved the evening before.
-- Say on the slide what each round is, and tag each answer "Written (date)" or "Said today".
+- One discussion per step, and short questions that each ask one thing, so nobody rambles; tag each answer
+  "Written (date)" or "Said today".
+- A page that reloads itself flickers and loses the place: serve it over http and let it swap in the edits.
+- The facilitator's notes on the shared screen confuse the room: keep them in comments.
 - Show a two-line gist on screen and fold the full answer; each member approves their own gist.
 - The agenda drifted into planning: keep the scope line on the first slide and point at it.
 - "I'm good" is not endorsement. Endorsement is a yes to the written report.

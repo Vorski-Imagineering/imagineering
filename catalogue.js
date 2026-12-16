@@ -890,7 +890,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "run-workshop",
   "name": "run-workshop",
-  "purpose": "Hold a workshop live on its approved page - ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open; change a written document on screen where the agenda says so, and close with an endorsement round when it does. Reached through plan-workshop, which every workshop starts from. Use on the day of any workshop (the Workshop journey's \"Hold the workshop\", the State of the Nation workshop), or when someone says \"start the workshop\", \"ask us each question and capture our answers\", \"start at slide 1\", \"endorse the report\".",
+  "purpose": "Hold a workshop live in Claude on its approved page - the host shares the page and records each slide's talk, and the assistant writes what each person said onto the slide, then what the room agrees and where it differs, reads it back for a yes and collects what is still open; review a written document on screen in rounds until everyone endorses it, where the agenda says so. Reached through plan-workshop, which every workshop starts from. Use on the day of any workshop (the Workshop journey's \"Hold the workshop\", the State of the Nation workshop), or when someone says \"start the workshop\", \"ask us each question and capture our answers\", \"start at slide 1\", \"endorse the report\".",
   "process": "workshop"
 },
 {

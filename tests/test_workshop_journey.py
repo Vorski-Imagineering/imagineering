@@ -131,11 +131,36 @@ class StateOfTheNationWorkshopDryRun(ProjectCase, unittest.TestCase):
         fresh.unlink()
         code, out, _ = self.ready("workshop-ready")
         self.assertEqual(code, 1, out)
-        for name in ("page", "filled", "questions", "theme", "live"):
+        for name in ("page", "filled", "questions", "theme", "slides", "review", "live"):
             self.assertIn(f"PASS  {name}", out)
+        self.assertIn("5 question slides, each with a Said today slot per person; every step on 7 slides", out)
         self.assertIn("TODO  approved", out)
         self.assertIn("no workshop without it", out)
         self.assert_renders_with_the_theme(page)
+        self.assert_held_live_in_claude(page)
+
+        # A question slide without a Said today slot, or with the facilitator's round cards on screen, is caught.
+        good = page.read_text(encoding="utf-8")
+        page.write_text(good.replace('<div class="ws-said" data-said="Filled in plain words"></div>', "", 1),
+                        encoding="utf-8")
+        code, out, _ = self.ready("workshop-ready")
+        self.assertIn("TODO  slides", out)
+        self.assertIn("question-1: 1 of 2 people have no Said today slot", out)
+        page.write_text(good.replace('<div class="ws-grid">', '<div class="card" data-round="analysis"><p>Ask Ben why</p></div>\n    <div class="ws-grid">', 1),
+                        encoding="utf-8")
+        code, out, _ = self.ready("workshop-ready")
+        self.assertIn("round cards on screen", out)
+        # The page sets the current step from the host's check-offs; the file never does.
+        page.write_text(good.replace('<li class="ws-step" data-kind="discuss">', '<li class="ws-step is-current" data-kind="discuss">', 1),
+                        encoding="utf-8")
+        code, out, _ = self.ready("workshop-ready")
+        self.assertIn("marked current or done in the file", out)
+        # The open discussion comes first.
+        page.write_text(good.replace("Discuss what you agree, what you differ, what comes to mind.", "What next?", 1),
+                        encoding="utf-8")
+        code, out, _ = self.ready("workshop-ready")
+        self.assertIn("step 1 isn't the open discussion", out)
+        page.write_text(good, encoding="utf-8")
 
         # 5-6. The lead walks through it and approves it, one yes per item; now the journey is ready.
         self.ok("set", WORKSHOP, "approved=victor", "state=approved",
@@ -160,6 +185,36 @@ class StateOfTheNationWorkshopDryRun(ProjectCase, unittest.TestCase):
         self.assertEqual((page.parent / link.group(1)).resolve(),
                          (self.root / ".imagineering" / "viewer" / "theme.css").resolve())
         browser_render(self, page)
+
+    def assert_held_live_in_claude(self, page):
+        held_live_in_claude(self, page)
+
+
+def held_live_in_claude(case, page, live=True):
+    """The page is built for a workshop held live in Claude, in the design Victor approved: the question we
+    answered as the one heading, the written answers with an empty Said today slot each, the steps to check
+    off (the open discussion first, each with its icon, speaking order and an answer slot hidden until written
+    in), edits swapped in over http with no reload, the look from the project's theme, and nothing on screen
+    for the facilitator alone."""
+    text = page.read_text(encoding="utf-8")
+    visible, _ = publish.page_text(text)
+    for needed in ('class="ws-asked">We answered:', "Discuss what you agree, what you differ, what comes to mind.",
+                   ".ws-said:empty { display: none; }", ".ws-a:empty { display: none; }", "position: sticky",
+                   'id="ws-i-discuss"', 'class="ws-check"', "localStorage", "window.wsSteps",
+                   "var(--accent", "var(--ink", "var(--serif", 'class="masthead-logo"', 'class="ws-head"',
+                   'class="ws-org"', 'aria-label="Previous slide"', "<progress", 'class="ws-doc"', "<iframe",
+                   'class="ws-parked"', 'Nothing parked yet.', 'id="celebrate"', "Congratulations",
+                   "Shall we publish it?", "function confetti()", "prefers-reduced-motion: reduce"):
+        case.assertIn(needed, text)
+    case.assertEqual("data-workshop-live" in text, live, page.name)
+    if live:  # the live swap leaves a document's frame alone; the frame is reloaded on its own
+        case.assertIn("if (here.querySelector('.ws-doc'))", text)
+        case.assertIn("querySelectorAll('.ws-doc iframe')", text)
+    for gone in ("location.reload(", "text-wrap: balance", "rgba(", "is-current\"", "class=\"ws-step is-",
+                 'class="lede"', 'id="report"'):
+        case.assertNotIn(gone, text)
+    for gone in ("For the facilitator", "Analysis", "Second round", "Round 1", "What we heard"):
+        case.assertNotIn(gone, visible)
 
 
 def browser_render(case, page):
@@ -247,6 +302,25 @@ class WorkshopKindsTest(unittest.TestCase):
             text = page.read_text(encoding="utf-8")
             self.assertNotIn("{{", text, page.name)
             self.assertEqual(workshopready.comment_leaks(text), [], page.name)
+            self.assertTrue(workshopready.slide_check(text)["ok"], page.name)
+
+    def test_every_workshop_page_is_built_to_be_held_live_in_claude(self):
+        pages = sorted((PLUGIN / "processes").glob("*/templates/workshop.html"))
+        self.assertGreaterEqual(len(pages), 2)
+        for page in pages:
+            held_live_in_claude(self, page)
+            self.assertTrue(workshopready.slide_check(page.read_text(encoding="utf-8"))["ok"], page)
+        for page in sorted((PLUGIN / "processes").glob("*/templates/workshop-example.html")):
+            held_live_in_claude(self, page, live=False)  # the workshop is over: its live-edit script is gone
+
+    def test_a_celebration_ends_on_celebration_never_planning(self):
+        # Victor, 16 December 2026: "The last slide should be congratulations, celebrate, let's publish."
+        for name in ("workshop.html", "workshop-example.html"):
+            text = (PLUGIN / "processes" / "state-of-the-nation" / "templates" / name).read_text(encoding="utf-8")
+            slides = re.findall(r'<section class="section workshop-slide[^"]*" id="([^"]+)"', text)
+            self.assertEqual(slides[-1], "celebrate", name)
+            self.assertNotIn("open-questions", slides, name)
+            self.assertLess(text.index('class="ws-parked"'), text.index('id="celebrate"'))  # on the review slide
 
 
 class TemplatesShowNoGuidanceTest(unittest.TestCase):
@@ -270,7 +344,12 @@ class TemplatesShowNoGuidanceTest(unittest.TestCase):
 
 
 OLD_RULES = ("never run question slides", "edits report v1", "editorial mode", "Editorial workshop",
-             "editorial workshop")
+             "editorial workshop",
+             # The round cards (16 December 2026, the live-in-Claude learning): one discussion per slide now.
+             "round line", "Round 1:", "Second round", "second round", "workshop-round-line",
+             # The approved design (16 December 2026): steps with answer slots, edits swapped in, no reload.
+             "What we heard", "workshop-heard", "workshop-said", "The page reloads every few seconds",
+             "Where report v1 stands", "## Changing a document on screen")
 
 
 class NoOldRuleLeftTest(unittest.TestCase):

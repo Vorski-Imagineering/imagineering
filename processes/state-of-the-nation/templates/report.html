@@ -11,10 +11,11 @@
   - Shared direction is plain text. An emerging possibility is <p class="possibility">: it reads as an
     exploration or an invitation, never a promise.
   - class="web-only" keeps a passage out of the PDF; use it to bring the print down to two pages.
-  - Everything with class="workshop-only" is for the workshop and is removed before publishing, with the
-    reload line at the end and every class="changed". holon publish-check refuses a page that still has them.
-  - When the report is on screen in the workshop, set data-focus on main to the id of the section on
-    screen; the page keeps it in view.
+  - Everything with class="workshop-only" is for the workshop and is removed before publishing, with every
+    class="changed". holon publish-check refuses a page that still has them.
+  - In the workshop the report is shown in a frame on the workshop page's review slide, which reloads the
+    frame when this file changes: the report has no reload line of its own (it would flicker in the frame).
+    Set data-focus on main to the id of the section being discussed; the page keeps it in view.
   - Colours and fonts come from the theme's variables, never from values of the page's own.
   - No personal contact details anywhere: organisation-level routes only.
 -->
@@ -166,7 +167,7 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--r-ac
 </main>
 <script>
 (function () {
-  // Keep the section on screen in view across the workshop's reloads.
+  // Keep the section being discussed in view when the workshop page reloads its frame.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';  // this script decides
   var main = document.querySelector('main'), focus = main.getAttribute('data-focus');
   var key = 'sotn-scroll:' + location.pathname, saved = null;
@@ -180,7 +181,5 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--r-ac
   });
 })();
 </script>
-<!-- Shows edits on screen during the workshop. Remove this line once it is over. -->
-<script>setTimeout(function () { location.reload(); }, 5000);</script>
 </body>
 </html>

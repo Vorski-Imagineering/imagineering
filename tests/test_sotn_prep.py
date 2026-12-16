@@ -38,12 +38,12 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
     def write(self, name, text):
         (self.root / FOLDER / name).write_text(text, encoding="utf-8")
 
-    def workshop_page(self, approved=True, reload=True):
+    def workshop_page(self, approved=True, live=True):
         """The page plan-workshop builds, recorded on the workshop step and, if asked, approved by the lead."""
         theme = self.root / ".imagineering" / "viewer" / "theme.css"
         theme.parent.mkdir(parents=True, exist_ok=True)
         theme.write_text(":root { --accent: #2747c9; }\n", encoding="utf-8")
-        script = "<script>setTimeout(function () { location.reload(); }, 5000);</script>" if reload else ""
+        script = "<script data-workshop-live>/* swaps in edits over http */</script>" if live else ""
         self.write("workshop.html", '<!doctype html><html><head><link rel="stylesheet" '
                                     'href="../../.imagineering/viewer/theme.css"></head><body><main>'
                                     f"<h1>Our workshop</h1></main>{script}</body></html>")
@@ -104,14 +104,21 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("research first", out)
 
-    def test_the_workshop_pages_reload_line_is_checked(self):
+    def test_the_workshop_pages_live_script_is_checked(self):
         self.write("report.html", report(reload=False))  # the report isn't the page the room watches
         self.write("theme-map.md", theme_map("Ana", "Ben"))
-        self.workshop_page(reload=False)
+        self.workshop_page(live=False)
         code, out, _ = self.ready()
         self.assertEqual(code, 1)
-        self.assertIn("live: the reload line is gone", out)
+        self.assertIn("live: the live-edit script is gone", out)
         self.assertNotIn("TODO  report", out)
+        # A page that reloads itself flickers and loses the place.
+        page = self.root / FOLDER / "workshop.html"
+        page.write_text(page.read_text(encoding="utf-8").replace(
+            "</body>", "<script data-workshop-live></script><script>setTimeout(function(){location.reload()},5000)</script></body>"),
+            encoding="utf-8")
+        code, out, _ = self.ready()
+        self.assertIn("the page reloads itself", out)
 
     def test_missing_answers_offer_the_lead_choices(self):
         self.ok("start-run", "state-of-the-nation", "--title", "State of the Nation 2027", "--participants", "ana,ben",
@@ -243,7 +250,7 @@ class PrepSkillTest(unittest.TestCase):
         workshop = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text()
         self.assertIn("sotn-ready", workshop)
         self.assertIn("workshop-ready", workshop)
-        self.assertNotIn("fallback agenda", workshop)  # the question rounds are the agenda now
+        self.assertNotIn("fallback agenda", workshop)  # the question slides are the agenda now
         tmap = (PLUGIN / "processes/state-of-the-nation/templates/theme-map.md").read_text()
         self.assertIn("where we've pulled in different directions", tmap)
 
