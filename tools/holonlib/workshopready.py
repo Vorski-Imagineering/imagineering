@@ -9,7 +9,8 @@ first and doesn't start on a page that fails it. It looks at the workshop record
 - **questions**: every question of the flow's questionnaire (or its parent's) is on the page word for word;
 - **theme**: the page links the project's theme, so it takes the project's look;
 - **slides**: every question slide is built to be held live in Claude: a Said today slot for each person,
-  and steps to check off, each with its icon, speaking order and answer slot, the first the open discussion;
+  and steps to check off, each with its icon, speaking order and answer slot, none re-asking the written
+  question; every slide with a focusable h2;
   no round cards for the facilitator on screen;
 - **review**: a review slide's document is beside the page and doesn't reload itself;
 - **live**: the page has its live-edit script, which swaps in changed slides over http, and doesn't reload
@@ -138,23 +139,23 @@ def page_checks(project, page, wanted_questions=()):
     return results
 
 
-OPEN_PROMPT = "Discuss what you agree, what you differ, what comes to mind."
-
-
 def _count(cls, body):
     return len(re.findall(r"""class\s*=\s*["'][^"']*\b""" + re.escape(cls) + r"""\b(?![-\w])""", body))
 
 
 def slide_check(text):
     """Question slides, built to be held live in Claude: the written answers each with a Said today slot, and the
-    steps, each with its icon, its speaking order, an answer slot and a check button, the first step the open
-    discussion. The page sets which step is current, never the markup; round cards for the facilitator don't
+    steps, each with its icon, its speaking order, an answer slot and a check button, none asking the written
+    question again. Every slide has a focusable h2, which the slide script moves to. The page sets which step is current, never the markup; round cards for the facilitator don't
     belong on the shared screen."""
     bare = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     asked, stepped, problems = 0, 0, []
     for attrs, body in SLIDE.findall(bare):
         found = SLIDE_ID.search(attrs)
         name = found.group(1) if found else "a slide"
+        if not re.search(r"""<h2\b[^>]*\btabindex\s*=\s*["']-1["']""", body):
+            problems.append(f"{name}: no focusable h2 (the slide's title, tabindex=\"-1\"); the slide script moves "
+                            f"to it")
         if "data-round=" in body:
             problems.append(f"{name}: round cards on screen (the old design); rebuild it from the template")
             continue
@@ -170,8 +171,13 @@ def slide_check(text):
                            ("ws-check", "a check button")):
             if _count(part, body) < steps:
                 problems.append(f"{name}: {steps - _count(part, body)} of {steps} steps have no {what}")
-        if people and normalise(OPEN_PROMPT) not in normalise(re.sub(r"<[^>]+>", " ", body.split("ws-step", 1)[1].split("</li>", 1)[0])):
-            problems.append(f"{name}: step 1 isn't the open discussion (\"{OPEN_PROMPT}\")")
+        asked_q = re.search(r"""class\s*=\s*["'][^"']*\bws-asked\b[^>]*>\s*We answered:\s*(.*?)</h2>""", body, re.S)
+        if asked_q:
+            original = normalise(re.sub(r"<[^>]+>", " ", asked_q.group(1)))
+            for q in re.findall(r"""class\s*=\s*["'][^"']*\bws-q\b[^>]*>(.*?)</h3>""", body, re.S):
+                if original and normalise(re.sub(r"<[^>]+>", " ", q)) == original:
+                    problems.append(f"{name}: a step asks the written question again word for word; ask what the "
+                                    f"output needs instead")
         if re.search(r"""class\s*=\s*["'][^"']*\bis-(current|done)\b""", body):
             problems.append(f"{name}: a step is marked current or done in the file; the page sets that itself "
                             f"from the host's check-offs")
@@ -236,8 +242,8 @@ def check(project, run_id):
             next_steps.append(f"Copy the page again with holon template so it links the project's theme.")
         if not checks["slides"]["ok"]:
             next_steps.append("Build every question slide as the template has it: a Said today slot per person, the "
-                              "steps with their icons, speaking order, answer slots and check buttons, the open "
-                              "discussion first; keep the facilitator's notes in comments.")
+                              "steps with their icons, speaking order, answer slots and check buttons, and a "
+                              "focusable h2 on every slide; keep the facilitator's notes in comments.")
         if "review" in checks and not checks["review"]["ok"]:
             next_steps.append("Point the review slide's frame at the document beside the page, and take the "
                               "document's own reload line out.")

@@ -49,9 +49,10 @@ For three people, about 47 minutes; give each question about 8 minutes and keep 
 |---|---|---|---|
 | Why we're here | 2 min | the framing | the brief read out: outcome, decide or inform, who's here, if we don't get there, constraints, out of scope today, roles |
 | Our year in short | 2 min | the baseline | the arc in five or six lines, read out; no discussion |
-| Question 1 to 5, one slide each | about 8 min each | the answers, the theme map | the written answers on the left; on the right the steps: the open discussion ("what you agree, what you differ, what comes to mind"), then one or two short questions for the report section it feeds, each asking one thing; those who haven't answered in writing speak first; for each step the host records, the assistant writes each person's words into their Said today slot and the agreed answer into the step, reads it back for a yes, and the host checks it off |
-| Report v1, as it now stands | 15 min | report v1, its to-discuss notes, today's slides | the report itself on the left, live in a frame (its own reload line removed); on the right the steps: read it quietly (about five minutes); feedback, round 1, "What must change?" in the speaking order, while the assistant changes the report as people speak; endorse, by name, "Do you endorse the report as it now stands?". If anyone doesn't endorse yet, the assistant adds another feedback round step, live, until everyone does. Parked points sit at the bottom of this slide ("Nothing parked yet." until the room parks one) and are settled in its feedback round: into the report, or into the notes for later |
-| Congratulations | last 5 min | the day | the celebration, never planning: the logo, a big "Congratulations", one line on what we achieved, one line of the team's own framing, What we built (filled from the day); one step, Publish, "Shall we publish it?", and checking it sets off a short burst of confetti. No open-questions slide |
+| Question 1 to 5, one slide each | about 8 min each | the answers, the theme map | the written answers on the left; on the right the steps: one or two short questions for the report section it feeds, designed backwards from what that section needs, each asking one thing, never the written question again; before them the open discussion ("what you agree, what you differ, what comes to mind") only where those questions differ from the written one; those who haven't answered in writing speak first; for each step the host records, the assistant writes each person's words into their Said today slot and the agreed answer into the step, reads it back for a yes, and the host checks it off |
+| Break | 10 to 15 min | today's slides | the room steps away; the assistant rewrites report v1 from the agreed answers on the slides |
+| Report v1, written in the break from these slides | 15 min | report v1, its to-discuss notes, today's slides | the report itself on the left, live in a frame (its own reload line removed); on the right the steps: read it quietly (about five minutes); feedback, round 1, "What must change?" in the speaking order, while the assistant changes the report as people speak; endorse, by name, "Ready to publish?". If anyone doesn't endorse yet, the assistant adds another feedback round step, live, until everyone does. Parked points sit at the bottom of this slide ("Nothing parked yet." until the room parks one) and are settled in its feedback round: into the report, or into the notes for later |
+| Congratulations | last 5 min | the day | the celebration, never planning: the logo, a big "Congratulations", one line on what we achieved, one line of the team's own framing, What we built (filled from the day); no step and no checkbox, only celebration; arriving on it sets off a short burst of confetti (a project may add its own animation). No open-questions slide |
 
 Out of scope, every time: planning. No roadmap, no KPIs, no budgets: when talk turns to structure, roles,
 sales or money, point at the scope line and park it in the review slide's Parked points, to settle into the notes for the next chapter.
@@ -107,6 +108,16 @@ What those runs taught, kept in this kind:
   of four questions: build from the record, walk it through, get it approved the evening before.
 - One discussion per step, and short questions that each ask one thing, so nobody rambles; tag each answer
   "Written (date)" or "Said today".
+- Design the short questions backwards from the report: for each slide, what its section needs that the
+  answers and the talk won't give. Walk the lead through them one slide at a time, in chat. No ranking or
+  superlatives ("proudest", "most important"), and never the written question again: "Which bigger stories
+  are we part of?" became "Which story do we tell in the report?".
+- The open prompt only where it adds something: where the short questions restate the written one, drop it.
+- Questions, then a break in which the assistant writes the report, then the report on screen to review.
+- A celebration ends on celebration: no step, no checkbox, no planning on the last slide.
+- The lead found every real problem walking through the page slide by slide in their own browser the
+  evening before: small grey questions, a pointless slide, a report slide without the report, planning at
+  the end. Whatever slide nobody can explain is cut.
 - A page that reloads itself flickers and loses the place: serve it over http and let it swap in the edits.
 - The facilitator's notes on the shared screen confuse the room: keep them in comments.
 - Show a two-line gist on screen and fold the full answer; each member approves their own gist.

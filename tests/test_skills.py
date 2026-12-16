@@ -209,7 +209,7 @@ class SkillsTest(unittest.TestCase):
                        "python3 -m http.server", "Write the agreed answer", "The host checks the step off",
                        "never set `is-current`", "Never into the written answer",
                        "Nothing on screen is for the facilitator alone", "Keep the last 10 minutes",
-                       "## The celebration", "Shall we publish it?", "settled in the feedback round",
+                       "## The celebration", "Ready to publish?", "settled in the feedback round",
                        "agreed the direction", "\"I'm good\" is not one", "as it stands on\nscreen"):
             self.assertIn(needed, run)
         for needed in ("Out of scope today", "Roles", 'class="ws-asked">We answered:', "Written {{D Mon}}",
@@ -219,7 +219,7 @@ class SkillsTest(unittest.TestCase):
                        'id="ws-i-decide"', 'class="ws-check"', "localStorage", "data-workshop-live",
                        "class=\"masthead-logo\"", 'class="ws-head"', 'aria-label="Next slide"', 'class="ws-doc"',
                        "<iframe", "querySelectorAll('.ws-doc iframe')", 'class="ws-parked-list"></ul>',
-                       'id="celebrate"', "Shall we publish it?", "prefers-reduced-motion", 'id="readback"'):
+                       'id="celebrate"', "Ready to publish?", "prefers-reduced-motion", 'id="readback"'):
             self.assertIn(needed, page)
         # Nothing for the facilitator alone on the shared screen, no reload, no colour of one project's own.
         for gone in ("data-round", "workshop-round-line", "Second round", "Up next", "location.reload(",
@@ -259,7 +259,7 @@ class SkillsTest(unittest.TestCase):
 
     def test_document_on_screen_and_interviewer_mode(self):
         run = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
-        for needed in ("## Question slides", "## Reviewing a document, in rounds, until we agree", "after the\nquestion slides, never in their place",
+        for needed in ("## Question slides", "## Reviewing a document, in rounds, until we agree", "**a break**, never in their place",
                        "Feedback, round 2", "reloads only the frame",
                        "## The endorsement round", "both versions side by side", "exploration notes",
                        "change log", "give <run id> workshop --person <id> --note", "Endorsing afterwards",

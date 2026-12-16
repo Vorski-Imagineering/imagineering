@@ -25,9 +25,10 @@ where everyone can see it, read the brief on slide 1 aloud, including the **scop
 
 This is how every question workshop runs, the State of the Nation's included, unless the kind says otherwise.
 
-- **Serve the page over http** from the project folder, so edits show without a reload:
-  `python3 -m http.server 8765 --bind 127.0.0.1` (in the background), then open
-  `http://127.0.0.1:8765/<page path>`. The host shares that page on screen and everyone talks on the call.
+- **Serve the page over http** from the repository's root, so edits show without a reload: start
+  `python3 -m http.server 8765 --bind 127.0.0.1` in **a terminal tab the host keeps open** for the whole
+  workshop (an app's preview server can stop when its browser pane resets, and the page vanishes), and give
+  the host the localhost address, `http://127.0.0.1:8765/<page path>`, never the file path. The host shares that page on screen and everyone talks on the call.
   Every 2 seconds the page swaps in the slides and styles that changed in the file, with no reload: nothing
   flickers, the place on the slide stays, and the steps checked off stay checked. Opened as a file, the page
   shows but doesn't update.
@@ -36,16 +37,18 @@ This is how every question workshop runs, the State of the Nation's included, un
 - **You write it onto the page**, on the current slide only, and leave earlier slides as they were.
 - **The host checks the steps off** on screen, with the round button on each step. The first step not done
   is highlighted as the current one; the page does that itself, so never set `is-current` or `is-done` in
-  the file.
+  the file. What's checked off is kept **in that browser** only: tell the host to run the workshop from the
+  browser they will present from.
 - **Nothing on screen is for the facilitator alone.** Your notes stay in the page's comments and in chat.
 
 ## Question slides
 
 Each question slide has one heading, the question we answered ("We answered: ..."). On the left, everyone's
 written answer, each with a **Said today** slot under it. On the right, in a panel that stays in view, the
-**steps**: step 1 is always the open discussion ("Discuss what you agree, what you differ, what comes to
-mind."), then one or two short questions that each ask one thing (for State of the Nation, what the report
-section needs). Each step shows its icon (a question mark, with a badge for its kind: discuss, report or
+**steps**: one or two short questions that each ask one thing (for State of the Nation, what the report
+section needs), and before them the open discussion ("Discuss what you agree, what you differ, what comes to
+mind.") only where the slide has one: where the short questions restate the written question, answering
+them with everyone's answers on screen is the discussion. Each step shows its icon (a question mark, with a badge for its kind: discuss, report or
 decide), the speaking order, and an answer slot that stays hidden until you write in it.
 
 For each step:
@@ -53,7 +56,7 @@ For each step:
 1. **Open it.** Move the page to the slide (its `#id`). Say the step's question in chat and, if voice is
    wanted, read it aloud by playing it yourself (on macOS, `say`); stop speaking when asked. Name who speaks
    first. Then the host records.
-2. **Write what each person said** (on the open discussion). When the recording arrives, write each
+2. **Write what each person said** (on the first step). When the recording arrives, write each
    person's words into their own Said today slot, `<div class="ws-said" data-said="<their id>">`, by name and
    in their words: `<span class="ws-source">Said today</span>` and a gist of two lines, the full words folded
    in `<details>` when they are long. Never into the written answer: what was written and what was said stay
@@ -86,10 +89,11 @@ Variations, when the group asks or the slide calls for it:
 
 ## Reviewing a document, in rounds, until we agree
 
-Wherever a workshop ends in endorsing a written document (the State of the Nation's report), after the
-question slides, never in their place. The **review slide** shows the document itself on the left, live in a
+Wherever a workshop produces a written document (the State of the Nation's report), after the question
+slides and **a break**, never in their place. In the break, write the document from the slides (for the State
+of the Nation, report v1 from the agreed answers), so the review slide shows what the room just said. The **review slide** shows the document itself on the left, live in a
 frame, and on the right the steps: **Read** (quietly, about five minutes), **Feedback, round 1** ("What must
-change?", in the speaking order) and **Endorse** ("Do you endorse the report as it now stands?"). The
+change?", in the speaking order) and **Endorse** ("Ready to publish?"). The
 workshop page checks the document every 2 seconds and, when it changes, reloads only the frame and keeps its
 place; so the document must have no reload line of its own (it would flicker in the frame). Everyone talks
 on the call, and whatever is meant for the document is said to the host's assistant: you. You are **the editor**, the only one who changes the
@@ -140,7 +144,7 @@ before anything is recorded as agreed.
 
 Where the kind's agenda ends with one. Endorsement is a yes to a **written document**: call it by name, one
 person at a time, on the document **as it stands on
-screen**, with the day's changes in it: "Do you endorse the report as it is now?" Each says "I endorse it",
+screen**, with the day's changes in it: "Ready to publish?" Each says "I endorse it",
 "I endorse it with this change", or "not section 4, because...". "I'm good" or a nod is not endorsement: ask
 again for the words. If the document on screen doesn't yet have the day's changes, what the room gives is
 "agreed the direction", and endorsement follows on the revised document by a date the lead sets. The host
@@ -173,10 +177,10 @@ Giving the step means "endorsed": a part given is a part done. So an objection i
 
 A closing or celebratory workshop ends on celebration, never planning. On its last slide, write into What we
 built what the day showed we built, in a line or two, and read out the line on what we achieved and the
-team's own framing. Then the one step: "Shall we publish it?". When the room says yes, the host checks it
-off and a short burst of confetti follows (none for anyone whose system asks for less motion). Write the
-answer, by name, into the step's slot. Don't open new topics here: anything still open is already in the
-review slide's Parked points, settled there or into the notes.
+team's own framing. There is no step and nothing to check: the question of publishing was the review slide's
+last, "Ready to publish?". Arriving on the slide sets off a short burst of confetti (none for anyone whose
+system asks for less motion); a project may add its own animation. Don't open new topics here: anything
+still open is already in the review slide's Parked points, settled there or into the notes.
 
 ## When the last slide is done
 

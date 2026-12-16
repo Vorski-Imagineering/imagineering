@@ -64,9 +64,30 @@ kind of workshop.
 - **A celebration ends on celebration, never planning.** The State of the Nation's last slide, and any
   closing workshop's, is a celebration: the theme's logo, "Congratulations", one line on what was achieved,
   one of the team's own framing, What we built (filled from the day), and one step, Publish ("Shall we
-  publish it?"), which sets off a short burst of confetti (none with reduced motion). The open-questions slide
+  publish it?"), which sets off a short burst of confetti (none with reduced motion). (Replaced the same
+  evening: the celebration has no step, and publishing is asked on the review slide.) The open-questions slide
   is gone from the State of the Nation: points parked during the day sit at the bottom of the review slide
   ("Nothing parked yet." until then) and are settled in its feedback round.
+- **The final learnings from the State of the Nation's preparation** (16 December 2026, the evening before):
+  - **Questions designed backwards from the output.** `plan-workshop` names, slide by slide, what the
+    output needs that the answers and the talk won't give, writes the short questions to fill exactly that,
+    and walks the lead through them one slide at a time in chat. Short and pointed, one thing each, no
+    ranking or superlatives, never the written question again ("Which story do we tell in the report?",
+    not "Which bigger stories are we part of?").
+  - **The open prompt only where it adds something.** "Discuss what you agree, what you differ, what
+    comes to mind" goes first only where the short questions differ from the written question; this
+    replaces "step 1 is always the open discussion", and `workshop-ready` no longer asks for it. It now
+    flags a step that repeats the written question word for word.
+  - **Questions, a break, then the document.** In the break the assistant writes the document from the
+    slides; the review slide ends on "Ready to publish?".
+  - **The celebration is pure celebration.** No step and no checkbox: the confetti comes on arriving at
+    the slide. This replaces the Publish step on the celebration slide described below.
+  - **Every slide has a focusable `h2`** (the slide script moves to it); step questions are `h3`.
+    `workshop-ready` flags a slide without one.
+  - **Served from a terminal tab the host keeps open**, at the localhost address, never the file path; and
+    the steps checked off are kept per browser, so the host runs it from the browser they present from.
+  - **The walkthrough is slide by slide, in the lead's own browser**: the lead says what each slide is for,
+    and whatever nobody can explain is cut.
 - **No reload.** The workshop page no longer reloads itself every 5 seconds (it flickered and lost the
   place): served over http, it swaps in the slides and styles that changed every 2 seconds. Opened as a
   file it shows but doesn't update. `publish-check` refuses a page that still carries the live-edit script.

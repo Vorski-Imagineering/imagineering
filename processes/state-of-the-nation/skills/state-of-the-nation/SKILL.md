@@ -188,10 +188,12 @@ place of the discussion, and the report never replaces the workshop.
    questions in word for word, and builds the page from `state-of-the-nation/workshop.html` into
    `<folder>/workshop.html`: why we're here, our year in short, one slide per question ("We answered:
    <question>" as its heading, everyone's written answers on the left with a Said today slot under each, and
-   on the right the steps: the open discussion, then one or two short questions for the report section it
-   feeds, those who haven't answered speaking first), then the review of report v1 (the report itself on the
-   left, live in a frame; on the right: read, feedback in rounds, endorse; parked points at its bottom), and
-   the celebration: "Congratulations", and one step, publish. It ends on celebration, never planning. Before building it,
+   on the right the steps: one or two short questions for the report section it feeds, designed backwards
+   from what that section needs, with the open discussion first only where they differ from the written
+   question, those who haven't answered speaking first), then a break in which you write report v1 from the
+   slides, then its review (the report itself on the left, live in a frame; on the right: read, feedback in
+   rounds, "Ready to publish?"; parked points at its bottom), and the celebration: "Congratulations", with no
+   step to check. It ends on celebration, never planning. Before building it,
    say in a few lines what the page will hold and get the lead's yes.
 2. **The lead walks through the page and approves it the evening before**, one yes per item, which
    `plan-workshop` records on the page's record.
@@ -202,8 +204,8 @@ place of the discussion, and the report never replaces the workshop.
 4. **On the day, `run-workshop`**, run by the host (the lead, or whoever they ask). It refuses to start on a
    page that isn't approved. It is held live in Claude: the host serves the page over http and records each discussion, the assistant
    writes each person's words and the agreed answer onto the slide and reads it back, and the host checks
-   each step off; the page swaps in each edit with no reload. It follows the kind's agenda: the question slides,
-   then the review of report v1: the room reads it, gives feedback in rounds while the assistant changes the
+   each step off; the page swaps in each edit with no reload. It follows the kind's agenda: the question slides, a break in which you
+   rewrite report v1 from them, then its review: the room reads it, gives feedback in rounds while the assistant changes the
    report in the frame, and endorses it by name; another feedback round follows until everyone endorses.
 5. **Missing answers** are settled in `plan-workshop`'s readiness stage, not on the day. The lead chooses,
    and the choice is recorded on the Reflect step
