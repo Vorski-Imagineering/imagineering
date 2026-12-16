@@ -1362,11 +1362,30 @@ def cmd_sotn_ready(args):
 
 def register_sotn_ready(sub, common):
     p = sub.add_parser("sotn-ready", parents=[common],
-                       help="is a State of the Nation flow ready for its editorial workshop: answers, theme map, "
-                            "report v1, live page (reads only)")
+                       help="is a State of the Nation flow ready for its workshop: answers, theme map, report v1, "
+                            "the approved workshop page (reads only)")
     p.add_argument("run", help="the flow's id")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_sotn_ready)
+
+
+def cmd_workshop_ready(args):
+    from holonlib import workshopready
+
+    project = Project.find(args.root)
+    result = workshopready.check(project, args.run)
+    show(args, result, workshopready.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_workshop_ready(sub, common):
+    p = sub.add_parser("workshop-ready", parents=[common],
+                       help="is a flow's workshop page ready for the room: recorded, filled, the questions word for "
+                            "word, the project's theme, live, approved (reads only)")
+    p.add_argument("run", help="the flow's id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_workshop_ready)
 
 
 def cmd_chat_export(args):
@@ -1504,6 +1523,7 @@ def register_move_documents(sub, common):
 
 
 EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site, register_sotn_ready,
+                  register_workshop_ready,
                   register_chat_export, register_documents_folder, register_move_documents]
 
 
@@ -1531,7 +1551,7 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_chat_export):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_workshop_ready, cmd_chat_export):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")

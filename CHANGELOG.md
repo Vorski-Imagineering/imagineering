@@ -10,6 +10,95 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 16 December 2026: every workshop starts from plan-workshop, and each journey supplies its kind
+
+Twice a State of the Nation workshop went wrong the same way: on 15 December (Emet) and while preparing The
+Coherence Company's on 16 December, when an assistant followed the State of the Nation skill alone ("run the
+editorial workshop on report v1, never question slides"), skipped `plan-workshop`, and spent the evening
+writing the final report instead of the workshop page. The workshop the lead actually ran went through
+everyone's answers question by question, then where report v1 stood. This makes that the rule, for every
+kind of workshop.
+
+- **One way in.** A journey with a workshop step hands it to `plan-workshop`, never straight to
+  `run-workshop`. `plan-workshop` starts by asking `workshop-ready` where things stand and routes on: plan,
+  hold, write up, or an endorsement afterwards. The State of the Nation's `workshop` step (now named
+  "Workshop") points at `plan-workshop`.
+- **Workshop kinds.** Each journey supplies its workshop as a kind, `templates/workshop-kind.md`: the step,
+  outcome, inputs, questions, agenda, page template, readiness check, outputs, what follows, and a worked
+  example that ran well, which the assistant reads before building. The contract is
+  `processes/workshop/KINDS.md`. The Workshop journey has the general kind; the State of the Nation has its
+  own.
+- **The State of the Nation workshop, as it ran:** why we're here, our year in short, one slide per question
+  ("We answered: <question>" as its heading, everyone's written answers with a Said today slot under each,
+  the steps to check off, those who haven't answered first), where report v1 stands, the endorsement round, open
+  questions. New templates: `state-of-the-nation/workshop.html` (the page) and
+  `state-of-the-nation/workshop-example.html` (a worked example, a made-up team). The report is rewritten
+  from the discussion (v2), and each member endorses the written report. Missing answers are settled before
+  the day: wait, interview, they answer in the room and speak first, or go on without them.
+- **Held live in Claude, by default for every question workshop.** The host serves the workshop page over
+  http (`python3 -m http.server`), shares it, and presses record in Claude for each discussion; the talk
+  arrives in the chat, and the assistant writes each person's words into their Said today slot (kept apart
+  from the written answers) and the agreed answer into the step's slot, and reads it back for a yes. The host
+  checks each step off on screen; the first step not done is highlighted, kept per slide in the browser.
+- **The question slide Victor approved.** "We answered: <question>" as its one heading, large, full width.
+  On the left the written answers, one card per person. On the right, in a panel that stays in view, the
+  steps: the open discussion ("Discuss what you agree, what you differ, what comes to mind.") and then one
+  or two short questions that each ask one thing, each with a big question mark whose badge says its kind
+  (discuss, report, decide; inline SVG, not emoji), a numbered label, the speaking order and an answer slot
+  hidden until written in. The structure is the plugin's, the look each project's theme: colours, fonts and
+  logo come from its `theme.css`, with the default theme's where it lacks one, and every class starts with
+  `ws-` so no theme's own classes (`.steps`, `.step`, `.quote`) reach it. Nothing on screen is for the
+  facilitator alone: the round cards (round lines, analysis, a second round) and What we heard are gone.
+- **One compact header** in view above every slide, about 60 pixels high instead of 400: the theme's logo,
+  the organisation's name, the title in small serif ("<flow title> · Workshop") and the date on the left;
+  "Slide n of m", a progress bar in the accent colour and arrow buttons on the right, with the speaker timer
+  when it's on. The lede is gone: the purpose is on slide 1. Below 900 pixels the name and the date hide.
+- **A review slide for a written document**, wherever a workshop ends in endorsing one (the State of the
+  Nation's report, where it replaces "Where report v1 stands" and the endorsement slide): the document itself
+  on the left, live in a frame, and the steps on the right: read (about five minutes), feedback round 1
+  ("What must change?"), endorse ("Do you endorse the report as it now stands?"). The assistant changes the
+  document as people speak and adds another feedback round, live, while anyone doesn't endorse. The page
+  checks the document every 2 seconds and reloads only the frame, keeping its place; the live swap changes
+  only that slide's steps, never the frame. The report template no longer reloads itself, and
+  `workshop-ready` checks the document is beside the page and has no reload line.
+- **A celebration ends on celebration, never planning.** The State of the Nation's last slide, and any
+  closing workshop's, is a celebration: the theme's logo, "Congratulations", one line on what was achieved,
+  one of the team's own framing, What we built (filled from the day), and one step, Publish ("Shall we
+  publish it?"), which sets off a short burst of confetti (none with reduced motion). The open-questions slide
+  is gone from the State of the Nation: points parked during the day sit at the bottom of the review slide
+  ("Nothing parked yet." until then) and are settled in its feedback round.
+- **No reload.** The workshop page no longer reloads itself every 5 seconds (it flickered and lost the
+  place): served over http, it swaps in the slides and styles that changed every 2 seconds. Opened as a
+  file it shows but doesn't update. `publish-check` refuses a page that still carries the live-edit script.
+- **`workshop-ready` checks the slides**: a Said today slot per person, every step with its icon, speaking
+  order, answer slot and check button, the open discussion first, no step marked current in the file, no
+  round cards, and the live-edit script instead of a reload line.
+- **Gates.** Before building anything big the assistant says in a few lines what it will build and waits for
+  the lead's yes. The lead walks through and approves the page the evening before; the approval is recorded
+  on the page's record (`approved`). `run-workshop` refuses to start without it.
+- **`holon.py workshop-ready <run>`** (reads only), for any workshop: a page recorded on the flow, nothing left
+  to fill, no template guidance showing, every questionnaire question on the page word for word, the
+  project's theme linked, the page live, the lead's approval. **`sotn-ready`** now includes it in place of the
+  report's live-page check.
+- **Editorial mode is gone as a separate path.** Changing a document on screen is now the review slide in
+  `run-workshop`, after the question slides, never in their place.
+- **The report template takes the project's theme.** It links `.imagineering/viewer/theme.css` (set by `holon
+  template` for where it lands) and uses the theme's colours and fonts, with the default theme's values only
+  when a project has none. Its opening comment contained a comment marker, which ended it early and put the
+  template's guidance on the page; fixed, and a test now checks every template for it. The publish step says
+  to send the theme with the public copy.
+- **The workshop page template** is in presenter mode by default (no masthead or footer, bigger text, the full
+  width), and says "To say in the room" for answers still to come.
+- **Plugin rule:** the conflict check in this repository's `AGENTS.md`: when a learning changes a skill,
+  search the whole plugin for every place that says otherwise and change it.
+- **A test runs the journey:** `tests/test_workshop_journey.py` starts a State of the Nation flow on a sample
+  project, records the answers, copies the report and the workshop page with `holon template`, checks the
+  page with `workshop-ready` and `sotn-ready` before and after the lead's approval, renders both pages in a
+  headless browser when one is there to check the theme's colours reach them, and fails if any of the old
+  workshop rules is left anywhere in the plugin.
+
+No data migration: `approved` is a field every record already has.
+
 ## 16 December 2026: documents go where people look for them
 
 - **The rule:** a flow's documents (reports, baselines, invitations, questionnaires, workshop pages, notes) go
@@ -58,7 +147,8 @@ change it makes, and `migrations.json` lists them in order.
   time, now with what is out of scope today and the roles), readiness (who has answered, the seal, the
   lead's choice recorded on the run), the questions word for word, the page, a walkthrough as the room will
   see it, and an approval with one yes per item. Only then is `prepare` given, at least a day before.
-- **Mode first:** a workshop on a document goes to editorial mode; if the document isn't written yet, write it
+- **Mode first** (replaced the same day: every workshop starts from `plan-workshop` and its kind, see above):
+  a workshop on a document goes to editorial mode; if the document isn't written yet, write it
   first.
 - **The page** has a scope line and roles on the brief, a round line on every round, gists tagged
   `Written (date)` or `Said today` with the full text folded, a "What we agreed" slide for the last 10
@@ -79,6 +169,7 @@ change it makes, and `migrations.json` lists them in order.
   at the source.
 - **`holon sotn-ready <run>`** (reads only): answers, theme map, report v0 or v1, live page, and what to do
   next. `run-workshop` runs it before editorial mode and never puts question slides in the report's place.
+  (Replaced the same day: the workshop goes through the answers question by question, then the report.)
 - **When answers are missing on the day** the lead chooses (wait, interview, open with a question round, go
   on), recorded on Reflect; `run-workshop` has the fallback agenda.
 
@@ -210,7 +301,7 @@ change it makes, and `migrations.json` lists them in order.
   team), an editorial workshop that ends with endorsement by name, and publish (a page and a two-page PDF).
   The steering skill `state-of-the-nation` does the lead's steps; its prompts, questions and invitation are
   templates, so their wording can change without changing the skill.
-- **`run-workshop` has an editorial mode.** The host's assistant edits a document live with the room, section
+- **`run-workshop` has an editorial mode** (since 16 December 2026, a slide technique after the question rounds). The host's assistant edits a document live with the room, section
   by section: highlights what changed, shows both versions when two people disagree, parks real
   disagreements in the exploration notes, keeps a change log, and records each endorsement on the flow.
   The question rounds are unchanged.

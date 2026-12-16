@@ -17,8 +17,8 @@ It's light, and I hope it's fun:
 
 - **Ten to fifteen minutes on your own** by [answers by]: five questions about our year and what's next,
   talked through with your AI or written down. There are no wrong answers. We're after your own view.
-- **One hour together** on [workshop day and time]: we'll read the draft report the AI wrote from all our
-  answers, make it ours, and send it out.
+- **One hour together** on [workshop day and time]: we'll go through our answers question by question,
+  then see where the draft report stands, make it ours, and send it out.
 
 **To answer:** open the [project] project in Claude Code (or Codex) and paste this:
 

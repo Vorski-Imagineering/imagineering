@@ -11,11 +11,18 @@ maturity: draft
 
 ## How it goes
 
-1. **Prepare the workshop** (the person who calls it), at least a day before, as a path with gates: **frame** (the outcome, decide or inform, who is in the room, what happens if it falls short, the constraints, what is out of scope today, the roles), **readiness** (who has answered beforehand, and the lead's choice if anyone hasn't), the **questions** word for word, the **page** (one slide per step, each with its round line, speaking order, time box and approved gists, and a readback slide for the last 10 minutes), a **walkthrough** as the room will see it, and **approval**, one yes per item. A workshop on a document goes to editorial mode instead. The assistant offers to invite the members.
-2. **Hold the workshop** (the members). For each slide: the question, everyone's answer in turn, what they share and where they differ, a follow-up round, a readback. The group says when to move on.
+1. **Prepare the workshop** (the person who calls it), at least a day before, as a path with gates: **frame** (the outcome, decide or inform, who is in the room, what happens if it falls short, the constraints, what is out of scope today, the roles), **readiness** (who has answered beforehand, and the lead's choice if anyone hasn't), the **questions** word for word, the **page** (one slide per question: "We answered: <question>" as its one heading, the written answers and their approved gists on the left with a Said today slot under each, and on the right the steps to check off, the open discussion first and then one or two short questions that each ask one thing; and a readback slide for the last 10 minutes), a **walkthrough** with the lead as the room will see it, and **approval**, one yes per item, the evening before at the latest. Before building the page the assistant says in a few lines what it will build and waits for a yes. The assistant offers to invite the members.
+2. **Hold the workshop** (the members), live in Claude, only on an approved page. The host serves the page over http, shares it, and records each discussion in Claude; the assistant writes each person's words into their Said today slot and the agreed answer into the step, and reads it back for a yes; the host checks the step off. The page swaps in each edit every 2 seconds, with no reload. The group says when to move on.
 3. **Write it up** (anyone). A summary with the open questions, and the decisions and to-dos, each checked with its people before it is recorded. The summary ends with **What we'd do differently**, which the next workshop's design reads.
 
 **Afterwards** the assistant may suggest a questionnaire, a meeting or another workshop. Nothing starts by itself.
+
+**Workshops in other journeys.** Many journeys hold a workshop (State of the Nation, planning a chapter, a
+design session, a retro, a client workshop). Each supplies a workshop **kind**: its step, outcome, inputs,
+questions, agenda, page template, readiness check, outputs, what follows and a worked example that ran well
+(`templates/workshop-kind.md` in the journey; the contract is `KINDS.md` here). The same two skills prepare
+and hold all of them: a journey's workshop step always goes to `plan-workshop` first. This journey's own
+kind is the general one.
 
 ## What it makes
 

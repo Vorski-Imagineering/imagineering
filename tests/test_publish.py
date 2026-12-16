@@ -160,12 +160,15 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         self.endorse("ana")
         self.endorse("ben")
         page = (PLUGIN / "processes" / "state-of-the-nation" / "templates" / "report.html").read_text(encoding="utf-8")
-        self.write_report(page.replace("{{", "").replace("}}", ""))
+        self.write_report(page.replace("{{", "").replace("}}", "").replace(
+            "</body>", "<script>setTimeout(function () { location.reload(); }, 5000);</script></body>"))
         code, out, _ = self.check()
         self.assertEqual(code, 1)
         self.assertIn("FAIL  workshop parts", out)
         self.assertIn('class "workshop-only"', out)
         self.assertIn("the workshop's reload line", out)
+        self.write_report(CLEAN.replace("</body>", "<script data-workshop-live>/* live */</script></body>"))
+        self.assertIn("the workshop's live-edit script", self.check()[1])
         self.write_report(CLEAN.replace("<h2>Who", '<h2 class="changed">Who'))
         self.assertIn('class "changed"', self.check()[1])
 

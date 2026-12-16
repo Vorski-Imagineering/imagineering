@@ -4,6 +4,11 @@
 request, against the plugin at commit `140de19`. Version 1 (the proposal) was reviewed by Victor the
 same day. This version takes in his review and adds the design and the build plan.*
 
+*Replaced in part on 16 December 2026: the workshop (step 4) no longer runs in editorial mode in place of
+question rounds. It is prepared with `plan-workshop` from the journey's workshop kind
+(`processes/state-of-the-nation/templates/workshop-kind.md`): the answers question by question, then where
+report v1 stands, then endorsement. See CHANGELOG, 16 December 2026.*
+
 Source: the ChatGPT thread "End of The Year Update plan" in The Coherence Company project, exported on
 12 December 2026 (six messages). A local copy is in `docs/sources/` and isn't committed.
 
