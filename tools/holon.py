@@ -1389,6 +1389,84 @@ def register_workshop_ready(sub, common):
     p.set_defaults(func=cmd_workshop_ready)
 
 
+def _workshop_page(project, args):
+    from holonlib import directory, workshopready
+    if getattr(args, "page", None):
+        page = Path(args.page)
+        page = page if page.is_absolute() else Path.cwd() / page
+    else:
+        run = project.require(args.run, "run")
+        found = workshopready.workshops(project, run)
+        files = directory.paths(found[0]) if found else []
+        if not files:
+            raise Refused(f"no workshop page recorded on {run['id']}: prepare it with plan-workshop")
+        page = project.root / files[0]
+    if not page.is_file():
+        raise Refused(f"the workshop page {page} isn't there")
+    return page
+
+
+def cmd_workshop(args):
+    from holonlib import workshoplive as live
+
+    if args.page and args.run and not args.text:
+        args.text, args.run = args.run, None  # with --page, the one positional is the text
+    if not args.page and not args.run:
+        raise Usage("give the flow's id, or --page with the page file")
+    project = Project.find(args.root)
+    page = _workshop_page(project, args)
+    full = args.full
+    if full == "-":
+        full = sys.stdin.read()
+    people = split_ids(args.by) if args.by else []
+    try:
+        if args.action == "serve":
+            return live.serve(project.root, page, args.port)
+        actions = {
+            "say": lambda: live.say(page, args.person, args.gist, full, args.slide, args.step),
+            "propose": lambda: live.propose(page, args.text, args.step, args.slide),
+            "agree": lambda: live.agree(page, args.step, people, args.slide, args.text),
+            "left-open": lambda: live.left_open(page, args.step, args.slide, args.text),
+            "ask": lambda: live.ask(page, args.text, args.slide),
+            "answer": lambda: live.answer(page, args.question, args.text, args.slide),
+            "park": lambda: live.park(page, args.text, args.slide),
+            "readback": lambda: live.note(page, args.card, args.text),
+            "close": lambda: live.close(page),
+            "reset": lambda: live.reset(page),
+            "summary": lambda: live.summary(page),
+            "state": lambda: live.load(page),
+        }
+        result = actions[args.action]()
+    except live.Refused as problem:
+        raise Refused(str(problem))
+    if args.action == "state":
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return
+    show(args, result, live.report_lines(args.action, result))
+
+
+def register_workshop(sub, common):
+    p = sub.add_parser("workshop", parents=[common],
+                       help="hold a workshop live: serve its page, and put on screen what the room says, the "
+                            "proposals and their yes, added questions, parked points; every change logged")
+    p.add_argument("action", choices=["serve", "say", "propose", "agree", "left-open", "ask", "answer", "park",
+                                      "readback", "close", "reset", "summary", "state"])
+    p.add_argument("run", nargs="?", help="the flow's id (its workshop record gives the page)")
+    p.add_argument("text", nargs="?", help="the proposal, question, point or item, as the room sees it")
+    p.add_argument("--page", help="the page file, instead of the flow's workshop record")
+    p.add_argument("--slide", help="the slide's id (default: the slide on screen)")
+    p.add_argument("--step", help="the step's number on its slide, from 1")
+    p.add_argument("--person", help="say: whose words, by id")
+    p.add_argument("--gist", help="say: one or two lines in their words, for the screen")
+    p.add_argument("--full", help="say: the full words (- reads them from standard input)")
+    p.add_argument("--by", help="agree: everyone who said yes, comma separated ids")
+    p.add_argument("--question", help="answer: the added question's id (q1, q2 ...)")
+    p.add_argument("--card", choices=["agreed", "decisions", "todos"], help="readback: which card")
+    p.add_argument("--port", type=int, default=8765, help="serve: the port (default 8765)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_workshop)
+
+
 def cmd_chat_export(args):
     from holonlib import chatexport
 
@@ -1524,7 +1602,7 @@ def register_move_documents(sub, common):
 
 
 EXTRA_COMMANDS = [register_timelog, register_subprojects, register_grow, register_publish_check, register_site, register_sotn_ready,
-                  register_workshop_ready,
+                  register_workshop_ready, register_workshop,
                   register_chat_export, register_documents_folder, register_move_documents]
 
 

@@ -59,7 +59,7 @@ sales or money, point at the scope line and park it in the review slide's Parked
 
 ## Page
 
-Held live in Claude (see `run-workshop`): the host serves the page over http and records each discussion.
+Held live in Claude (see `run-workshop`): the host serves the page with `holon workshop serve` and records each discussion.
 `state-of-the-nation/workshop.html`, copied into the flow's folder as `<folder>/workshop.html`, beside the
 report: `python3 .imagineering/holon template state-of-the-nation/workshop.html <folder>/workshop.html`.
 
@@ -67,7 +67,7 @@ report: `python3 .imagineering/holon template state-of-the-nation/workshop.html 
 
 - `python3 .imagineering/holon sotn-ready <run id>` the day before and an hour before: answers, the theme
   map, report v1, and the workshop page (recorded, approved, the five questions word for word, the theme
-  linked, the live-edit script in place, a Said today slot for each person and the steps on every question slide). It includes `workshop-ready`.
+  linked, the shared design and live script linked, a Said today slot for each person and the steps on every question slide). It includes `workshop-ready`.
 - **Missing answers.** The lead chooses, before the page is built, and the choice is recorded on the Reflect
   step (`step <run id> reflect --band finished --state "<the choice>" --why "<lead>'s call"`):
   **wait** (move the workshop); **interview them** before the day (the answer prompt, about 15 minutes);
@@ -118,7 +118,7 @@ What those runs taught, kept in this kind:
 - The lead found every real problem walking through the page slide by slide in their own browser the
   evening before: small grey questions, a pointless slide, a report slide without the report, planning at
   the end. Whatever slide nobody can explain is cut.
-- A page that reloads itself flickers and loses the place: serve it over http and let it swap in the edits.
+- A page that reloads itself flickers and loses the place: serve it with `holon workshop serve`, which pushes each change.
 - The facilitator's notes on the shared screen confuse the room: keep them in comments.
 - Show a two-line gist on screen and fold the full answer; each member approves their own gist.
 - The agenda drifted into planning: keep the scope line on the first slide and point at it.

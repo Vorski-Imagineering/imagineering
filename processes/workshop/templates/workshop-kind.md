@@ -42,7 +42,7 @@ discussed so far possible?"). One question per slide.
 
 ## Page
 
-Held live in Claude (see `run-workshop`): the host serves the page over http and records each discussion.
+Held live in Claude (see `run-workshop`): the host serves the page with `holon workshop serve` and records each discussion.
 `workshop/workshop.html`, copied into the flow's folder as `<folder>/<slug>.html`:
 `python3 .imagineering/holon template workshop/workshop.html <folder>/<slug>.html`.
 

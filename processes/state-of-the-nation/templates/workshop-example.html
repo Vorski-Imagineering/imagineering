@@ -11,116 +11,7 @@
 <title>State of the Nation 2026: our workshop</title>
 <link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
 <script src="../../.imagineering/viewer/holon-pages.js"></script>
-<style>
-/* The look comes from the project's theme (.imagineering/viewer/theme.css): its --accent, --ink, --ink-soft,
-   --rule, --surface, --serif and --sans, with the plugin's defaults where a theme lacks one. Every class of
-   this page starts with ws- or workshop-, so no theme's own classes (.steps, .step, .quote) reach it. */
-:root {
-  --ws-accent: var(--accent, #2747c9);
-  --ws-ink: var(--ink, #1f2933);
-  --ws-soft: var(--ink-soft, #52606d);
-  --ws-rule: var(--rule, #d9dee4);
-  --ws-surface: var(--surface, #ffffff);
-  --ws-ghost: color-mix(in srgb, var(--ws-accent) 9%, var(--ws-surface));
-  --ws-serif: var(--serif, Georgia, serif);
-  --ws-sans: var(--sans, system-ui, sans-serif);
-}
-.workshop-slide { scroll-margin-top: calc(var(--ws-head) + .75rem); }
-.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; max-width: none; text-wrap: wrap; }
-.workshop-timer { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.workshop-answers { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .5rem 1rem; font-size: 1.25rem; line-height: 1.5; }
-.workshop-answers dd { margin: 0; }
-.workshop-answers dt { font-weight: 600; }
-/* Presenter mode, for a screen in a room: no masthead, footer or assistant bar, bigger text, the full width. */
-.masthead, .footer, .banner, .dock { display: none !important; }
-html { font-size: 125%; }
-.page { max-width: none; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
-.workshop-slide .prose { font-size: 1.3rem; line-height: 1.5; }
-/* A card still empty shows nothing, so no label reads as one more question. */
-.workshop-slide .card:has(> .list:empty) { display: none; }
-/* A question slide: the question we answered is the one heading, large, in full ink, the full width. */
-.workshop-slide h2.ws-asked { font: 400 clamp(2rem, 3.6vw, 3rem)/1.15 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0 1.25rem; }
-/* Answers on the left; the steps to work through on the right, in view while the answers scroll. */
-.ws-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
-.ws-answers { display: grid; gap: 1rem; }
-.ws-answer { background: var(--ws-surface); border: 1px solid var(--ws-rule); border-radius: 10px; padding: 1rem 1.25rem; }
-.ws-answer h3 { font: 600 1.2rem/1.3 var(--ws-sans); color: var(--ws-ink); margin: 0 0 .5rem; }
-.ws-written { font: 400 1.05rem/1.55 var(--ws-sans); color: var(--ws-ink); margin: 0; }
-.ws-written.ws-none { color: var(--ws-soft); }
-.ws-source { display: inline-block; font: 500 .8rem/1.4 var(--ws-sans); color: var(--ws-soft); border: 1px solid var(--ws-rule); border-radius: 999px; padding: 0 .5rem; margin-right: .4rem; }
-.ws-answer details { margin-top: .4rem; font: 400 1rem/1.55 var(--ws-sans); color: var(--ws-ink); }
-/* What each person said today, written in by the assistant: hidden while empty. */
-.ws-said:empty { display: none; }
-.ws-said { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--ws-rule); font: 400 1.05rem/1.55 var(--ws-sans); color: var(--ws-ink); }
-.ws-steps { position: sticky; top: calc(var(--ws-head) + .75rem); }
-.ws-steps.ws-solo { position: static; max-width: 52rem; }
-.ws-list { list-style: none; margin: 0; padding: 0; counter-reset: ws-step; display: grid; gap: .75rem; }
-.ws-step { counter-increment: ws-step; display: grid; grid-template-columns: 4.25rem 1fr auto; gap: 1rem; align-items: start; margin: 0; background: var(--ws-surface); border: 1px solid var(--ws-rule); border-radius: 12px; padding: 1rem 1.1rem; }
-.ws-step-body { min-width: 0; }
-.ws-label { font: 600 .95rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); margin: 0 0 .25rem; }
-.ws-label::before { content: counter(ws-step) " · "; }
-.ws-step:only-child .ws-label::before { content: "· "; }
-.ws-q { font: 400 clamp(1.4rem, 2.2vw, 1.9rem)/1.2 var(--ws-serif); color: var(--ws-ink); margin: 0; max-width: none; }
-.ws-order { font: 500 1.05rem/1.4 var(--ws-sans); color: var(--ws-soft); margin: .35rem 0 0; }
-/* The agreed answer, written in by the assistant: hidden while empty. */
-.ws-a:empty { display: none; }
-.ws-a { max-width: none; font: 400 1.1rem/1.55 var(--ws-sans); color: var(--ws-ink); margin-top: .6rem; padding: .6rem .9rem; background: var(--ws-ghost); border-radius: 8px; }
-/* The big question mark, with the kind of question (discuss, report, decide) as a badge on it. */
-.ws-icon { position: relative; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--ws-ghost); color: var(--ws-accent); display: grid; place-items: center; }
-.ws-mark { font: 400 2.6rem/1 var(--ws-serif); transform: translateY(.1rem); }
-.ws-kind { position: absolute; right: -.45rem; bottom: -.35rem; width: 1.9rem; height: 1.9rem; padding: .3rem; box-sizing: border-box; border-radius: 50%; background: var(--ws-surface); color: var(--ws-accent); border: 2px solid var(--ws-ghost); }
-.ws-check { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--ws-rule); background: var(--ws-surface); color: transparent; cursor: pointer; padding: .45rem; }
-.ws-check svg { width: 100%; height: 100%; }
-.ws-check:hover { border-color: var(--ws-accent); color: var(--ws-accent); }
-/* The page marks the first step not done as current; the host checks steps off. */
-.ws-step.is-current { border: 2px solid var(--ws-accent); box-shadow: 0 6px 22px color-mix(in srgb, var(--ws-accent) 16%, transparent); }
-.ws-step.is-current .ws-icon { background: var(--ws-accent); color: var(--ws-surface); }
-.ws-step.is-current .ws-kind { color: var(--ws-accent); border-color: var(--ws-accent); }
-.ws-step.is-done { opacity: .55; }
-.ws-step.is-done .ws-check { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-surface); }
-.ws-step.is-done .ws-q { text-decoration: line-through; text-decoration-thickness: 1px; }
-@media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } .ws-steps { position: static; } }
-/* One compact header, in view on every slide: who and what on the left, the slide navigator on the right. */
-:root { --ws-head: 4rem; --ws-paper: var(--paper, var(--ws-surface)); }
-.page { padding-top: 0; }
-.ws-head { position: sticky; top: 0; z-index: 3; box-sizing: border-box; min-height: var(--ws-head); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; margin-bottom: 1rem; background: var(--ws-paper); border-bottom: 1px solid var(--ws-rule); }
-.ws-brand { display: flex; align-items: center; gap: .6rem; min-width: 0; white-space: nowrap; }
-.ws-head .masthead-logo { width: 1.6rem; height: 1.6rem; flex: none; }
-.ws-org { font: 600 .95rem/1 var(--ws-sans); color: var(--ws-ink); }
-.ws-head h1 { font: 400 1.35rem/1.1 var(--ws-serif); color: var(--ws-ink); margin: 0; padding-left: .6rem; border-left: 1px solid var(--ws-rule); overflow: hidden; text-overflow: ellipsis; }
-.ws-date { font: 400 .9rem/1 var(--ws-sans); color: var(--ws-soft); }
-.ws-head .workshop-bar { position: static; display: flex; align-items: center; flex-wrap: nowrap; gap: .6rem; padding: 0; border: 0; background: none; }
-.ws-head .workshop-timer { margin-left: 0; }
-.ws-position { font: 400 .95rem/1 var(--ws-sans); color: var(--ws-soft); white-space: nowrap; }
-.ws-head progress { width: 7rem; accent-color: var(--ws-accent); }
-.ws-nav { min-width: 2.6rem; padding: .35rem .7rem; font-size: 1.15rem; line-height: 1; }
-@media (max-width: 900px) { .ws-org, .ws-date { display: none; } }
-/* A document to review: the document itself on the left, live in a frame; the steps on the right. */
-.ws-grid.ws-review { grid-template-columns: minmax(0, 1.6fr) minmax(19rem, 1fr); }
-.ws-doc { position: sticky; top: calc(var(--ws-head) + .75rem); border: 1px solid var(--ws-rule); border-radius: 12px; overflow: hidden; background: var(--ws-surface); }
-.ws-doc iframe { display: block; width: 100%; height: calc(100vh - var(--ws-head) - 3rem); border: 0; }
-.ws-note { font: 400 .95rem/1.45 var(--ws-sans); color: var(--ws-soft); margin: .75rem 0 0; }
-@media (max-width: 900px) { .ws-grid.ws-review { grid-template-columns: 1fr; } .ws-doc { position: static; } }
-/* Parked points, at the bottom of a review slide: settled in its feedback round. */
-.ws-parked { margin-top: 1.25rem; padding: 1rem 1.1rem; border: 1px dashed var(--ws-rule); border-radius: 12px; }
-.ws-parked h3 { font: 600 1rem/1.3 var(--ws-sans); color: var(--ws-ink); margin: 0 0 .25rem; }
-.ws-parked-hint { font: 400 .95rem/1.45 var(--ws-sans); color: var(--ws-soft); margin: 0 0 .5rem; }
-.ws-parked-list { margin: 0; padding-left: 1.2rem; font: 400 1.05rem/1.5 var(--ws-sans); color: var(--ws-ink); }
-.ws-parked-list:empty::before { content: "Nothing parked yet."; display: block; margin-left: -1.2rem; color: var(--ws-soft); font-style: italic; }
-/* A celebration: the last slide of a closing workshop. Congratulations, then publish. */
-.ws-celebrate { text-align: center; }
-.ws-cele-hero { padding: 3rem 1rem 1.5rem; display: grid; justify-items: center; }
-.ws-cele-hero .masthead-logo { width: 4.5rem; height: 4.5rem; }
-.workshop-slide h2.ws-cele-title { font: 400 clamp(3.5rem, 8vw, 6.5rem)/1 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0; }
-.ws-cele-line { font: 400 clamp(1.4rem, 2.6vw, 2rem)/1.3 var(--ws-serif); color: var(--ws-ink); margin: 0 0 .75rem; max-width: none; }
-.ws-cele-quote { font: 400 1.15rem/1.4 var(--ws-sans); color: var(--ws-accent); margin: 0; max-width: none; }
-.ws-cele-built { max-width: 46rem; margin: 1.5rem auto; text-align: left; }
-.ws-cele-built:has(.ws-a:empty) { display: none; }
-.ws-cele-built h3 { font: 600 1rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); }
-@keyframes ws-pop { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(70vh) rotate(540deg); opacity: 0; } }
-.ws-confetti { position: fixed; top: -1rem; width: .6rem; height: .9rem; border-radius: 2px; pointer-events: none; z-index: 10; animation: ws-pop 2.4s ease-in forwards; }
-@media (prefers-reduced-motion: reduce) { .ws-confetti { display: none; } }
-</style>
+<link rel="stylesheet" href="../../.imagineering/viewer/workshop.css">
 </head>
 <body data-masthead>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -138,7 +29,8 @@ html { font-size: 125%; }
       <time class="ws-date" datetime="2026-12-15">15 Dec 2026</time>
     </div>
     <nav class="workshop-bar" aria-label="Slides">
-      <span class="workshop-timer" id="speaker-timer" hidden data-slide="" data-speaker="" data-started-at="" data-ended-at=""><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
+      <span class="ws-live" id="ws-live" aria-live="polite"></span>
+      <span class="workshop-timer" id="speaker-timer" hidden><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
       <span class="ws-position" id="position" aria-live="polite"></span>
       <progress id="slide-progress" aria-label="Slide position"></progress>
       <button type="button" class="button ws-nav" id="previous" aria-label="Previous slide" title="Previous slide">&larr;</button>
@@ -418,96 +310,7 @@ html { font-size: 125%; }
 
   <footer class="footer">Ana's and Ben's written answers, the theme map and the baseline are in this folder; Cleo's answers were said in the room and recorded as her response.</footer>
 </main>
-<script>
-(function () {
-  var slides = Array.prototype.slice.call(document.querySelectorAll('section[id][aria-labelledby]'));
-  var byId = function (id) { return document.getElementById(id); };
-  var timer = byId('speaker-timer'), index = 0;
-  var startedAt = Date.parse(timer.dataset.startedAt), endedAt = Date.parse(timer.dataset.endedAt);
-  byId('slide-progress').max = slides.length;
-
-  function tick() {
-    var active = isFinite(startedAt) && timer.dataset.speaker && timer.dataset.slide === slides[index].id;
-    timer.hidden = !active;
-    if (!active) return;
-    var seconds = Math.max(0, Math.floor(((isFinite(endedAt) ? endedAt : Date.now()) - startedAt) / 1000));
-    byId('speaker-name').textContent = timer.dataset.speaker;
-    byId('speaker-elapsed').textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
-  }
-  function show(moved) {
-    var found = slides.map(function (s) { return '#' + s.id; }).indexOf(location.hash);
-    index = found < 0 ? 0 : found;
-    slides.forEach(function (s, i) { s.hidden = i !== index; });
-    byId('previous').disabled = index === 0;
-    byId('next').disabled = index === slides.length - 1;
-    byId('position').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length;
-    byId('slide-progress').value = index + 1;
-    tick();
-    if (moved) { slides[index].querySelector('h2').focus({ preventScroll: true }); scrollTo(0, 0); }
-  }
-  function move(step) {
-    var to = index + step;
-    while (slides[to] && slides[to].hasAttribute('data-skip-live')) to += step;
-    if (slides[to]) location.hash = slides[to].id;
-  }
-  byId('previous').addEventListener('click', function () { move(-1); });
-  byId('next').addEventListener('click', function () { move(1); });
-  addEventListener('hashchange', function () { show(true); });
-  addEventListener('keydown', function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
-  });
-  show(false);
-  // The steps: the host checks each off; the first not done is the current one. Kept per slide in this
-  // browser, and applied again after every live swap.
-  var doneKey = function (slide) { return 'ws-done:' + location.pathname + ':' + slide.id; };
-  function doneOf(slide) { try { return JSON.parse(localStorage.getItem(doneKey(slide)) || '[]'); } catch (e) { return []; } }
-  window.wsSteps = function () {
-    document.querySelectorAll('section.workshop-slide').forEach(function (slide) {
-      var done = doneOf(slide), current = false;
-      slide.querySelectorAll('.ws-step').forEach(function (step, i) {
-        var isDone = done.indexOf(i) !== -1;
-        step.classList.toggle('is-done', isDone);
-        step.classList.toggle('is-current', !isDone && !current);
-        if (!isDone) current = true;
-        var button = step.querySelector('.ws-check');
-        if (button) button.setAttribute('aria-pressed', isDone ? 'true' : 'false');
-      });
-    });
-  };
-  document.addEventListener('click', function (e) {
-    var button = e.target.closest('.ws-check'); if (!button) return;
-    var slide = button.closest('section.workshop-slide');
-    var i = Array.prototype.indexOf.call(slide.querySelectorAll('.ws-step'), button.closest('.ws-step'));
-    var done = doneOf(slide), at = done.indexOf(i);
-    if (at === -1) done.push(i); else done.splice(at, 1);
-    try { localStorage.setItem(doneKey(slide), JSON.stringify(done)); } catch (e2) {}
-    window.wsSteps();
-  });
-  // Arriving on the celebration slide sets off a short burst, once per arrival.
-  function celebrate() {
-    var slide = document.querySelector('section.ws-celebrate');
-    if (!slide) return;
-    if (slide.hidden) { delete slide.dataset.celebrated; return; }
-    if (!slide.dataset.celebrated) { slide.dataset.celebrated = '1'; confetti(); }
-  }
-  addEventListener('hashchange', celebrate);
-  setTimeout(celebrate, 0);
-  // A short burst of confetti in the theme's colours; none for anyone who asked their system for less motion.
-  function confetti() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var colours = ['var(--ws-accent)', 'var(--ws-ink)', 'var(--ws-ghost)',
-                   'color-mix(in srgb, var(--ws-accent) 55%, var(--ws-surface))', 'var(--ws-soft)'];
-    for (var n = 0; n < 80; n++) {
-      var piece = document.createElement('span'); piece.className = 'ws-confetti';
-      piece.style.left = Math.random() * 100 + 'vw'; piece.style.background = colours[n % colours.length];
-      piece.style.animationDelay = Math.random() * .6 + 's';
-      document.body.appendChild(piece); setTimeout(function (el) { el.remove(); }, 3200, piece);
-    }
-  }
-  window.wsSteps();
-  setInterval(tick, 1000);
-})();
-</script>
+<!-- The workshop is over: the page shows what the room said and agreed, read-only. -->
+<script src="../../.imagineering/viewer/workshop-live.js"></script>
 </body>
 </html>

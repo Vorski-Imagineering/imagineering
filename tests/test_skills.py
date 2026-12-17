@@ -148,7 +148,7 @@ class SkillsTest(unittest.TestCase):
                        'src="../../.imagineering/viewer/holon-pages.js"'):
             self.assertIn(needed, page)
         shared = set(re.findall(r"`\.([a-z-]+)`", (PLUGIN / "pages" / "CLASSES.md").read_text(encoding="utf-8")))
-        own = set(re.findall(r"\.((?:workshop|ws)-[a-z-]+)", page.split("</style>")[0]))
+        own = set(re.findall(r"\.((?:workshop|ws)-[a-z-]+)", (PLUGIN / "pages" / "workshop.css").read_text(encoding="utf-8")))
         used = {c for group in re.findall(r'class="([^"]+)"', page) for c in group.split()}
         self.assertLessEqual(used, shared | own, sorted(used - shared - own))
 
@@ -215,7 +215,8 @@ class SkillsTest(unittest.TestCase):
         root = PLUGIN / "processes" / "workshop"
         plan = (root / "skills" / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
         run = (root / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
-        page = (root / "templates" / "workshop.html").read_text(encoding="utf-8")
+        page = (root / "templates" / "workshop.html").read_text(encoding="utf-8") + "".join(
+            (PLUGIN / "pages" / name).read_text(encoding="utf-8") for name in ("workshop.css", "workshop-live.js"))
         stages = ["## Where are we", "## 0. The kind", "### 1. Frame it", "### 2. Readiness", "### 3. Questions",
                   "### 4. Page", "### 5. Walkthrough", "### 6. Approve"]
         self.assertEqual(sorted(stages, key=plan.index), stages)  # in this order
@@ -238,7 +239,9 @@ class SkillsTest(unittest.TestCase):
         self.assertLess(plan.index("Say what you'll build, then wait for a yes"), plan.index("holon template <journey>/<template>.html"))
         for needed in ("Don't start on a page that isn't approved", "There is no starting without it",
                        "holon workshop-ready", "## How it runs: live in Claude", "presses record in Claude",
-                       "python3 -m http.server", "Write the agreed answer", "The host checks the step off",
+                       "holon workshop serve", "workshop propose", "workshop agree", "The host checks the steps off",
+                       "Everything the room reads and reacts to is on the screen", "never only in chat",
+                       "Whoever hasn't answered in writing speaks first", "workshop close",
                        "never set `is-current`", "Never into the written answer",
                        "Nothing on screen is for the facilitator alone", "Keep the last 10 minutes",
                        "## The celebration", "Ready to publish?", "settled in the feedback round",

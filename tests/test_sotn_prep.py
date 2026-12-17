@@ -43,9 +43,13 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
         theme = self.root / ".imagineering" / "viewer" / "theme.css"
         theme.parent.mkdir(parents=True, exist_ok=True)
         theme.write_text(":root { --accent: #2747c9; }\n", encoding="utf-8")
-        script = "<script data-workshop-live>/* swaps in edits over http */</script>" if live else ""
+        for name in ("workshop.css", "workshop-live.js"):  # what holon sync puts in the viewer
+            (theme.parent / name).write_text("/* shared */\n", encoding="utf-8")
+        script = ('<script src="../../.imagineering/viewer/workshop-live.js" data-workshop-live></script>'
+                  if live else "")
         self.write("workshop.html", '<!doctype html><html><head><link rel="stylesheet" '
-                                    'href="../../.imagineering/viewer/theme.css"></head><body><main>'
+                                    'href="../../.imagineering/viewer/theme.css"><link rel="stylesheet" '
+                                    'href="../../.imagineering/viewer/workshop.css"></head><body><main>'
                                     f"<h1>Our workshop</h1></main>{script}</body></html>")
         self.ok("add", "artifact", "--type", "workshop", "--title", "Our workshop", "--run", RUN, "--step", "workshop",
                 "--set", f'files=["{FOLDER}/workshop.html"]', "--why", "planned")
@@ -110,7 +114,7 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
         self.workshop_page(live=False)
         code, out, _ = self.ready()
         self.assertEqual(code, 1)
-        self.assertIn("live: the live-edit script is gone", out)
+        self.assertIn("live: the page doesn't link the shared live script", out)
         self.assertNotIn("TODO  report", out)
         # A page that reloads itself flickers and loses the place.
         page = self.root / FOLDER / "workshop.html"
@@ -118,7 +122,7 @@ class ReadinessTest(PublishCheckCase, unittest.TestCase):
             "</body>", "<script data-workshop-live></script><script>setTimeout(function(){location.reload()},5000)</script></body>"),
             encoding="utf-8")
         code, out, _ = self.ready()
-        self.assertIn("the page reloads itself", out)
+        self.assertIn("the page reloads or polls itself", out)
 
     def test_missing_answers_offer_the_lead_choices(self):
         self.ok("start-run", "state-of-the-nation", "--title", "State of the Nation 2027", "--participants", "ana,ben",
