@@ -162,6 +162,15 @@ The rules for those questions, Victor's from the State of the Nation of 16 Decem
 - **The open prompt only where it adds something**: where the short questions differ from the written
   question. Where they restate it, drop it.
 
+**A workshop that decides judges prepared proposals; nobody writes from scratch in the room.** When the
+outcome is a decision or a plan (whom to sell to, an offer, an outreach plan, a budget) and there are no
+written answers to build on, the assistant does the work before the day: research what each slide needs, then
+put on it **a proposal with options and a recommendation**, each marked for how solid it is. The room's steps
+are to strike out what is wrong, correct what is half right and choose; the person said it as "You are the AI:
+you propose, and humans evaluate and agree" (Victor, preparing a client's sales workshop, 17 December 2026).
+Where a choice can't be settled without evidence from outside the room (which customers buy), propose keeping
+two or three options to test rather than picking one, and name how and when the test decides.
+
 ### 4. Page
 
 **Say what you'll build, then wait for a yes.** Before writing the page, tell the lead in three to five lines:
