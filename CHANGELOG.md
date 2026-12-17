@@ -10,6 +10,36 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: the workshop server, and one design for every workshop page
+
+In The Coherence Company's State of the Nation workshop the assistant asked for agreement in the chat, not on
+the screen, and three of ten proposed answers dropped out unanswered; the same person spoke first in all
+eleven rounds; and the same day another project's workshop page came out unstyled, because it was built from
+an older template that carried its own design. This puts everything the room reacts to on the screen, through
+one tool, and gives every workshop page the same design.
+
+- **`holon workshop serve <run id>`** serves the project on 127.0.0.1 and pushes each change to the workshop
+  page over server-sent events: no reload, no polling. It replaces `python3 -m http.server` and the page's
+  2-second polling. The host's clicks (a slide, a step checked off) go back to it.
+- **The screen changes only through `holon workshop`**: `say`, `propose`, `agree` (refused until every person
+  on the slide has said yes), `left-open`, `ask` and `answer`, `park`, `readback`, `close`, `reset`, and
+  `summary`. What happens in the room is kept beside the page in `<page>.live.json`; every change is logged
+  with its time in `<page>.log.jsonl`, and every person's words go word for word into `<page>-answers.md`.
+  `close` writes the final state into the page, which then stands on its own when opened as a file.
+- **One design, shared**: the workshop page's styles and script move out of the templates into the viewer
+  (`pages/workshop.css`, `pages/workshop-live.js`), which `sync` copies into each project. Every page links
+  them, so every workshop looks the same and takes each improvement. Each slide fits the window; the project
+  menu is hidden while the workshop is held.
+- **Speaking order on screen**: a tick by each person who has spoken and the next name lit; a written answer
+  marked `data-after="<id>"` stays hidden until that person has spoken.
+- **`workshop-ready` checks more**: `design` (the shared design linked, no styles of its own), `order` (who
+  hasn't written speaks first, otherwise the opener rotates), `live` (the shared live script, nothing that
+  reloads or polls), and `fit` (with a headless Chrome on the computer, every slide fits 1440x900 and
+  1280x720 without scrolling).
+- `run-workshop` and `plan-workshop` use the commands; the speaker timer and the localStorage check-offs are
+  gone. No change to the data format; a workshop page built from an older template fails `design` and is
+  rebuilt from the current one.
+
 ## 16 December 2026: handover
 
 - **New skill `handover`** saves where a working thread stands as a note in `Documents/handovers/`, with an index,

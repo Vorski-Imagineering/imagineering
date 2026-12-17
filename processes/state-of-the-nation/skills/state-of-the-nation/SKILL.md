@@ -202,9 +202,9 @@ place of the discussion, and the report never replaces the workshop.
    report v1 is written, and whether the workshop page is recorded, approved, carries the five questions
    word for word and takes the project's theme; then what to do next, in order.
 4. **On the day, `run-workshop`**, run by the host (the lead, or whoever they ask). It refuses to start on a
-   page that isn't approved. It is held live in Claude: the host serves the page over http and records each discussion, the assistant
-   writes each person's words and the agreed answer onto the slide and reads it back, and the host checks
-   each step off; the page swaps in each edit with no reload. It follows the kind's agenda: the question slides, a break in which you
+   page that isn't approved. It is held live in Claude: the host serves the page with `holon workshop serve` and records each discussion, the
+   assistant puts each person's words and a proposed answer on the slide with `holon workshop` and asks for
+   the yes there, and the host checks each step off; the server pushes each change with no reload. It follows the kind's agenda: the question slides, a break in which you
    rewrite report v1 from them, then its review: the room reads it, gives feedback in rounds while the assistant changes the
    report in the frame, and endorses it by name; another feedback round follows until everyone endorses.
 5. **Missing answers** are settled in `plan-workshop`'s readiness stage, not on the day. The lead chooses,

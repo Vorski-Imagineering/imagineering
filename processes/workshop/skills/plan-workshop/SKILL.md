@@ -18,10 +18,13 @@ before the framing is confirmed, and don't build anything big before saying what
 ## What the page is for: a workshop live in Claude
 
 Build the page for how the workshop runs, by default for every question workshop (the State of the Nation's
-included): the host serves the page over http and shares it on screen; for each discussion the host presses
-record in Claude, and the talk arrives in the chat; the assistant writes each person's words into their
-**Said today** slot and the agreed answer into the step's slot, and reads it back for a yes; the host checks
-the step off, and the next one lights up. The page swaps in each edit every 2 seconds, with no reload.
+included): the host serves the page with `holon workshop serve` and shares it on screen; for each discussion the host presses
+record in Claude, and the talk arrives in the chat; the assistant puts each person's words into their
+**Said today** slot and a proposed answer into the step's slot with `holon workshop`, and asks for the yes on
+screen; the host checks
+the step off, and the next one lights up. The server pushes each change at once, with no reload. Every page
+takes its design from the shared viewer files (`workshop.css`, `workshop-live.js`): never write styles or
+scripts into a page, so every workshop looks the same and takes each improvement.
 `run-workshop` holds it.
 
 So every question slide has, as the template builds it:
@@ -226,7 +229,9 @@ slide's Parked points, which start empty ("Nothing parked yet.") and are settled
 
 When the page is filled, `python3 .imagineering/holon workshop-ready <run id>` must show everything but the
 approval passing: the questions word for word, nothing left to fill, the theme linked, no guidance showing,
-the live-edit script in place, and on every question slide a Said today slot for each person and the
+the shared design and live script linked, the speaking order (whoever hasn't written first, the written
+answers marked `data-after` them; otherwise rotating), every slide fitting the screen, and on every question
+slide a Said today slot for each person and the
 steps, none asking the written question again, and a focusable `h2` on every slide.
 
 ### 5. Walkthrough
@@ -236,9 +241,9 @@ will see it (full screen, the shared-screen size). On each slide the lead says w
 nobody can explain is cut.** Ask too: **"Would someone who's never seen this know what to do?"** This is where
 the real problems show: on 16 December 2026 Victor found every one of them this way (questions small and
 grey, a slide with no point, a report slide that didn't show the report, planning at the end of a
-celebration). Serve it over http as `run-workshop` says, write a line into one step's
-answer slot and watch it appear within 2 seconds, where you are, without the page jumping; check a step off
-and see the next one light up; then take the line out and undo the check. Fix what they find on the
+celebration). Serve it with `holon workshop serve <run id>` as `run-workshop` says, `workshop propose` a line on
+one step and watch it appear at once, where you are, without the page jumping; check a step off and see the
+next one light up; then `holon workshop reset <run id>` for an empty screen. Fix what they find on the
 page, not in chat.
 
 ### 6. Approve

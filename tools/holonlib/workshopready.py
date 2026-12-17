@@ -13,8 +13,15 @@ first and doesn't start on a page that fails it. It looks at the workshop record
   question; every slide with a focusable h2;
   no round cards for the facilitator on screen;
 - **review**: a review slide's document is beside the page and doesn't reload itself;
-- **live**: the page has its live-edit script, which swaps in changed slides over http, and doesn't reload
-  itself (a reload flickers and loses the place);
+- **design**: the page links the shared workshop design and behaviour in the viewer (workshop.css,
+  workshop-live.js), so it looks like every other workshop and takes each improvement; a page with its own
+  styles or old round cards is from an older template and is rebuilt from the current one;
+- **order**: speaking order: whoever has no written answer on a slide speaks first, and the others' written
+  answers wait (data-after) until they have; otherwise the first speaker changes from slide to slide;
+- **live**: the page has the shared live script, which draws what `holon workshop` puts on screen, and
+  doesn't reload or poll (a reload flickers and loses the place);
+- **fit**: with a headless Chrome on the computer, every slide fits a 1440x900 and a 1280x720 screen without
+  scrolling;
 - **approved**: the lead approved the page (`approved` on its record, set by plan-workshop's last stage),
   and in the Workshop journey the `prepare` step is given.
 """
@@ -27,7 +34,10 @@ from . import directory, layout, publish
 
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,200}\}\}")
 RELOAD = re.compile(r"location\.reload\s*\(")
-LIVE = re.compile(r"<script\b[^>]*\bdata-workshop-live\b")
+LIVE = re.compile(r"""<script\b[^>]*\bsrc\s*=\s*["'][^"']*viewer/workshop-live\.js["'][^>]*\bdata-workshop-live\b""")
+DESIGN = re.compile(r"""<link\b[^>]*\bhref\s*=\s*["']([^"']*viewer/workshop\.css)["']""")
+POLLING = re.compile(r"""setInterval\s*\([^)]*fetch|http-equiv\s*=\s*["']refresh""", re.S)
+SCREENS = ((1440, 900), (1280, 720))
 SLIDE = re.compile(r"<section\b([^>]*\bworkshop-slide\b[^>]*)>(.*?)</section>", re.S)
 SLIDE_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
 THEME_LINK = re.compile(r"""<link\b[^>]*\bhref\s*=\s*["']([^"']*theme\.css)["']""", re.I)
@@ -127,15 +137,34 @@ def page_checks(project, page, wanted_questions=()):
     if review:
         results["review"] = review
 
-    if RELOAD.search(text):
-        results["live"] = {"ok": False, "lines": ["the page reloads itself, which flickers and loses the place: "
-                                                  "take the reload line out and use the template's live-edit script"]}
-    elif not LIVE.search(text):
-        results["live"] = {"ok": False, "lines": ["the live-edit script is gone: put it back from the template "
-                                                  "before the workshop"]}
+    design = DESIGN.search(text)
+    if not design or "<style" in re.sub(r"<!--.*?-->", " ", text, flags=re.S):
+        results["design"] = {"ok": False, "lines": [
+            "the page carries its own styles instead of the shared workshop design (an older template): rebuild "
+            "it from the current one with holon template, and move the content across" if design else
+            "the page doesn't link the shared workshop design (viewer/workshop.css): it is from an older "
+            "template; rebuild it with holon template and move the content across"]}
+    elif not (page.parent / design.group(1)).resolve().is_file():
+        results["design"] = {"ok": False, "lines": [f"its design link ({design.group(1)}) reaches no file: "
+                                                    f"holon sync puts workshop.css in the viewer"]}
     else:
-        results["live"] = {"ok": True, "lines": ["served over http, the page swaps in each edit, so it shows on "
-                                                 "the shared screen"]}
+        results["design"] = {"ok": True, "lines": ["the shared workshop design, coloured by the project's theme"]}
+
+    results["order"] = order_check(text)
+
+    if RELOAD.search(text) or POLLING.search(text):
+        results["live"] = {"ok": False, "lines": ["the page reloads or polls itself, which flickers and loses the "
+                                                  "place: take that script out and link the shared live script"]}
+    elif not LIVE.search(text):
+        results["live"] = {"ok": False, "lines": ["the page doesn't link the shared live script "
+                                                  "(viewer/workshop-live.js, data-workshop-live): put it back from "
+                                                  "the template"]}
+    else:
+        results["live"] = {"ok": True, "lines": ["held with holon workshop serve, the page draws every change "
+                                                 "the moment it is made, with no reload"]}
+    fit = fit_check(page)
+    if fit:
+        results["fit"] = fit
     return results
 
 
@@ -188,6 +217,85 @@ def slide_check(text):
     return {"ok": True, "lines": [f"{asked} question slide{'' if asked == 1 else 's'}, each with a Said today slot per "
                                   f"person; every step on {stepped} slide{'' if stepped == 1 else 's'} with its icon, "
                                   f"speaking order, answer slot and check button"]}
+
+
+ORDER = re.compile(r"""class\s*=\s*["'][^"']*\bws-order\b[^>]*>\s*Speaking order:\s*(.*?)</""", re.S)
+ANSWER = re.compile(r"""<div\b([^>]*\bws-answer\b[^>]*)>\s*<h3>(.*?)</h3>(.*?)(?=<div\b[^>]*\bws-answer\b|</div>\s*</div>\s*<div\b[^>]*\bws-steps)""", re.S)
+
+
+def order_check(text):
+    """Who speaks first, slide by slide. Whoever hasn't written an answer speaks before they see the others',
+    and those answers stay hidden until they have (data-after); with everyone written, the first speaker
+    changes from slide to slide, so no one sets the frame every time."""
+    bare = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    firsts, problems = [], []
+    for attrs, body in SLIDE.findall(bare):
+        found = SLIDE_ID.search(attrs)
+        name = found.group(1) if found else "a slide"
+        orders = [re.split(r"\s*,\s*(?:then\s+)?|\s+then\s+", re.sub(r"<[^>]+>", "", o).strip())
+                  for o in ORDER.findall(body)]
+        orders = [o for o in orders if len(o) > 1]
+        if not orders or "ws-answer" not in body:
+            continue
+        unwritten, written = [], []
+        for a_attrs, who, rest in ANSWER.findall(body):
+            who = re.sub(r"<[^>]+>", "", who).strip()
+            (unwritten if "ws-none" in rest.split("ws-said")[0] else written).append((who, a_attrs))
+        first = orders[0][0]
+        firsts.append((name, first))
+        if unwritten and first not in [w for w, _ in unwritten]:
+            problems.append(f"{name}: {first} speaks first, but {', '.join(w for w, _ in unwritten)} has no written "
+                            f"answer: they speak first, before seeing the others'")
+        if unwritten and any("data-after" not in a for _, a in written):
+            problems.append(f"{name}: the written answers don't wait for {unwritten[0][0]} (data-after=\"<id>\" on "
+                            f"each), so they would set the frame")
+    if len(firsts) >= 2 and len({f for _, f in firsts}) == 1 and not problems:
+        problems.append(f"{firsts[0][1]} speaks first on every slide: rotate who opens, slide by slide")
+    if problems:
+        return {"ok": False, "lines": problems}
+    if not firsts:
+        return {"ok": True, "lines": ["no speaking order to check"]}
+    return {"ok": True, "lines": ["first to speak: " + ", ".join(f"{n} {f}" for n, f in firsts)]}
+
+
+def fit_check(page, screens=SCREENS):
+    """Measure every slide in a headless Chrome at each screen size; None without a browser."""
+    import json
+    import subprocess
+    import tempfile
+    from . import pdf
+
+    browser = pdf.find_browser()
+    if not browser:
+        return None
+    problems, measured = [], 0
+    for width, height in screens:
+        with tempfile.TemporaryDirectory() as profile:
+            try:
+                out = subprocess.run([browser, "--headless", "--disable-gpu", "--no-first-run",
+                                      "--no-default-browser-check", f"--user-data-dir={profile}",
+                                      f"--window-size={width},{height}", "--virtual-time-budget=3000",
+                                      "--allow-file-access-from-files", "--dump-dom",
+                                      Path(page).resolve().as_uri() + "?ws-fit"],
+                                     capture_output=True, text=True, timeout=60).stdout
+            except (OSError, subprocess.TimeoutExpired):
+                return None
+        found = re.search(r'<pre id="ws-fit">(.*?)</pre>', out, re.S)
+        if not found:
+            return None
+        data = json.loads(htmllib.unescape(found.group(1)))
+        for slide in data["slides"]:
+            measured += 1
+            where = []
+            if slide["over"] > 4:
+                where.append(f"the page scrolls by {slide['over']}px")
+            where += [f"its {col} column scrolls" for col in slide["scrolls"]]
+            if where:
+                problems.append(f"{slide['slide']} at {width}x{height}: {', '.join(where)}: shorten the gists or "
+                                f"move a step to its own slide")
+    if problems:
+        return {"ok": False, "lines": problems}
+    return {"ok": True, "lines": [f"every slide fits {' and '.join(f'{w}x{h}' for w, h in screens)}"]}
 
 
 DOC_FRAME = re.compile(r"""<div\b[^>]*\bws-doc\b[^>]*>\s*<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']""", re.S)
@@ -247,8 +355,18 @@ def check(project, run_id):
         if "review" in checks and not checks["review"]["ok"]:
             next_steps.append("Point the review slide's frame at the document beside the page, and take the "
                               "document's own reload line out.")
+        if not checks["design"]["ok"]:
+            next_steps.append("Rebuild the page from the current template (holon template), so it takes the shared "
+                              "workshop design, and move its content across.")
+        if not checks["order"]["ok"]:
+            next_steps.append("Set the speaking order: whoever hasn't written speaks first, with the others' "
+                              "written answers marked data-after; otherwise rotate who opens.")
         if not checks["live"]["ok"]:
-            next_steps.append("Use the template's live-edit script at the end of the page, not a reload line.")
+            next_steps.append("Link the shared live script at the end of the page, as the template does; no reload "
+                              "or polling script.")
+        if "fit" in checks and not checks["fit"]["ok"]:
+            next_steps.append("Make every slide fit the screen: shorter gists in the written answers, fewer steps "
+                              "on a slide.")
 
     if record:
         approved = record.get("approved")

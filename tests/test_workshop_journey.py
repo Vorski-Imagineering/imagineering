@@ -109,6 +109,8 @@ class StateOfTheNationWorkshopDryRun(ProjectCase, unittest.TestCase):
         self.assertIn("state-of-the-nation/workshop.html", kind)
         self.ok("template", "state-of-the-nation/workshop.html", str(self.root / folder / "workshop.html"))
         page = self.root / folder / "workshop.html"
+        for name in ("workshop.css", "workshop-live.js"):  # what holon sync puts in the viewer
+            shutil.copy(PLUGIN / "pages" / name, self.root / ".imagineering" / "viewer" / name)
         self.ok("add", "artifact", "--type", "workshop", "--title", "State of the Nation 2026 workshop", "--run", RUN,
                 "--step", "workshop", "--set", f'files=["{folder}/workshop.html"]', "--why", "workshop planned with victor")
 
@@ -201,17 +203,24 @@ def held_live_in_claude(case, page, live=True):
     off (each with its question as an h3, its icon, speaking order and an answer slot hidden until written
     in), edits swapped in over http with no reload, the look from the project's theme, and nothing on screen
     for the facilitator alone."""
-    text = page.read_text(encoding="utf-8")
-    visible, _ = publish.page_text(text)
+    own = page.read_text(encoding="utf-8")
+    visible, _ = publish.page_text(own)
+    # The design and behaviour are shared, in the viewer: every page links them, so every page takes the latest.
+    case.assertIn('/viewer/workshop.css"', own)
+    case.assertIn('/viewer/workshop-live.js"', own)
+    case.assertNotIn("<style>", own)
+    text = own + "".join((PLUGIN / "pages" / name).read_text(encoding="utf-8")
+                         for name in ("workshop.css", "workshop-live.js"))
     for needed in ('class="ws-asked">We answered:', '<h3 class="ws-q">', "Ready to publish?",
                    ".ws-said:empty { display: none; }", ".ws-a:empty { display: none; }", "position: sticky",
                    'id="ws-i-discuss"', 'class="ws-check"', "localStorage", "window.wsSteps",
                    "var(--accent", "var(--ink", "var(--serif", 'class="masthead-logo"', 'class="ws-head"',
                    'class="ws-org"', 'aria-label="Previous slide"', "<progress", 'class="ws-doc"', "<iframe",
                    'class="ws-parked"', 'Nothing parked yet.', 'id="celebrate"', "Congratulations",
-                   "function confetti()", "prefers-reduced-motion: reduce", "addEventListener('hashchange', celebrate)"):
+                   "function confetti()", "prefers-reduced-motion: reduce", "addEventListener('hashchange'", "new EventSource('/_ws/events",
+                   "fetch('/_ws/click'", "ws-held", "data-status"):
         case.assertIn(needed, text)
-    case.assertEqual("data-workshop-live" in text, live, page.name)
+    case.assertEqual("data-workshop-live" in own, live, page.name)
     if live:  # the live swap leaves a document's frame alone; the frame is reloaded on its own
         case.assertIn("if (here.querySelector('.ws-doc'))", text)
         case.assertIn("querySelectorAll('.ws-doc iframe')", text)
@@ -343,7 +352,7 @@ class WorkshopKindsTest(unittest.TestCase):
                        "focusable `h2`"):
             self.assertIn(needed, plan)
         run = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text(encoding="utf-8")
-        for needed in ("a terminal tab the host keeps open", "never the file path", "in that browser",
+        for needed in ("a terminal tab the host keeps open", "never the file path", "holon workshop serve",
                        "a break", "Ready to publish?"):
             self.assertIn(needed, run)
 
@@ -378,7 +387,11 @@ OLD_RULES = ("never run question slides", "edits report v1", "editorial mode", "
              # The final learnings (16 December 2026): the open prompt only where it adds something, the
              # celebration without a step, publishing asked on the review slide.
              "step 1 is always the open discussion", "the open discussion first, then",
-             "Shall we publish it?", "Do you endorse the report as it now stands?")
+             "Shall we publish it?", "Do you endorse the report as it now stands?",
+             # The workshop server (17 December 2026): the screen changes only through holon workshop, pushed.
+             "python3 -m http.server 8765", "Every 2 seconds the page", "every 2 seconds, with no reload",
+             "Write the agreed answer", "kept **in that browser**", "Set the speaker timer",
+             "serves the page over http")
 
 
 class NoOldRuleLeftTest(unittest.TestCase):
@@ -386,7 +399,7 @@ class NoOldRuleLeftTest(unittest.TestCase):
 
     def test_the_old_workshop_rules_are_gone(self):
         places = [p for p in PLUGIN.rglob("*") if p.is_file() and p.suffix in (".md", ".html", ".js", ".py", ".css")
-                  and not {".git", "docs", "tests"} & set(p.relative_to(PLUGIN).parts)
+                  and not {".git", ".claude", "docs", "tests"} & set(p.relative_to(PLUGIN).parts)
                   and p.name != "CHANGELOG.md"]
         for path in places:
             text = path.read_text(encoding="utf-8", errors="replace")
