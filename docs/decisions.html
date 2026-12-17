@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions · Imagineering</title>
+<meta name="description" content="How an Imagineering project keeps its decisions: one record each, with who agreed, when, where it came from and what it replaces.">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* The life of a decision */
+  .states { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 0.5rem; margin: 1.6rem 0 0.6rem; }
+  .state { background: var(--surface); border: 1px solid var(--rule); border-top: 4px solid var(--c); border-radius: 8px; padding: 0.9rem 1rem; }
+  .state b { display: block; font-family: var(--serif); font-size: 1.15rem; color: var(--c); margin-bottom: 0.25rem; }
+  .state span { font-size: 0.92rem; color: var(--ink-soft); line-height: 1.45; display: block; }
+  .state.proposed { --c: #b7791f; }
+  .state.agreed { --c: var(--finished); }
+  .state.superseded { --c: var(--ink-soft); }
+  .arrow { align-self: center; text-align: center; font-size: 0.78rem; color: var(--ink-soft); line-height: 1.25; }
+  .arrow::after { content: "→"; display: block; font-size: 1.5rem; color: var(--accent); }
+  .states-note { font-size: 0.92rem; color: var(--ink-soft); }
+  @media (prefers-color-scheme: dark) { .state.proposed { --c: #e5b25d; } }
+  @media (max-width: 40rem) {
+    .states { grid-template-columns: 1fr; }
+    .arrow::after { content: "↓"; }
+  }
+
+  /* Fields */
+  .fields { width: 100%; border-collapse: collapse; margin: 1rem 0 1.4rem; font-size: 0.97rem; }
+  .fields th, .fields td { text-align: left; vertical-align: top; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--rule); }
+  .fields th { font-family: var(--sans); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); font-weight: 600; }
+  .fields td:first-child { white-space: nowrap; }
+
+  /* A replacing pair */
+  .chain { display: grid; gap: 0.7rem; margin: 1.2rem 0; }
+  .rec { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.8rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.9rem; align-items: baseline; }
+  .rec .pill { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.5rem; border-radius: 999px; color: var(--surface); background: var(--c); }
+  .rec.old { --c: var(--ink-soft); opacity: 0.8; }
+  .rec.old .what { text-decoration: line-through; text-decoration-color: var(--rule); }
+  .rec.new { --c: var(--finished); border-left: 4px solid var(--finished); }
+  .rec .what { font-weight: 600; }
+  .rec .meta { grid-column: 2; font-size: 0.88rem; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <a class="masthead-name" href="index.html">Imagineering</a>
+  <nav class="nav" aria-label="Pages">
+    <a href="index.html">Why</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="journeys.html">Journeys</a>
+    <a href="decisions.html" aria-current="page">Decisions</a>
+    <a href="join.html">Join in</a>
+  </nav>
+</header>
+
+<main>
+  <p class="kicker">Decisions</p>
+  <h1>A decision log that stays true</h1>
+  <p class="lede">Teams decide things in meetings, calls, chats and documents, and a month later nobody is sure which version stands. An Imagineering project keeps every decision as its own record: what was settled, who agreed, on which day, where it came from and what it replaces.</p>
+
+  <div class="callout">
+    <p><strong>One decision per record, in a sentence anyone could act on.</strong> When a decision changes, the change is a new record that says what it replaces. The old one is never rewritten, so the log shows how the thinking moved, not just where it ended up.</p>
+  </div>
+
+  <h2>The life of a decision</h2>
+  <p>A decision's state is its status. There are three.</p>
+  <div class="states" role="list">
+    <div class="state proposed" role="listitem"><b>Proposed</b><span>Put forward, not yet settled. It waits on a board, a vote or someone who wasn't in the room.</span></div>
+    <div class="arrow" aria-hidden="true">someone<br>agrees</div>
+    <div class="state agreed" role="listitem"><b>Agreed</b><span>Settled and standing. This is what the project acts on.</span></div>
+    <div class="arrow" aria-hidden="true">a new one<br>replaces it</div>
+    <div class="state superseded" role="listitem"><b>Superseded</b><span>Replaced by a later decision. Kept, so you can see what changed and why.</span></div>
+  </div>
+  <p class="states-note">A new decision starts as proposed unless you say it was agreed. A decision nobody in the room had the say to make is recorded as proposed, not agreed.</p>
+
+  <h2>What a decision holds</h2>
+  <table class="fields">
+    <thead><tr><th>Field</th><th>What it says</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Title</strong> and <code>body</code></td><td>What was decided, and why.</td></tr>
+      <tr><td><code>decided_on</code></td><td>The day it was decided. For a meeting, the day the meeting was held, not the day it was logged.</td></tr>
+      <tr><td><code>by</code></td><td>The members who agreed.</td></tr>
+      <tr><td><code>source</code></td><td>Where it came from: the meeting notes, a document, a file in the repository or a web address. A decision made in a flow is linked to that flow as well.</td></tr>
+      <tr><td><code>replaces</code></td><td>The earlier decision, or decisions, this one changes.</td></tr>
+      <tr><td><code>state</code></td><td>Proposed, agreed or superseded.</td></tr>
+    </tbody>
+  </table>
+  <p>Like every record, a decision is plain data in the repository, and every change to it is logged with who made it and why.</p>
+
+  <h2>Where decisions come from</h2>
+  <ol class="path">
+    <li><strong>Meetings</strong>The agent reads the transcript or notes and lists every decision with the moment it was settled and a short quote as evidence. It confirms each one with you, with its status and who agreed, before anything is recorded. It never adds a decision that wasn't said.</li>
+    <li><strong>Workshops and chapter plans</strong>The workshop and plan-a-chapter journeys record what the group settled as decisions, linked to the flow that made them.</li>
+    <li><strong>Everything else</strong>A call logged afterwards, an email thread, a document someone signed off. Tell the agent what was decided and where, and it records the decision with that place as its source.</li>
+  </ol>
+
+  <h2>Changing your mind</h2>
+  <p>When you change a decision, the agent first looks for the earlier one and asks you to confirm that the new one replaces it. The new decision names the old one. Once the new one is agreed, the old one is marked superseded on its own, and that change is logged too.</p>
+  <div class="chain">
+    <div class="rec old"><span class="pill">Superseded</span><span class="what">Hold the spring retreat in Porto.</span><span class="meta">Agreed 3 March at the team meeting · replaced by the decision below</span></div>
+    <div class="rec new"><span class="pill">Agreed</span><span class="what">Hold the spring retreat in Lisbon, because the venue in Porto is not free in May.</span><span class="meta">Agreed 17 March by Ana and Pavel · replaces the Porto decision · source: notes of the 17 March call</span></div>
+  </div>
+
+  <h2>The Decisions page</h2>
+  <p>Every project's dashboard has a Decisions page: the decision log, newest first. Each entry shows its date, who agreed, its status, what it replaces and what replaced it, and links back to the meeting, document or flow it came from. You can filter it by status and search it. The Conversations page lists, under each meeting, the decisions taken there.</p>
+
+  <h2>Kept honest</h2>
+  <ul>
+    <li><strong>Confirmed before it's recorded.</strong> The agent shows you each decision, its status and who agreed before it writes anything.</li>
+    <li><strong>Checked on every change.</strong> The project's check refuses a status that isn't one of the three, a <code>replaces</code> or <code>source</code> that points at nothing, an agreed replacement whose old decision isn't marked superseded, a <code>by</code> that isn't a member and a date that isn't a date.</li>
+    <li><strong>Never rewritten.</strong> A decision that changed is a new record. The history keeps every version.</li>
+  </ul>
+
+  <h2>Asking the agent</h2>
+  <ul>
+    <li><em>"Here's the transcript, log the meeting."</em> It drafts the decisions and to-dos and goes through them with you.</li>
+    <li><em>"Record that we decided to drop the newsletter."</em></li>
+    <li><em>"The board agreed the budget."</em> It finds the proposed decision and marks it agreed, saying who agreed and where.</li>
+    <li><em>"What did we decide about the venue?"</em> or <em>"What's still only proposed?"</em></li>
+    <li><em>"We changed our minds about pricing."</em> It finds the earlier decision and records the new one as its replacement.</li>
+  </ul>
+
+  <h2>Not there yet <span class="tag tag-coming">Open</span></h2>
+  <p>Today Imagineering <strong>records</strong> decisions. It does not yet run the <strong>making</strong> of one. People decide however they already do, and the record says what was settled, but not how.</p>
+  <ul>
+    <li><strong>How a decision was made.</strong> There is no field yet for the method: a lead's call, a vote, consent.</li>
+    <li><strong>A journey for deciding.</strong> A proposal, a round of reactions, a round of objections, then agreement, in the way sociocracy decides by consent ("Do you object?"). Not built.</li>
+    <li><strong>Who may decide what.</strong> Decision rights per area of work, so the agent can tell when a decision needs someone else's say. Not built.</li>
+    <li><strong>Review dates.</strong> A date on which a decision is looked at again. Not built.</li>
+  </ul>
+  <p>If your team decides well and wants to share how, that can become a journey. <a href="join.html">Tell us</a>.</p>
+
+  <p class="next"><a href="join.html">Next: join in →</a></p>
+</main>
+
+<footer>Imagineering is open source under the MIT licence. <a href="https://github.com/Vorski-Imagineering/imagineering">Source on GitHub</a>.</footer>
+</body>
+</html>
