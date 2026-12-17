@@ -16,7 +16,8 @@ PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire
                   "plan-a-chapter": {"plan-chapter", "look-back"},
                   "workshop": {"plan-workshop", "run-workshop", "write-up-workshop"},
                   "research": {"plan-research", "do-research"},
-                  "state-of-the-nation": {"state-of-the-nation"}}
+                  "state-of-the-nation": {"state-of-the-nation"},
+                  "seed": {"capture-seed", "develop-seed", "grow-seed"}}
 DATA_FILES = re.compile(r"\b(runs\.js|people\.js|actions\.js|records\.js|holon\.js)\b")
 
 
@@ -47,6 +48,13 @@ class SkillsTest(unittest.TestCase):
         for process, skills in PROCESS_SKILLS.items():
             folder = {p.name for p in (PLUGIN / "processes" / process / "skills").glob("*") if p.is_dir()}
             self.assertEqual(folder, skills, process)
+
+    def test_grow_seed_uses_new_repo_without_asking(self):
+        grow = (PLUGIN / "processes/seed/skills/grow-seed/SKILL.md").read_text(encoding="utf-8")
+        for word in ("new-repo", "grow", "--plan", "--apply"):
+            self.assertIn(word, grow)
+        new_repo = (PLUGIN / "skills/new-repo/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("When another skill has the answers", new_repo)
 
     def test_steps_name_real_skills(self):
         names = {p.parent.name for p in skill_files()}

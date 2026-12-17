@@ -76,6 +76,15 @@ The yes in step 3 covers this push to the new, empty repository. The sensitive-i
 
 Say in one or two lines what now exists: the GitHub link and the folder. Offer to give the project its own look with create-theme, show `Dashboard.html` (it opens by double-click), and suggest a first process, for example planning the first chapter.
 
+## When another skill has the answers
+
+A skill that grows a project from something else (a seed, for example) gathers the answers in step 1 itself and gets the person's yes in step 3. It then runs this skill's steps without asking again:
+
+- **Skip** step 1 (the caller has the answers) and step 3 (the caller got the one yes, and it named the owner, repository, private or public, and folder).
+- **Run** step 2 (the checks), then steps 4 to 7, with the caller's answers. Step 5 is the only place the person is added and `whoami` is set; the caller gives their name, organisation and role from what the parent already records, so nothing is asked.
+- **Return to the caller** instead of step 8: say the GitHub link and the folder, and stop. The caller shows the project when everything is done.
+- If a check in step 2 fails, stop and give the caller the reason; do not ask the person to decide something the caller's yes did not cover.
+
 ## Rules
 
 - Nothing is made on GitHub before the yes in step 3.

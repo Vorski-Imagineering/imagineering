@@ -21,7 +21,8 @@
     "./processes/workshop/skills/",
     "./processes/research/skills/",
     "./processes/plan-a-chapter/skills/",
-    "./processes/state-of-the-nation/skills/"
+    "./processes/state-of-the-nation/skills/",
+    "./processes/seed/skills/"
   ],
   "interface": {
     "displayName": "Imagineering",

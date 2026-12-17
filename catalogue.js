@@ -369,6 +369,102 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "process",
+  "id": "seed",
+  "name": "Seed an idea",
+  "purpose": "Take an idea from its first sources to a decision, and if the answer is yes, to a finished project of its own",
+  "length": "long",
+  "maturity": "draft",
+  "skills": [
+    "capture-seed",
+    "develop-seed",
+    "grow-seed"
+  ],
+  "steps": [
+    {
+      "id": "capture",
+      "skill": "capture-seed",
+      "name": "Capture the idea",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "what the idea started from, and a first brief",
+      "makes": [
+        "document"
+      ]
+    },
+    {
+      "id": "develop",
+      "skill": "develop-seed",
+      "name": "Develop the concept",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the concept",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "document"
+      ]
+    },
+    {
+      "id": "share",
+      "skill": "develop-seed",
+      "name": "Share the concept",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the concept in a form others can read",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "document"
+      ]
+    },
+    {
+      "id": "decide",
+      "skill": "develop-seed",
+      "name": "Decide: grow, park or drop",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the decision",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "decision"
+      ]
+    },
+    {
+      "id": "grow",
+      "name": "Grow it into a project",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the new project",
+      "skill": "grow-seed",
+      "uses": [
+        "document",
+        "decision"
+      ]
+    }
+  ],
+  "may_trigger": [
+    "research",
+    "meeting",
+    "questionnaire",
+    "workshop"
+  ]
+},
+{
+  "kind": "process",
   "id": "state-of-the-nation",
   "name": "State of the Nation",
   "purpose": "Celebrate the year and tell the world, in one short public report, who we are and where we are heading",
@@ -877,6 +973,27 @@ HOLON.data("catalogue", [
   "name": "plan-research",
   "purpose": "Plan a piece of research before any searching and get the plan approved: the questions and who they are for, keywords in each language, sources, prompts for deeper searches, the output formats (case studies, organisation profiles, a briefing) and the phases.",
   "process": "research"
+},
+{
+  "kind": "skill",
+  "id": "capture-seed",
+  "name": "capture-seed",
+  "purpose": "Start a seed journey for a new idea and capture what it started from: make its folder, bring in the sources (an exported ChatGPT thread, pasted text, files, links), write the first seed brief, and record each as a document. Asks nothing beyond the idea.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
+  "id": "develop-seed",
+  "name": "develop-seed",
+  "purpose": "Carry a seed forward from its brief to a decision: rounds of writing the concept, deeper work as its own flow (research, a meeting, a questionnaire, a workshop), sharing the concept when asked, and the decision to grow, park or drop, including bringing a parked seed back.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
+  "id": "grow-seed",
+  "name": "grow-seed",
+  "purpose": "Grow a seed into a finished project with one yes - the GitHub repository, its clone, the project, the person as a member, the parent's look (or one made from a website), the seed's documents carried in, and its place in the parent's list of sub-projects - then commit and push both and show the new dashboard. Asks only for what the seed does not already say.",
+  "process": "seed"
 },
 {
   "kind": "skill",
