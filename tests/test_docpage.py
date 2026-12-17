@@ -71,6 +71,25 @@ class MarkdownTest(unittest.TestCase):
         self.assertIn('<table class="kv">', docpage.markdown("| | |\n|---|---|\n| Size | 20 |"))
 
 
+class NestedListTest(unittest.TestCase):
+    """17 December 2026: an indented "- sub" under a list item was glued onto it as text ("Four. - a - b")."""
+
+    def test_nested_lists_at_two_three_and_four_spaces(self):
+        for pad in ("  ", "   ", "    "):
+            out = docpage.markdown(f"- Four.\n{pad}- a\n{pad}- b\n- Five")
+            self.assertEqual(out, "<ul><li>Four.<ul><li>a</li><li>b</li></ul></li><li>Five</li></ul>", repr(pad))
+
+    def test_any_depth_and_mixed_kinds(self):
+        text = "1. One\n   - a\n     1. deep\n     2. deeper\n   - b\n2. Two\n  1. x\n  - y"
+        self.assertEqual(docpage.markdown(text),
+                         "<ol><li>One<ul><li>a<ol><li>deep</li><li>deeper</li></ol></li><li>b</li></ul></li>"
+                         "<li>Two<ol><li>x</li></ol><ul><li>y</li></ul></li></ol>")
+
+    def test_a_wrapped_line_still_joins_its_item(self):
+        self.assertEqual(docpage.markdown("- one\n  carries on\n  - sub\n    goes on"),
+                         "<ul><li>one carries on<ul><li>sub goes on</li></ul></li></ul>")
+
+
 class BuildTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
