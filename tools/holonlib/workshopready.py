@@ -321,8 +321,11 @@ def review_check(page, text):
         return None
     problems, fine = [], []
     for src in sources:
-        doc = page.parent / src
-        if not doc.is_file():
+        doc = page.parent / re.split(r"[?#]", src)[0]  # a section (#s3) or a query is part of the address only
+        if doc.suffix.lower() == ".md":
+            problems.append(f"the review slide shows {src}, raw Markdown: make it a page with holon doc-page and "
+                            f"show the page ({doc.with_suffix('.html').name})")
+        elif not doc.is_file():
             problems.append(f"the review slide shows {src}, which isn't beside the page")
         elif RELOAD.search(doc.read_text(encoding="utf-8", errors="replace")):
             problems.append(f"{src} reloads itself and would flicker in the frame: take out its reload line")

@@ -36,6 +36,30 @@ where the theme and scripts don't load, and then sent the served address to the 
   address with `#<slide>` in the browser pane at that size, never the file.
 - The skills reach projects with the plugin update; the new `workshop-ready` message with `sync` or `upgrade`. No data migration.
 
+## 17 December 2026: document mode for workshop slides built on a big chunk of text
+
+From the Fractal marketing workshop, built by hand that evening. Victor: "This is a different mode for the
+workshop when there is a big chunk of text."
+
+- **`plan-workshop`, `KINDS.md`:** when the room judges a document (a proposal, personas, a brief) rather
+  than gives written answers, each slide uses the review layout: the document on the left as a page made
+  with `holon doc-page` from its `.md` beside the workshop page (with `#s<n>` for a section), the decide
+  steps on the right with each person's Said today card under them, and the reading in the round
+  instruction so the column fits 1280x720. Reading material is linked as a page, never as raw `.md`. The
+  workshop template's review slide says it is also the pattern for these slides.
+- **A reading slide always ends in a reflection, never a clean read-through:** every document slide asks
+  for a choice or a priority taken from it ("Which gap do we go after?", "What do we carry into the next
+  slides?"), never "what's wrong?" of research the room can't check. Victor: "even if they don't find
+  differences, they should find priorities." The document is written for a screen: bullets, tables for
+  numbers, and a line per section on how solid it is and which slide it feeds.
+- **`run-workshop`:** in document mode the assistant edits the `.md`, reruns `doc-page`, and waits for the
+  frame to show the change before the next slide. It carries each slide's choice into the later slides it
+  feeds and reads it back there.
+- **`workshop-ready`:** a frame address with a section or query (`02-promise-and-offer.html#s3`) is no longer
+  reported as "isn't beside the page"; a frame that shows a raw `.md` is refused, with the `doc-page` fix.
+- The skills reach projects with the plugin update; the template and `workshop-ready` with `sync` or
+  `upgrade`. No data migration.
+
 ## 17 December 2026: customer personas
 
 - **New skill `customer-persona`** for every project, moved here from the METIS specs: build customer and user
