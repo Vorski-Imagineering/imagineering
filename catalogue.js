@@ -786,6 +786,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "customer-persona",
+  "name": "customer-persona",
+  "purpose": "Build customer and user personas for a product or venture idea: fast proto-personas from team assumptions, research-backed personas from interviews or data, and JTBD-anchored personas, always labelling what is assumed versus evidenced and planning how to validate it. Use this whenever someone asks who the customer or user is, wants personas, user profiles, target audience, ideal customer profile (ICP), buyer vs user analysis or segmentation for an idea, or shares interview notes and wants them turned into personas."
+},
+{
+  "kind": "skill",
   "id": "doc-page",
   "name": "doc-page",
   "purpose": "Make or change a presentation page (a concept, a proposal, a brief, an info page, a pamphlet) as one styled HTML file, with diagrams, maps of the place and photos, that opens by double-click with no server."

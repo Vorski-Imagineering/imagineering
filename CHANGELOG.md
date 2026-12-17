@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: customer personas
+
+- **New skill `customer-persona`** for every project, moved here from the METIS specs: build customer and user
+  personas for an idea (a proto-persona from the team's assumptions, a research-based one from interviews, or
+  one anchored on the job to be done), name the user, buyer and gatekeeper separately, add an anti-persona,
+  tag every attribute `[assumed]`, `[heard]`, `[observed]` or `[committed]`, and end with a plan to validate
+  the three attributes that matter most. It saves to the project's documents folder, not an `ideas/` folder.
+- No data migration.
+
 ## 17 December 2026: a workshop that decides judges prepared proposals
 
 - **`plan-workshop`:** when a workshop must decide something (whom to sell to, an offer, a plan) and has no
