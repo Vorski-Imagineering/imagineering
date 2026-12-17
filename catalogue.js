@@ -858,6 +858,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "review-sales-material",
+  "name": "review-sales-material",
+  "purpose": "Review a website, landing page, pitch deck, one-pager, brochure, sales email, social post or programme/workshop offer for its ability to sell, and write a scored review report with quoted evidence and ranked fixes."
+},
+{
+  "kind": "skill",
   "id": "run-status",
   "name": "run-status",
   "purpose": "Say where a flow stands: its lead, its steps, who has and hasn't given their part, what's overdue, its documents and the flows it set off."
