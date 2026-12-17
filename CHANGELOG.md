@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: review sales material
+
+- **New skill `review-sales-material`** for every project: review a website, landing page, deck, one-pager,
+  brochure, sales email or offer for its ability to sell, and write a scored report with quoted evidence and
+  the top five fixes, each rewritten in the reader's words. It reads the material as the reader sees it (the
+  rendered first screen on desktop and phone, every view, and copy hidden in `llms.txt`), scores twelve
+  dimensions (who it's for, their problem, emotional pull, practical benefits, what is offered, what makes it
+  different, vision, proof, answering doubts and risk, next step, easy to read, saying one thing everywhere),
+  quote first and score second, and caps the verdict when a gate fails. Reports name dimensions in words,
+  never by number, and never invent proof. The research behind it is `docs/research/reviewing-sales-communication.md`.
+- No data migration.
+
 ## 17 December 2026: the workshop server, and one design for every workshop page
 
 In The Coherence Company's State of the Nation workshop the assistant asked for agreement in the chat, not on
