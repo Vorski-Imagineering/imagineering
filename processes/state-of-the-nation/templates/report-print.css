@@ -21,7 +21,7 @@ header.report-head { column-span: all; border-bottom-width: 2pt; padding-bottom:
 h1 { font-size: 24pt; margin-bottom: 2mm; }
 .lede { font-size: 12pt; line-height: 1.35; }
 
-section.report-section { padding: 0 0 3mm; margin: 0 0 3mm; border-bottom: .5pt solid var(--rule); break-inside: avoid-column; }
+section.report-section { padding: 0 0 3mm; margin: 0 0 3mm; border-bottom: .5pt solid var(--r-rule); break-inside: avoid-column; }
 h2 { font-size: 12.5pt; margin: 0 0 1.5mm; break-after: avoid; }
 h3 { font-size: 9.6pt; margin: 2mm 0 .5mm; }
 section.report-section p { margin: 1mm 0; }

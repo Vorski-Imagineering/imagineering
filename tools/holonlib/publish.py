@@ -28,6 +28,7 @@ SKIP_NOTES_HEADINGS = ("workshop change log",)  # the editor's log describes cha
 ENDORSED = re.compile(r"^\s*endorsed\b", re.I)
 LEFTOVER_CLASSES = ("workshop-only", "changed")
 RELOAD = re.compile(r"location\.reload\s*\(")
+LIVE = re.compile(r"<script\b[^>]*\bdata-workshop-live\b")
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,80}\}\}")
 
 
@@ -160,6 +161,8 @@ def check(project, record_id, run_id=None, step_id="workshop", without=(), draft
         leftovers += [f"{rel}: class \"{c}\"" for c in sorted(set(classes))]
         if RELOAD.search(text):
             leftovers.append(f"{rel}: the workshop's reload line")
+        if LIVE.search(text):
+            leftovers.append(f"{rel}: the workshop's live-edit script")
         unfilled = PLACEHOLDER.search(visible)
         if unfilled:
             leftovers.append(f"{rel}: unfilled from the template: {unfilled.group(0)}")
