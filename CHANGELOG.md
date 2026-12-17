@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: partner emails, and no recording-service summaries in workshop write-ups
+
+- **`team-emails` has a partner and proposal mode**: for an email that explores a collaboration. It promises
+  nothing the sender didn't state, leaves terms and roles open, and has no paste-in prompt block. Every email
+  draft is shown whole after each revision, and only the final email is kept in the repository.
+- **`write-up-workshop` never relays a recording service's summary**; `invite-member` keeps only the final email.
+- The workshop template's 5-second auto-reload (also in issue 83) was already removed by the workshop server above.
+- No data migration.
+
 ## 17 December 2026: review sales material
 
 - **New skill `review-sales-material`** for every project: review a website, landing page, deck, one-pager,

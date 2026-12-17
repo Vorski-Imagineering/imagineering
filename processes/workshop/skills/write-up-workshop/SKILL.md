@@ -5,7 +5,7 @@ description: Write up a workshop from its filled page: a summary with the open q
 
 # Write up the workshop
 
-1. **Read** the filled page (the workshop document's first file): the answers, readbacks and open questions.
+1. **Read** the filled page (the workshop document's first file): the answers, readbacks and open questions. Write only from the page, the workshop's own record (`<page>-answers.md` and its log) and the transcript. **Never relay a recording service's summary** (Fathom's, Zoom's or any other): it turns what was said into what was decided, and a stated pay expectation once became a commitment. If a transcript file starts with such a summary, don't read it, and take it out of the file when the file is kept in the project (see `summarise-meeting`).
 2. **Draft**, and show the person:
    - a summary: what was shared, where people differed, what is still open;
    - each **decision**, in a sentence anyone could act on, with who agreed;

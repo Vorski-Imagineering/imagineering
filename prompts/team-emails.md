@@ -1,6 +1,6 @@
 ---
 name: How we write team emails
-for: any email from one of us to a teammate or close collaborator (a welcome, feedback, a handover, an ask, news)
+for: any email from one of us to a teammate or close collaborator (a welcome, feedback, a handover, an ask, news), and, in its partner and proposal mode, an email that explores a possible collaboration with someone outside the team
 agreed: Victor Vorski, 7 Dec 2026
 kept: each project has its own copy in .imagineering/project/prompts/team-emails.md, made from this one when the project is set up or upgraded; edit the copy there
 ---
@@ -29,6 +29,23 @@ Write directly: *will*, not *would*, *might* or *could*; *we do*, not *we may wa
 - **New ways of working are proposals.** Say "I propose…" and invite their view, then describe it directly: "each model has one lead", "it will move on to testing".
 - **Honest.** Say plainly what you don't know or are unsure about. Never invent praise, agreement or facts.
 
+## Partner and proposal emails: a different mode
+
+Pick this mode when the email **explores** a collaboration (a partner, a possible client, a first note about working
+together) instead of coordinating a teammate. The tone rules above would make it read as a commitment, so for these
+emails they change:
+
+- **Promise nothing the sender didn't state.** No "I will lead", "we will deliver", "I'll send drafts". Say what the
+  sender said, in their words, and no more. Where they were unsure, the email is unsure.
+- **Leave terms, roles, dates and money open.** Name them as things to talk about, never as agreed. Never turn a
+  stated expectation (a rate, a share, a start date) into a commitment.
+- **Soft and exploratory.** Say what the sender sees and what they wonder about. Questions and offers to talk,
+  not asks or proposals ("I propose…" is for a team's way of working, not for a partner).
+- **Short, with no paste-in prompt block** and no "how to follow up in Claude Code" part: the reader is not in the
+  repository. Shape: subject, greeting, why the sender is writing, what they see together, what is open, an
+  invitation to talk, the sign-off.
+- If you can't tell which mode an email is, ask the sender in one line before drafting.
+
 ## Shape
 
 1. **Subject line** that says what it is and sounds human: "Your three papers: thank you, my feedback, and a new way to work together".
@@ -51,4 +68,5 @@ Use METIS's words, as the project's pages do: journey, step, flow, lead (respons
 - **Write it in the sender's voice,** in the first person, for them to check. Read back anything you are unsure they would say.
 - **Keep a copy in the repository** beside the work it is about (for example `Transcripts/email/<date>_<what>.md`, beside the other emails), with an HTML version in the project's theme, and a record (`python3 .imagineering/holon add artifact`, with a why). The top of the copy says who it is from and to, and the date.
 - **Never put email addresses or other contact details in the repository.** They live in `.imagineering/settings/contacts.md`, which Git ignores.
+- **Show the whole draft after every revision**, not only what changed, so the sender reads the email as it will go. Keep the copy in the repository (and its record) only for the **final** email, not for the drafts on the way.
 - **Nothing is sent from here.** The email is a draft until the sender says send. Even then, confirm with them where it goes and to whom.

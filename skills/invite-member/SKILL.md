@@ -52,7 +52,7 @@ Read the team-email prompt first and follow it: `python3 .imagineering/holon pro
 
 End with the sender's sign-off: `python3 .imagineering/holon settings get "Email sign-off"` (ask once and save it with the `settings` skill if it is empty).
 
-Show the draft in full. Correct it with the sender until they are happy. Then keep it as the team-email prompt says: a copy in the repository (for example `Transcripts/email/<date>_welcome-<who>.md`) and a record:
+Show the draft in full after every revision. Correct it with the sender until they are happy. Then keep only the final email (not the drafts) as the team-email prompt says: a copy in the repository (for example `Transcripts/email/<date>_welcome-<who>.md`) and a record:
 
 ```sh
 python3 .imagineering/holon add artifact --type document --title "Welcome email to <Name>" --set files='["Transcripts/email/<date>_welcome-<who>.md"]' --why "welcome for a new member"
