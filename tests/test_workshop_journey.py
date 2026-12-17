@@ -348,7 +348,7 @@ class WorkshopKindsTest(unittest.TestCase):
         for needed in ("design the short questions backwards from the output", "one slide at a time, in chat",
                        "No ranking or superlatives", "Never re-ask a written question word for word",
                        "The open prompt only where it adds something", "Split \"X and Y\" into two steps",
-                       "slide by slide, in their own browser", "anything\nnobody can explain is cut",
+                       "slide by slide, at the served address", "anything\nnobody can explain is cut",
                        "focusable `h2`"):
             self.assertIn(needed, plan)
         # 17 December 2026: a workshop that decides judges proposals the assistant prepared.
@@ -452,3 +452,48 @@ class WorkshopRoundAndPresenterRules(unittest.TestCase):
             self.assertIn(needed, design)
         self.assertNotIn("'Waiting'", script)
 
+
+
+class LookAtTheServedPage(unittest.TestCase):
+    """17 December 2026: a page opened by file:// showed unstyled and looked broken. The assistant looks at the
+    page only through holon workshop serve, and shows the lead the served address in its own browser pane."""
+
+    def test_a_slide_that_does_not_fit_says_how_to_see_it(self):
+        from unittest import mock
+        dump = {"width": 1280, "height": 720, "slides": [{"slide": "q2", "over": 40, "scrolls": ["steps"]}]}
+        out = '<pre id="ws-fit">%s</pre>' % html.escape(json.dumps(dump))
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "workshop.html"
+            page.write_text("<html></html>", encoding="utf-8")
+            with mock.patch("holonlib.pdf.find_browser", return_value="chrome"), \
+                    mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, out, "")):
+                result = workshopready.fit_check(page, screens=((1280, 720),))
+        self.assertFalse(result["ok"])
+        said = " ".join(result["lines"])
+        self.assertIn("q2 at 1280x720", said)
+        for needed in ("holon workshop serve", "#q2", "1280x720", "browser pane", "file://"):
+            self.assertIn(needed, said)
+
+    def test_plan_workshop_serves_the_page_before_the_walkthrough(self):
+        skill = (PLUGIN / "processes" / "workshop" / "skills" / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        page = skill[skill.index("### 4. Page"):skill.index("### 5. Walkthrough")]
+        walk = skill[skill.index("### 5. Walkthrough"):skill.index("### 6. Approve")]
+        self.assertIn("holon workshop serve <run id>", page)
+        self.assertIn("file://", page)
+        self.assertIn("1280x720", page)
+        self.assertIn("browser pane", walk)
+        self.assertNotIn("in their own browser** as the room", walk)
+
+    def test_no_walkthrough_in_the_lead_s_own_browser_is_left(self):
+        for path in PLUGIN.rglob("*"):
+            if (path.is_file() and path.suffix in (".md", ".html", ".js", ".py") and path.name != "CHANGELOG.md"
+                    and not {".git", ".claude", "docs", "tests"} & set(path.relative_to(PLUGIN).parts)):
+                text = " ".join(path.read_text(encoding="utf-8", errors="replace").split())
+                for old in ("in their own browser** as the room", "in their own browser, as the room",
+                            "slide by slide in their own browser", "look opened by double-click"):
+                    self.assertNotIn(old, text, f"{path.relative_to(PLUGIN)} still says {old!r}")
+
+    def test_run_workshop_shows_the_served_page_in_the_pane(self):
+        skill = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("browser pane", skill)
+        self.assertIn("file://", skill)

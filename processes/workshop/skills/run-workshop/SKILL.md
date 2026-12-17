@@ -32,6 +32,11 @@ that way. **Everything the room reads and reacts to is on the screen**, and the 
   `http://localhost:8765/<page path>`, never the file path. The host shares that page on screen and
   everyone talks on the call. Every change you make shows on it within a second, pushed by the server:
   nothing reloads, nothing polls, the place on the slide stays.
+  **Show the host that address yourself**, in your own browser pane where the app has one (in the Claude
+  desktop app, `preview_start` with the served `url`, and bring the pane forward), closing any tab that
+  shows the file; only where there is no pane, in their own browser. Don't send it off with `open` and
+  assume they saw it: confirm it is on their screen, styled and live. Never look at the page by `file://`
+  or in a file preview, where the theme and scripts don't load and it looks broken when it isn't.
   The page opens in presenter mode: no menu or footer, large text, one slide per screen, moved with the
   arrow keys or PgUp/PgDn; a small "Live · updated hh:mm" mark shows the room that it is live. Add `?doc` to
   its address for the record layout (every slide in turn, as a page). A person who hasn't spoken yet shows

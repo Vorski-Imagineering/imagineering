@@ -10,6 +10,25 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: a workshop page is looked at only through the server
+
+Learned the same day: preparing a workshop page, an assistant opened it by `file://` in the app's browser pane,
+where the theme and scripts don't load, and then sent the served address to the lead's own browser with
+`open`. The lead saw the unstyled tab in front and took the page and the server for broken.
+
+- **`plan-workshop`, stage 4:** once the page is filled, the assistant starts `holon workshop serve <run id>`
+  in the background straight away and from then on looks at the page only at the address it prints, never
+  the `.html` by `file://` or in a file preview. An unstyled page in a check or screenshot means the wrong
+  view, fixed before going on. When `fit` fails, the slide is looked at through the server at 1280x720.
+- **`plan-workshop`, stage 5, and `run-workshop`:** the assistant shows the lead (or the host) the served
+  address in its own browser pane where the app has one, closing any tab that shows the file, and the
+  person's own browser only where there is no pane; it confirms what is on their screen rather than
+  assuming. This replaces the walkthrough "in their own browser" (`KINDS.md`, `PROCESS.md` and the State of
+  the Nation kind say the same now).
+- **`workshop-ready`:** a slide that doesn't fit now says how to see it: serve the page and open the
+  address with `#<slide>` in the browser pane at that size, never the file.
+- The skills reach projects with the plugin update; the new `workshop-ready` message with `sync` or `upgrade`. No data migration.
+
 ## 17 December 2026: customer personas
 
 - **New skill `customer-persona`** for every project, moved here from the METIS specs: build customer and user

@@ -201,9 +201,9 @@ For the Workshop journey that is `--step prepare` and `workshop/workshop.html`; 
 `--step workshop` and `state-of-the-nation/workshop.html` as `<folder>/workshop.html`.
 
 `holon template` points the page's links to the viewer (its theme, its scripts) at the viewer from wherever
-it lands, so the page takes the project's look opened by double-click. Never copy a template by hand, and
-never write a page of your own instead: the page then loses the theme, and the template's guidance comment
-can end up on screen.
+it lands, so the page takes the project's look. Look at it only once it is served (below), never as the
+file. Never copy a template by hand, and never write a page of your own instead: the page then loses the
+theme, and the template's guidance comment can end up on screen.
 
 Fill every `{{...}}`: the brief on the first slide (with the scope line and the roles), then one slide per
 step of the kind's agenda. **For each slide, fill in and show the person:**
@@ -240,6 +240,17 @@ no step and no checkbox: pure celebration); delete What we agreed and Open quest
 of publishing is the review slide's last step, "Ready to publish?". Its points parked during the day go in the review
 slide's Parked points, which start empty ("Nothing parked yet.") and are settled in the feedback round.
 
+**Serve it the moment it is filled, and look at it only there.** Start
+`python3 .imagineering/holon workshop serve <run id>` in the background straight away, before the walkthrough,
+and keep it running until the page is approved. From then on look at the page only at the address it prints
+(`http://localhost:8765/<page path>`; if the port is taken by another server, give `--port` a free one, and
+never stop a server you didn't start). **Never open the `.html` by `file://` or in a file preview**: the theme
+and scripts don't load there, and an unstyled page is easy to mistake for a broken one, by you and by the
+lead. If a check or a screenshot shows the page unstyled (plain black text, every slide at once, no
+presenter mode), you are looking at the wrong thing: fix the view before going on, and don't judge the
+page from it. When `fit` fails, open that slide through the server (its address with `#<slide id>`) at
+1280x720 and look at what scrolls.
+
 When the page is filled, `python3 .imagineering/holon workshop-ready <run id>` must show everything but the
 approval passing: the questions word for word, nothing left to fill, the theme linked, no guidance showing,
 the shared design and live script linked, the speaking order (whoever hasn't written first, the written
@@ -249,12 +260,17 @@ steps, none asking the written question again, and a focusable `h2` on every sli
 
 ### 5. Walkthrough
 
-With the lead, **the evening before at the latest**, **slide by slide, in their own browser** as the room
-will see it (full screen, the shared-screen size). On each slide the lead says what it is for; **anything
+With the lead, **the evening before at the latest**, **slide by slide, at the served address** as the room
+will see it (full screen, the shared-screen size). **Show it to them yourself, in your own browser pane**
+where the app has one (in the Claude desktop app, `preview_start` with the served `url`, then bring the pane
+forward), as `show-dashboard` does for the dashboard. Close or replace any earlier tab that shows the file,
+so the unstyled copy isn't the one in front. Only where there is no pane, open the address in their own
+browser. Never send it off with `open` and assume they saw it: confirm what is actually on their screen (a
+screenshot of the pane, or ask them) before you start. On each slide the lead says what it is for; **anything
 nobody can explain is cut.** Ask too: **"Would someone who's never seen this know what to do?"** This is where
 the real problems show: on 16 December 2026 Victor found every one of them this way (questions small and
 grey, a slide with no point, a report slide that didn't show the report, planning at the end of a
-celebration). Serve it with `holon workshop serve <run id>` as `run-workshop` says, `workshop propose` a line on
+celebration). On the page served since stage 4 (`run-workshop` says how it is held), `workshop propose` a line on
 one step and watch it appear at once, where you are, without the page jumping; check a step off and see the
 next one light up; then `holon workshop reset <run id>` for an empty screen. Fix what they find on the
 page, not in chat.
