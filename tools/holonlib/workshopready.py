@@ -188,6 +188,12 @@ def slide_check(text):
         if "data-round=" in body:
             problems.append(f"{name}: round cards on screen (the old design); rebuild it from the template")
             continue
+        if re.search(r"""class\s*=\s*["'][^"']*\bws-asked\b[^>]*>\s*We answered:""", body):
+            round_line = re.search(r"""class\s*=\s*["'][^"']*\bws-round\b[^>]*>(.*?)</p>""", body, re.S)
+            said = re.sub(r"<[^>]+>", " ", round_line.group(1)).strip() if round_line else ""
+            if not said:
+                problems.append(f"{name}: no round instruction (<p class=\"ws-round\">) under the question; say what "
+                                f"this round is and what to do, so the room knows what to answer")
         steps = _count("ws-step", body)
         if not steps:
             continue

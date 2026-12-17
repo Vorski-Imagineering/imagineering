@@ -209,6 +209,10 @@ Fill every `{{...}}`: the brief on the first slide (with the scope line and the 
 step of the kind's agenda. **For each slide, fill in and show the person:**
 
 - **the question**, word for word, as the slide's heading ("We answered: <question>");
+- **the round instruction**, required, one line under the question (`<p class="ws-round">`): what this
+  round is and what to do ("Your own view first, about 2 minutes each, no replies yet"; "Now we look for
+  what we agree on, one point each"). Without it the room doesn't know what to answer; `workshop-ready`
+  refuses a question slide that has none;
 - **the written answers**: where someone answered in writing, their answer, or a two-line gist of a long
   one (about 25 words) with the full text folded in `<details>`, marked `Written (date)`. **Each member
   approves their own gist before the day.** Someone who answers in the room has "To say in the room" in

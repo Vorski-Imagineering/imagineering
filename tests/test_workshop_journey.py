@@ -423,3 +423,32 @@ class NoOldRuleLeftTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorkshopRoundAndPresenterRules(unittest.TestCase):
+    """Issues 62 and 63: each question says what the round is; the page is made for a screen in a room."""
+
+    def test_round_instruction_is_required_on_question_slides(self):
+        bare = ('<section class="section workshop-slide" id="q1"><h2 id="q1-title" tabindex="-1" class="ws-asked">'
+                'We answered: What must 2027 prove?</h2>%s<div class="ws-grid"></div></section>')
+        missing = workshopready.slide_check(bare % "")
+        self.assertFalse(missing["ok"])
+        self.assertIn("no round instruction", " ".join(missing["lines"]))
+        given = bare % '<p class="ws-round">Your own view first, about 2 minutes each, no replies yet</p>'
+        self.assertNotIn("no round instruction", " ".join(workshopready.slide_check(given).get("lines", [])))
+
+    def test_templates_carry_the_round_line_on_every_question_slide(self):
+        for rel in ("processes/workshop/templates/workshop.html", "processes/state-of-the-nation/templates/workshop.html",
+                    "processes/state-of-the-nation/templates/workshop-example.html"):
+            page = (PLUGIN / rel).read_text(encoding="utf-8")
+            self.assertEqual(page.count('class="ws-asked">We answered:'), page.count('class="ws-round">'), rel)
+
+    def test_page_script_and_design_for_a_room(self):
+        script = (PLUGIN / "pages" / "workshop-live.js").read_text(encoding="utf-8")
+        design = (PLUGIN / "pages" / "workshop.css").read_text(encoding="utf-8")
+        for needed in ("'PageDown'", "'PageUp'", "docview", "'Up next'", "'No answer'", "'updated '"):
+            self.assertIn(needed, script)
+        for needed in (".ws-round", "body.ws-docview", ".ws-up-next"):
+            self.assertIn(needed, design)
+        self.assertNotIn("'Waiting'", script)
+

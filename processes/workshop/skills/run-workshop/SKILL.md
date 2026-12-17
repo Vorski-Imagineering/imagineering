@@ -32,6 +32,11 @@ that way. **Everything the room reads and reacts to is on the screen**, and the 
   `http://localhost:8765/<page path>`, never the file path. The host shares that page on screen and
   everyone talks on the call. Every change you make shows on it within a second, pushed by the server:
   nothing reloads, nothing polls, the place on the slide stays.
+  The page opens in presenter mode: no menu or footer, large text, one slide per screen, moved with the
+  arrow keys or PgUp/PgDn; a small "Live · updated hh:mm" mark shows the room that it is live. Add `?doc` to
+  its address for the record layout (every slide in turn, as a page). A person who hasn't spoken yet shows
+  **Up next** in their Said today slot; **No answer** appears only once the workshop is closed. Say each
+  round aloud as its instruction line on the slide reads.
 - **You change the screen only with `holon workshop`**, never by editing the page. The page's HTML holds
   what is fixed (the slides, the questions, the written answers); what happens in the room goes into the
   workshop's state beside it, through these commands, each logged with its time:
