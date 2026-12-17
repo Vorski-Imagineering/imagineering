@@ -193,22 +193,27 @@ body:not(.ws-scroll) > .masthead, body:not(.ws-scroll) > .dock { display: none; 
 .ws-review .ws-step > .ws-icon { grid-row: 1; grid-column: 1; }
 .ws-review .ws-step > .ws-check { grid-row: 1; grid-column: 2; align-self: center; }
 .ws-review .ws-step > .ws-step-body { grid-row: 2; grid-column: 1 / -1; }
-.ws-review .ws-icon { width: 2.6rem; height: 2.6rem; }
-.ws-review .ws-mark { font-size: 1.9rem; }
-.ws-review .ws-kind { width: 1.5rem; height: 1.5rem; padding: .2rem; }
-.ws-review .ws-q { font-size: clamp(1.2rem, 1.7vw, 1.5rem); }
+.ws-review .ws-icon { width: 2.2rem; height: 2.2rem; }
+.ws-review .ws-mark { font-size: 1.6rem; }
+.ws-review .ws-check { width: 2.2rem; height: 2.2rem; }
+.ws-review .ws-kind { width: 1.4rem; height: 1.4rem; padding: .2rem; }
+.ws-review .ws-label { font-size: .8rem; margin-bottom: .1rem; }
+.ws-review .ws-q { font-size: clamp(1.1rem, 1.35vw, 1.3rem); }
+.ws-review .ws-order { font-size: .9rem; }
+.ws-review .ws-a, .ws-review .ws-step.is-current .ws-a[data-status="proposed"] { font-size: 1rem; padding: .45rem .7rem; margin-top: .45rem; }
+.ws-review .ws-answer { padding: .6rem .9rem; }
+.ws-review .ws-answer h3 { font-size: 1rem; margin-bottom: .25rem; }
+/* A slide built on a document gives the document the room: its title and instruction sit small and tight. */
+.workshop-slide:has(.ws-review) > p.muted { margin: 0; font-size: .85rem; }
+.workshop-slide:has(.ws-review) h2.ws-asked { font-size: clamp(1.4rem, 2.1vw, 1.9rem); line-height: 1.15; margin: .2rem 0 .35rem; }
+.workshop-slide:has(.ws-review) .ws-round { font-size: clamp(.95rem, 1.1vw, 1.1rem); margin: 0 0 .6rem; }
 .ws-review .ws-parked { margin-top: .75rem; padding: .7rem .9rem; }
 .ws-review .ws-note { margin-top: .5rem; }
 @media (max-height: 920px) {  /* 1440x900 and 1280x720 */
   .ws-review .ws-note, .ws-review .ws-parked-hint { display: none; }
   .ws-review .ws-parked { margin-top: .5rem; padding: .5rem .75rem; }
   .ws-review .ws-order { font-size: .85rem; }
-  .ws-review .ws-q { font-size: 1.15rem; }
-  .ws-review .ws-label { font-size: .8rem; margin-bottom: .1rem; }
   .ws-review .ws-step { padding: .55rem .75rem; gap: .35rem .6rem; }
-  .ws-review .ws-icon { width: 2.2rem; height: 2.2rem; }
-  .ws-review .ws-mark { font-size: 1.6rem; }
-  .ws-review .ws-check { width: 2.2rem; height: 2.2rem; }
 }
 /* The readback and open questions are read from across the room. */
 #readback .card .list, #open-questions .list { font: 400 1.3rem/1.5 var(--ws-sans); color: var(--ws-ink); }
