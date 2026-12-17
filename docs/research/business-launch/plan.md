@@ -1,6 +1,6 @@
 # Research plan: business design, from art to craft to science
 
-> **Status:** approved by Victor on 17 December 2026; phases A1, A5/B1 and C1–C2 done on 17 December 2026. The overview of three tracks. This is research for the plugin itself, so it has no project run.
+> **Status:** approved by Victor on 17 December 2026; phases A1, A5/B1 and C1–C2 done on 17 December 2026. **Parked by Victor on 17 December 2026**; see "Where we stopped" below. The overview of three tracks. This is research for the plugin itself, so it has no project run.
 
 ## Why we're doing this
 
@@ -65,6 +65,18 @@ C5 is answered from C1 to C4 rather than searched on its own.
 | **D** | **Bring it together**: the maturity ladder, the draft run of the Business Launch workshop with its question banks and prework, what the assistant does at each step, then a proposal in `docs/proposals/` | all | one to two sessions | everything |
 
 About eleven sessions in all. The phases marked "none" can run in parallel. We'd suggest starting with A1, A5/B1 and C1–C2, because together they give the shape of the whole.
+
+## Where we stopped (parked, 17 December 2026)
+
+**Done:** A1 ([a1-canvases.md](a1-canvases.md)), A5/B1 ([a5-b1-launch-workshops.md](a5-b1-launch-workshops.md)) and C1–C2 ([c1-c2-art-to-science.md](c1-c2-art-to-science.md)).
+
+**What they agree on so far:** start with the customer; mark every belief as assumed or evidenced; customer conversations between sessions are what move a team, not a canvas filled in from the armchair. The briefings propose a series rather than one day: session 1 on the customer and the competitors, one to two weeks of 5 to 10 conversations each, session 2 on outreach, partners and communication. A proposal, not yet decided.
+
+**Next, when picked up:** A2–A4 (customer, competitor and outreach methods), B5 (facilitating founders) and C3–C4 (production models and the craft's tools) can run in parallel. B2–B4 follow A2–A4. Then D brings it together.
+
+**Still open for Victor:** the teams' language, one day or a series, and whether the maturity ladder covers the stages after launch.
+
+**Caveats:** several papers were read only as abstracts or search summaries (each marked in the briefings); the briefings were checked for claim marks, copied text and contact details, not fact-checked source by source.
 
 ## Rules for this research
 
