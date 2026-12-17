@@ -186,6 +186,12 @@ body:not(.ws-scroll) > .masthead, body:not(.ws-scroll) > .dock { display: none; 
 @media (max-height: 800px) {
   .ws-review .ws-note, .ws-review .ws-parked-hint { display: none; }
   .ws-review .ws-order { font-size: .85rem; }
+  .ws-review .ws-q { font-size: 1.15rem; }
+  .ws-review .ws-label { font-size: .8rem; margin-bottom: .1rem; }
+  .ws-review .ws-step { padding: .55rem .75rem; gap: .35rem .6rem; }
+  .ws-review .ws-icon { width: 2.2rem; height: 2.2rem; }
+  .ws-review .ws-mark { font-size: 1.6rem; }
+  .ws-review .ws-check { width: 2.2rem; height: 2.2rem; }
 }
 /* The readback and open questions are read from across the room. */
 #readback .card .list, #open-questions .list { font: 400 1.3rem/1.5 var(--ws-sans); color: var(--ws-ink); }
