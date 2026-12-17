@@ -256,7 +256,7 @@
       line.textContent = 'Feeds: ' + step.dataset.feeds.trim().split(/\s+/).map(slideTitle).join(', ');
     });
   }
-  var WAITING = 'Not answered yet';
+  var WAITING = 'shows here once we answer it on that slide';
   var LONG = 'A two-line answer, as long as an agreed answer carried in can be on screen, so the slide is ' +
              'measured with its carried-in lines full; the room never sees this text, only the fit check does.';
   function drawCarried() {
@@ -264,7 +264,7 @@
       var sources = box.dataset.from.trim().split(/\s+/).filter(Boolean), seen = {};
       sources.forEach(function (s) { var id = s.split(':')[0]; seen[id] = (seen[id] || 0) + 1; });
       box.classList.toggle('ws-carried-many', sources.length > 2);
-      box.innerHTML = sources.map(function (source) {
+      box.innerHTML = '<p class="ws-carried-head">What we said earlier</p>' + sources.map(function (source) {
         var parts = source.split(':'), id = parts[0], n = parts[1] || '1';
         var from = byId(id), steps = from ? from.querySelectorAll('.ws-step:not(.ws-added)') : [];
         var label = slideTitle(id);
