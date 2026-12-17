@@ -351,6 +351,11 @@ class WorkshopKindsTest(unittest.TestCase):
                        "slide by slide, in their own browser", "anything\nnobody can explain is cut",
                        "focusable `h2`"):
             self.assertIn(needed, plan)
+        # 17 December 2026: a workshop that decides judges proposals the assistant prepared.
+        for needed in ("nobody writes from scratch in the room", "a proposal with options and a recommendation",
+                       "strike out what is wrong, correct what is half right and choose", "two or three options to test"):
+            self.assertIn(needed, plan)
+        self.assertIn("rather than writes from scratch", (PLUGIN / "processes/workshop/PROCESS.md").read_text(encoding="utf-8"))
         run = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text(encoding="utf-8")
         for needed in ("a terminal tab the host keeps open", "never the file path", "holon workshop serve",
                        "a break", "Ready to publish?"):

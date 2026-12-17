@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: a workshop that decides judges prepared proposals
+
+- **`plan-workshop`:** when a workshop must decide something (whom to sell to, an offer, a plan) and has no
+  written answers to build on, the assistant researches before the day and puts a proposal on each slide,
+  with options, a recommendation and how solid each is. The room strikes out, corrects and chooses; nobody
+  writes from scratch in the room. Where only evidence from outside the room can settle a choice (which
+  customers buy), it proposes keeping two or three options to test, and says how and when the test decides.
+  The Workshop journey's Prepare step says the same.
+- No data migration.
+
 ## 17 December 2026: workshop pages say what each round is, and suit a screen in a room
 
 From a live workshop (issues 62 and 63): the room didn't know what to answer, and a person who hadn't spoken
