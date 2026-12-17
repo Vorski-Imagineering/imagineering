@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
+from holonlib import artifacts, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -160,31 +160,12 @@ def cmd_add(args):
         return
     if not (args.type and args.title):
         raise Usage("an artifact needs --type and --title")
-    model.slugify(args.type)
-    run = project.require(args.run, "run") if args.run else None
-    if run is not None and not args.step:
+    if args.run and not args.step:
         raise Usage("--run needs --step too")
-    today = model.today()
-    default_state = "proposed" if args.type == decisions.TYPE else "drafted"
-    record = {"id": project.new_id(args.type, args.title, args.slug), "type": args.type, "title": args.title,
-              "state": args.state or default_state, "band": args.band or "active", "files": [], "runs": [],
-              "evidence": None, "approved": None, "created": today, "updated": today}
-    if record["band"] not in model.BANDS:
-        raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
-    extra = parse_pairs(args.set)
-    for key in FIXED_FIELDS:
-        if key in extra:
-            raise Refused(f"{key} is set by holon.py and can't be given")
-    record.update(extra)
-    decisions.settle_band(record, given=args.band is not None or "band" in extra)
-    refused = decisions.problems(project, record)
-    if refused:
-        raise Refused("; ".join(refused))
-    if run is not None:
-        record["runs"].append({"run": run["id"], "step": args.step, "role": args.run_role})
-        run.setdefault("artifacts", []).append(record["id"])
-    project.add_artifact(record)
-    superseded = decisions.supersede(project, record)
+    record, superseded = artifacts.create(project, args.type, args.title, slug=args.slug, state=args.state,
+                                          band=args.band, extra=parse_pairs(args.set), run_id=args.run,
+                                          step=args.step, run_role=args.run_role)
+    run = project.get(args.run) if args.run else None
     project.save()
     project.log(who, "added " + args.type, [record["id"]] + ([run["id"]] if run else []), why)
     log_superseded(project, who, record, superseded)
@@ -1260,17 +1241,37 @@ def cmd_sub_projects(args):
              "github": subprojects.github_url(github) if github else None, "description": args.description}
     if args.github and not entry["github"]:
         raise Refused(f"{args.github!r} isn't a GitHub address (owner/name or https://github.com/owner/name)")
-    refused = subprojects.problems(entry)
-    if any(subprojects.clean_path(c.get("path")) == path for c in children if isinstance(c, dict)):
-        refused.append(f"a sub-project is already listed at {path!r}")
-    if refused:
-        raise Refused("; ".join(refused))
-    entry = {k: v for k, v in entry.items() if v is not None}
-    project.holon["children"] = children + [entry]
-    project.save()
-    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    entry = subprojects.add_child(project, entry, who, why)
     here = "checked out here" if folder.is_dir() else "not on this computer"
     print(f"Added the sub-project {entry['name']} at {path} ({here}).")
+
+
+def cmd_grow(args):
+    """What a seed would grow into (--plan, read-only), or carry it into its new project (--apply)."""
+    if not (args.plan or args.apply):
+        raise Usage("say what to do: holon.py grow <run> --plan, or --apply --into <folder> --why \"...\"")
+    project = Project.find(args.root)
+    if project.get(args.run) is None:
+        raise Refused(f"No run {args.run!r}; holon.py runs lists them.")
+    if args.apply:
+        if not args.into:
+            raise Usage("--apply needs --into <folder>: the new project's folder")
+        who = log.who_am_i(project.root, args.who)
+        why = need_why(args)
+        for line in grow.apply(project, args.run, args.into, who, why):
+            print(line)
+        return
+    print(json.dumps(grow.plan(project, args.run), ensure_ascii=False, indent=2))
+
+
+def register_grow(sub, common):
+    p = sub.add_parser("grow", parents=[common], help="what a seed would grow into, from its brief and its parent")
+    p.add_argument("run", help="the seed's run id, like demo:run/riverside-commons")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="print the plan as JSON (writes nothing)")
+    mode.add_argument("--apply", action="store_true", help="carry the plan out into the new project, safe to run again")
+    p.add_argument("--into", help="--apply: the new project's folder, from this project's folder")
+    p.set_defaults(func=cmd_grow)
 
 
 def register_subprojects(sub, common):
@@ -1600,7 +1601,7 @@ def register_move_documents(sub, common):
     p.set_defaults(func=cmd_move_documents)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check, register_site, register_sotn_ready,
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_grow, register_publish_check, register_site, register_sotn_ready,
                   register_workshop_ready, register_workshop,
                   register_chat_export, register_documents_folder, register_move_documents]
 

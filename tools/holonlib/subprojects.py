@@ -139,6 +139,24 @@ def problems(entry):
     return found
 
 
+def add_child(project, entry, who, why):
+    """List a sub-project in the project's own record: checked, saved and logged. Returns the entry as stored."""
+    from .project import Refused as ProjectRefused  # the error the commands report; project.py imports this module
+
+    children = project.holon.get("children")
+    children = children if isinstance(children, list) else []
+    refused = problems(entry)
+    if any(clean_path(c.get("path")) == entry.get("path") for c in children if isinstance(c, dict)):
+        refused.append(f"a sub-project is already listed at {entry.get('path')!r}")
+    if refused:
+        raise ProjectRefused("; ".join(refused))
+    entry = {k: v for k, v in entry.items() if v is not None}
+    project.holon["children"] = children + [entry]
+    project.save()
+    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    return entry
+
+
 def _goes_back(path):
     """True when ".." comes after a folder name (a/../b), or the path is only ups: only leading ups are allowed."""
     parts = PurePosixPath(clean_path(path)).parts

@@ -39,6 +39,24 @@ one tool, and gives every workshop page the same design.
 - `run-workshop` and `plan-workshop` use the commands; the speaker timer and the localStorage check-offs are
   gone. No change to the data format; a workshop page built from an older template fails `design` and is
   rebuilt from the current one.
+## 16 December 2026: a Seed journey, from an idea to a finished project
+
+- **New journey `seed` ("Seed an idea")** for a parent project (Holons, an organisation, a programme). A seed is a
+  flow with five steps: capture the idea, develop the concept, share it (only when asked), decide, and grow it.
+  Its files live in the parent, one folder per seed: `Seeds/<slug>/` with `brief.md`, `sources/` and
+  `concept.md`. Three skills go with it: `capture-seed` ("new idea: …", with sources kept word for word),
+  `develop-seed` (the concept in rounds, deeper work as its own flow, and the decision to grow, park or drop,
+  or to bring a parked seed back) and `grow-seed`.
+- **`grow` makes the project from the seed with one yes.** `holon.py grow <run> --plan` prints what would be made
+  (owner, repository, folder, look, documents, where it is listed, and anything missing or blocking) and writes
+  nothing. After `new-repo` has made the repository, `holon.py grow <run> --apply --into "<folder>"` copies the
+  parent's look, carries the seed's documents in (each with a line saying which seed it came from), lists the
+  sub-project in the parent's record (or, in Holons, returns the `bin/holons add …` line to run), keeps the new
+  clone out of the parent's Git, and finishes the flow and its Grow step as "grew into <owner>/<repo>". Running it
+  again writes nothing.
+- **Parking and dropping finish the flow** with a reason ("parked: <what would bring it back>", "dropped:
+  <reason>"); bringing a parked seed back reopens the decision step. A parked or dropped seed doesn't grow.
+- No data migration: the journey and the command reach every project with `sync` or `upgrade`.
 
 ## 16 December 2026: handover
 
