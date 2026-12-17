@@ -63,7 +63,16 @@
        The host checks steps off on screen. Speaking order: whoever has no written answer speaks first, and the
        others' written answers carry data-after="<that person>", so they stay hidden until that person has spoken;
        otherwise the order rotates from slide to slide. Nothing for the facilitator goes on screen: the notes go in
-       a comment like the one below. -->
+       a comment like the one below.
+       The flow (plan-workshop's flow map): every step but the open discussion names where its answer goes,
+       data-feeds="<later slide id> <another> report" (report: the write-up or the readback), and the page shows
+       "Feeds: <their titles>" under it; a question that feeds nothing is cut. Every slide with steps after the
+       first holds a carried-in box right under its ws-round instruction, <div class="ws-carried"
+       data-from="<earlier slide id>:<step number> ...">, which shows each of those steps' answer, agreed or
+       proposed, live, so the room never has to remember it. In document mode put it at the top of the ws-doc column, above the
+       frame, and where a question slide's steps are tight at the top of its ws-answers column: then only the
+       document or the answers give up the room, never the steps. Name a long-titled slide for those lines with
+       data-title="<two or three words>" on its section. This first question slide carries nothing in. -->
   <section class="section workshop-slide" id="{{slide-id}}" aria-labelledby="{{slide-id}}-title">
     <!-- For the facilitator, never on screen: {{what the answers share and where they differ, the one follow-up to ask}} -->
     <h2 id="{{slide-id}}-title" tabindex="-1" class="ws-asked">We answered: {{Question, word for word}}</h2>
@@ -85,7 +94,7 @@
           </div>
           <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
         </li>
-        <li class="ws-step" data-kind="decide">
+        <li class="ws-step" data-kind="decide" data-feeds="review report">
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Decide</p>
@@ -105,11 +114,14 @@
        plan-workshop says how); delete this slide otherwise. A document to
        review: the document itself on
        the left, live in a frame (its own reload line removed), the steps on the right. The assistant changes the
-       document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. -->
+       document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. At
+       most three findings in front of the room before it gives feedback: split a longer document across slides.
+       At the top of the document column, the earlier answers this slide builds on (ws-carried). -->
   <section class="section workshop-slide" id="review" aria-labelledby="review-title">
     <h2 id="review-title" tabindex="-1" class="ws-asked">{{Document title}}, as it now stands</h2>
     <div class="ws-grid ws-review">
       <div class="ws-doc">
+        <div class="ws-carried" data-from="{{slide-id}}:2"></div>
         <iframe src="{{document file, beside this page}}" title="{{Document title}}"></iframe>
       </div>
       <div class="ws-steps">
@@ -134,7 +146,7 @@
           </div>
           <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
         </li>
-        <li class="ws-step" data-kind="decide">
+        <li class="ws-step" data-kind="decide" data-feeds="report">
           <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
           <div class="ws-step-body">
             <p class="ws-label">Endorse</p>

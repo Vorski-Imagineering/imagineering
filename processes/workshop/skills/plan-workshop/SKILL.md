@@ -138,6 +138,31 @@ the lead lifts it; record that the same way ("readiness: seal lifted by <lead>")
 
 ### 3. Questions
 
+**Start with the flow map, before any page.** Write it in chat as a table, one row per slide, and walk the
+lead through it:
+
+| Slide | Takes in (from which earlier steps) | Gives out (to which later slides, or which report section) | Its questions |
+|---|---|---|---|
+| market-a | nothing: the first slide | "What here matters?" → promise, offer | What here matters for us? |
+| promise | market-a step 1, market-b step 1 | → offer, website, report: Positioning | Which promise do we say everywhere? |
+
+The rules of the flow, Victor's of 17 December 2026: "We should only ask questions which meaningfully affect
+what happens in following on slides or report", and "not ask humans to remember 6 things".
+
+- **Only ask questions whose answer changes a later slide or the write-up.** A question with nothing in its
+  "gives out" column is cut, however interesting.
+- **Never put more than three findings in front of the room before asking for feedback.** Split longer
+  reading material across slides, each with its own feedback steps.
+- **The room sees its earlier answers come back.** Every slide after the first (but the brief, the readback
+  and the open questions) takes something in, and the page shows it on the slide. On the page the map becomes
+  markup: each step's `data-feeds="<later slide id> ... report"`, which shows "Feeds: <titles>" under it, and
+  each later slide's `<div class="ws-carried" data-from="<earlier slide id>:<step number> ..."></div>` right
+  under its `ws-round` instruction (in document mode the first thing in the `ws-doc` column, above the frame;
+  on a question slide with tight steps, the top of `ws-answers`), which shows those steps' answers, agreed or
+  proposed, live, one or two lines each. `workshop-ready` refuses a
+  question step with no `data-feeds`, a target that is neither a later slide nor `report`, and a slide after
+  the first with nothing carried in.
+
 Bring the questions in **word for word** from the record the kind names (for a questionnaire,
 `python3 .imagineering/holon show <questionnaire id> --json`, its `questions`), or from the agenda. Show any
 difference in wording or count between them and the slides before going on. A rewording needs the lead's yes,
@@ -241,12 +266,15 @@ mode for the workshop when there is a big chunk of text." Build it so:
   (`<doc>.html`, with `#s<n>` to open at section n), and on the right the steps, each with its kind and
   speaking order.
 - **A reading slide always ends in a reflection, never a clean read-through.** Every document slide asks for
-  a choice or a priority taken from it, and what the room carries forward: "Which gap do we go after?",
-  "What do we carry into the next slides?". Victor, 17 December 2026: "If there is a slide, then there
-  should be at least reflections, and those reflections should be carried forward into future slides", and
+  a choice or a priority taken from it, about the three findings or fewer in front of the room, and named for
+  the slide it feeds: over the law and two competitor sites, "Which of these limits what we can promise?"
+  (feeds the promise slide), not "Which gap do we go after?" over six findings nobody can hold in mind at once.
+  Victor, 17 December 2026: "If there is a slide, then there should be at least reflections, and those
+  reflections should be carried forward into future slides", and
   "even if they don't find differences, they should find priorities." No step asks "what's wrong?" of
-  research the room can't check; a proposal the room can judge (above) still asks what to strike out.
-  Name in the slide's comment which later slides each choice feeds.
+  research the room can't check; a proposal the room can judge (above) still asks what to strike out. Each
+  step's `data-feeds` names the later slides its answer changes, and those slides carry it in
+  (`ws-carried`), as the flow map says.
 - **The heading** says what the room judges ("Persona 2: the regional sales lead"). **The reading goes in the
   `ws-round` line**, not a step ("Read it first, quietly, about 5 minutes; then we choose what matters most"), so the right column fits 1280x720.
 - **Each person's Said today card** (`ws-answer` with its `ws-said` slot, "To say in the room" in place of a

@@ -516,6 +516,16 @@ class DocumentMode(unittest.TestCase):
                 self.assertTrue(result["ok"], result["lines"])
                 self.assertIn(src, " ".join(result["lines"]))
 
+    def test_a_frame_below_a_carried_in_box_is_still_checked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "workshop.html"
+            (Path(folder) / "02-promise.html").write_text("<main></main>", encoding="utf-8")
+            text = self.frame("02-promise.html#s2").replace(
+                '<div class="ws-doc">', '<div class="ws-doc"><div class="ws-carried" data-from="a:1"></div>')
+            result = workshopready.review_check(page, text)
+            self.assertTrue(result["ok"], result)
+            self.assertIn("02-promise.html#s2", " ".join(result["lines"]))
+
     def test_a_frame_never_shows_raw_markdown(self):
         with tempfile.TemporaryDirectory() as folder:
             page = Path(folder) / "workshop.html"
@@ -539,3 +549,96 @@ class DocumentMode(unittest.TestCase):
         self.assertIn("document mode", run)
         self.assertIn("Carry the reflection forward", run)
         self.assertIn("rerun `holon doc-page`", run)
+
+
+class WorkshopFlow(unittest.TestCase):
+    """17 December 2026, the Fractal marketing workshop: a slide asked "Which gap do we go after?" over six
+    findings, and nothing carried the room's answers into the slides after it. Victor: "We should only ask
+    questions which meaningfully affect what happens in following on slides or report", and "not ask humans to
+    remember 6 things". Every question step names what its answer feeds; every later slide shows what it takes in."""
+
+    @staticmethod
+    def slide(sid, steps=("decide",), feeds=(None,), carried=None):
+        box = f'<div class="ws-carried" data-from="{carried}"></div>' if carried is not None else ""
+        items = "".join(
+            f'<li class="ws-step" data-kind="{kind}"' + ('' if feed is None else f' data-feeds="{feed}"') + '>'
+            f'<div class="ws-step-body"><p class="ws-label">Decide</p><h3 class="ws-q">Q {sid} {n}?</h3></div></li>'
+            for n, (kind, feed) in enumerate(zip(steps, feeds), 1))
+        return (f'<section class="section workshop-slide" id="{sid}"><h2 tabindex="-1">{sid}</h2>'
+                f'<p class="ws-round">Read, then answer.</p>{box}<div class="ws-steps"><ol class="ws-list">{items}'
+                f'</ol></div></section>')
+
+    def check(self, *slides):
+        brief = '<section class="section workshop-slide" id="brief"><h2 tabindex="-1">Why</h2></section>'
+        return workshopready.flow_check(brief + "".join(slides))
+
+    def test_a_flowing_workshop_passes(self):
+        result = self.check(self.slide("market", feeds=("promise report",)),
+                            self.slide("promise", feeds=("report",), carried="market:1"),
+                            self.slide("readback", steps=(), feeds=()))
+        self.assertTrue(result["ok"], result["lines"])
+
+    def test_a_question_that_feeds_nothing_fails_by_slide(self):
+        result = self.check(self.slide("market"), self.slide("promise", feeds=("report",), carried="market:1"))
+        self.assertFalse(result["ok"])
+        self.assertIn("market: step 1", " ".join(result["lines"]))
+        self.assertIn("feeds nothing", " ".join(result["lines"]))
+
+    def test_the_open_discussion_needs_no_feeds(self):
+        result = self.check(self.slide("market", steps=("discuss", "decide"), feeds=(None, "report")))
+        self.assertTrue(result["ok"], result["lines"])
+
+    def test_a_target_must_be_a_later_slide_or_the_report(self):
+        result = self.check(self.slide("market", feeds=("nowhere",)),
+                            self.slide("promise", feeds=("market",), carried="market:1"))
+        said = " ".join(result["lines"])
+        self.assertFalse(result["ok"])
+        self.assertIn("market: step 1 (Q market 1?) feeds nowhere, which is no slide on the page", said)
+        self.assertIn("promise: step 1 (Q promise 1?) feeds market, which is not a later slide", said)
+
+    def test_a_later_slide_carries_earlier_answers_in(self):
+        result = self.check(self.slide("market", feeds=("promise",)), self.slide("promise", feeds=("report",)))
+        self.assertFalse(result["ok"])
+        self.assertIn("promise: nothing carried in", " ".join(result["lines"]))
+        for exempt in ("readback", "open-questions"):
+            result = self.check(self.slide("market", feeds=("report",)), self.slide(exempt, feeds=("report",)))
+            self.assertTrue(result["ok"], (exempt, result["lines"]))
+
+    def test_carried_in_names_an_earlier_step(self):
+        result = self.check(self.slide("market", feeds=("promise",)),
+                            self.slide("promise", feeds=("report",), carried="market:3 later:1"),
+                            self.slide("later", feeds=("report",), carried="promise:1"))
+        said = " ".join(result["lines"])
+        self.assertIn("promise: carries in market:3, but market has no step 3", said)
+        self.assertIn("promise: carries in later:1, but later is no earlier slide", said)
+
+    def test_the_templates_flow(self):
+        for rel in ("processes/workshop/templates/workshop.html", "processes/state-of-the-nation/templates/workshop.html",
+                    "processes/state-of-the-nation/templates/workshop-example.html"):
+            text = (PLUGIN / rel).read_text(encoding="utf-8")
+            result = workshopready.flow_check(text)
+            self.assertTrue(result["ok"], (rel, result["lines"]))
+            self.assertIn("ws-carried", text)
+            self.assertIn("data-feeds", text)
+
+    def test_the_page_draws_the_flow_live(self):
+        script = (PLUGIN / "pages" / "workshop-live.js").read_text(encoding="utf-8")
+        design = (PLUGIN / "pages" / "workshop.css").read_text(encoding="utf-8")
+        for needed in ("'Feeds: '", ".ws-carried[data-from]", "function drawCarried()", "drawCarried();",
+                       "state.slides[id]", "dataset.title"):
+            self.assertIn(needed, script)
+        for needed in (".ws-feeds", ".ws-carried", "line-clamp: 2", ".ws-carried-many"):
+            self.assertIn(needed, design)
+
+    def test_plan_workshop_starts_stage_3_with_the_flow_map(self):
+        plan = (PLUGIN / "processes/workshop/skills/plan-workshop/SKILL.md").read_text(encoding="utf-8")
+        stage = plan[plan.index("### 3. Questions"):plan.index("### 4. Page")]
+        self.assertLess(stage.index("Start with the flow map, before any page"), stage.index("Bring the questions in"))
+        flat = " ".join(plan.split())
+        for needed in ("Only ask questions whose answer changes a later slide or the write-up",
+                       "Never put more than three findings in front of the room before asking for feedback",
+                       "We should only ask questions which meaningfully affect what happens in following on slides or report",
+                       "not ask humans to remember 6 things", "data-feeds", "ws-carried",
+                       'not "Which gap do we go after?" over six findings'):
+            self.assertIn(needed, flat)
+        self.assertNotIn('"Which gap do we go after?", "What do we carry', flat)

@@ -4,7 +4,9 @@
    - Steps: the host checks each off; the first not done is the current one.
    - Live: served by `holon workshop serve`, the page listens to the server and draws what happens in the room
      from the workshop's state file: each person's Said today, a proposal and its yes, a step left open,
-     questions added in the room, parked points, the readback cards. Nothing reloads and nothing polls. The
+     questions added in the room, parked points, the readback cards, and the carried-in box on later slides
+     (each earlier step's answer coming back, ws-carried). Under each step, the slides it feeds (data-feeds).
+     Nothing reloads and nothing polls. The
      host's clicks (a slide, a step checked off) go back to the server, which logs them with their time.
    - Opened as a file: it draws the state that `holon workshop close` wrote into the page, and the step ticks
      stay in this browser.
@@ -230,7 +232,58 @@
       });
     }
   }
+  // ---- the flow: where each step's answer goes, and what comes back on later slides ------------------
+  // A step says where its answer goes (data-feeds="promise offer", or "report" for the write-up); a later
+  // slide's carried-in box (<div class="ws-carried" data-from="market-a:1 market-b:1">) shows each source
+  // step's answer, agreed or proposed, under the source slide's short title, so the room sees it come back.
+  function slideTitle(id) {
+    if (id === 'report') return 'Report';
+    var slide = byId(id); if (!slide) return id;
+    if (slide.dataset.title) return slide.dataset.title;
+    var h = slide.querySelector('h2'), text = h ? h.textContent.replace(/^\s*We answered:\s*/, '').trim() : id;
+    return text.length > 28 ? text.slice(0, 27).replace(/\s+\S*$/, '') + '…' : text;
+  }
+  function drawFeeds() {
+    document.querySelectorAll('.ws-step[data-feeds]').forEach(function (step) {
+      var line = step.querySelector('.ws-feeds');
+      if (!line) {  // on the step's label line, so it costs the slide no height
+        var label = step.querySelector('.ws-label'), q = step.querySelector('.ws-q');
+        line = document.createElement('span'); line.className = 'ws-feeds';
+        if (label) label.appendChild(line);
+        else if (q) q.insertAdjacentElement('beforebegin', line);
+        else return;
+      }
+      line.textContent = 'Feeds: ' + step.dataset.feeds.trim().split(/\s+/).map(slideTitle).join(', ');
+    });
+  }
+  var WAITING = 'Not answered yet';
+  var LONG = 'A two-line answer, as long as an agreed answer carried in can be on screen, so the slide is ' +
+             'measured with its carried-in lines full; the room never sees this text, only the fit check does.';
+  function drawCarried() {
+    document.querySelectorAll('.ws-carried[data-from]').forEach(function (box) {
+      var sources = box.dataset.from.trim().split(/\s+/).filter(Boolean), seen = {};
+      sources.forEach(function (s) { var id = s.split(':')[0]; seen[id] = (seen[id] || 0) + 1; });
+      box.classList.toggle('ws-carried-many', sources.length > 2);
+      box.innerHTML = sources.map(function (source) {
+        var parts = source.split(':'), id = parts[0], n = parts[1] || '1';
+        var from = byId(id), steps = from ? from.querySelectorAll('.ws-step:not(.ws-added)') : [];
+        var label = slideTitle(id);
+        if (seen[id] > 1 && steps[n - 1] && steps[n - 1].querySelector('.ws-q'))
+          label += ' · ' + steps[n - 1].querySelector('.ws-q').textContent.trim().slice(0, 30);
+        var step = state && state.slides && state.slides[id] && (state.slides[id].steps || {})[n];
+        var status = step && step.status, text = step && step.text, mark = '';
+        if (status === 'proposed') mark = '<span class="ws-carried-mark">proposed</span>';
+        else if (status === 'open') { mark = '<span class="ws-carried-mark">open</span>'; text = text || step.note; }
+        if (fit) { text = LONG; status = 'agreed'; }
+        return '<p class="ws-carried-item" data-status="' + esc(text ? status || '' : 'waiting') + '">' +
+               '<span class="ws-carried-from">' + esc(label) + '</span>' + mark +
+               (text ? esc(String(text).replace(/\s+/g, ' ')) : '<em>' + WAITING + '</em>') + '</p>';
+      }).join('');
+    });
+  }
   function draw() {
+    drawFeeds();
+    drawCarried();
     if (!state) { markSteps(); return; }
     slides.forEach(function (slide) {
       var slot = (state.slides || {})[slide.id] || {}, who = names(slide);
@@ -270,6 +323,8 @@
         if (here.querySelector('.ws-doc')) {
           var a = here.querySelector('.ws-steps'), b = fresh.querySelector('.ws-steps');
           if (a && b) a.innerHTML = b.innerHTML;
+          var c = here.querySelector('.ws-carried'), d = fresh.querySelector('.ws-carried');
+          if (c && d) c.dataset.from = d.dataset.from || '';
         } else { here.innerHTML = fresh.innerHTML; }
         here.hidden = hidden;
       });
