@@ -274,7 +274,7 @@ def fit_check(page, screens=SCREENS):
     browser = pdf.find_browser()
     if not browser:
         return None
-    problems, measured = [], 0
+    problems, measured, seen = [], 0, {}
     for width, height in screens:
         with tempfile.TemporaryDirectory() as profile:
             try:
@@ -299,7 +299,13 @@ def fit_check(page, screens=SCREENS):
             if where:
                 problems.append(f"{slide['slide']} at {width}x{height}: {', '.join(where)}: shorten the gists or "
                                 f"move a step to its own slide")
+                seen.setdefault(slide["slide"], f"{width}x{height}")
     if problems:
+        first, size = next(iter(seen.items()))
+        problems.append(f"To see it as the room will: serve the page (holon workshop serve <run id>, in the "
+                        f"background) and open the address it prints with #{first} in your browser pane at "
+                        f"{size}. Never open the .html by file:// or in a file preview: the theme and scripts "
+                        f"don't load there, and the page looks broken when it isn't.")
         return {"ok": False, "lines": problems}
     return {"ok": True, "lines": [f"every slide fits {' and '.join(f'{w}x{h}' for w, h in screens)}"]}
 
@@ -372,7 +378,7 @@ def check(project, run_id):
                               "or polling script.")
         if "fit" in checks and not checks["fit"]["ok"]:
             next_steps.append("Make every slide fit the screen: shorter gists in the written answers, fewer steps "
-                              "on a slide.")
+                              f"on a slide. Look at it through holon workshop serve {run_id}, never by file://.")
 
     if record:
         approved = record.get("approved")

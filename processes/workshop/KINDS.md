@@ -57,8 +57,9 @@ These come from the workshops that went wrong. No kind may drop them.
   the slides in order, what each draws on, where the file goes) and waits for the lead's yes. On 16 December
   2026 an assistant spent an evening writing a final report when the lead wanted a workshop page: one line
   would have caught it.
-- **The lead reviews the page the evening before** at the latest, never on the day: slide by slide, in their
-  own browser, as the room will see it; the lead says what each slide is for, and anything nobody can explain
+- **The lead reviews the page the evening before** at the latest, never on the day: slide by slide, at the
+  address `holon workshop serve` prints (served since the page was filled, never the file by `file://`),
+  shown to them in the assistant's own browser pane where the app has one, as the room will see it; the lead says what each slide is for, and anything nobody can explain
   is cut. Then the approval, one yes per item.
 - **No approval, no workshop.** `run-workshop` runs `holon workshop-ready <run id>` first and stops if the
   page isn't approved.

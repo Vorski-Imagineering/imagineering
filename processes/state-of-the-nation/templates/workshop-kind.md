@@ -115,8 +115,8 @@ What those runs taught, kept in this kind:
 - The open prompt only where it adds something: where the short questions restate the written one, drop it.
 - Questions, then a break in which the assistant writes the report, then the report on screen to review.
 - A celebration ends on celebration: no step, no checkbox, no planning on the last slide.
-- The lead found every real problem walking through the page slide by slide in their own browser the
-  evening before: small grey questions, a pointless slide, a report slide without the report, planning at
+- The lead found every real problem walking through the page slide by slide, served as the room
+  would see it, the evening before: small grey questions, a pointless slide, a report slide without the report, planning at
   the end. Whatever slide nobody can explain is cut.
 - A page that reloads itself flickers and loses the place: serve it with `holon workshop serve`, which pushes each change.
 - The facilitator's notes on the shared screen confuse the room: keep them in comments.
