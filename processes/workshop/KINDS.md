@@ -75,6 +75,12 @@ These come from the workshops that went wrong. No kind may drop them.
   structure is the plugin's; the look is the project's theme. On 16 December 2026 an assistant built a page
   with none of this, and the workshop could not be held as Victor holds them. `workshop-ready` checks the
   slots, the steps, the shared design and live script, the speaking order and that each slide fits the screen.
+- **Document mode, where a slide rests on a big chunk of text** (a proposal, personas, a brief the room
+  judges, not written answers): the slide uses the review layout, the document on the left as a page made
+  with `holon doc-page` from its `.md` beside the workshop page (never the raw `.md`), the decide steps on the
+  right with each person's Said today card under them, and the reading in the round instruction
+  (`ws-round`). `plan-workshop` says how to build it; `run-workshop` how the document changes during the feedback. From the Fractal
+  marketing workshop, 17 December 2026.
 - **A celebration ends on celebration, never planning.** A closing or celebratory workshop (the State of
   the Nation's) ends on the celebration slide: the logo, "Congratulations", one line on what was achieved,
   one of the team's own framing, What we built, and no step to check (publishing is asked on the review

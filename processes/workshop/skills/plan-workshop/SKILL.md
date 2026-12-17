@@ -50,7 +50,7 @@ document itself on the left, live in a frame, and the steps on the right: Read (
 minutes), "Feedback, round 1" ("What must change?", in rounds), and "Ready to publish?". Parked points sit at
 its bottom, settled in the feedback round. The document must not reload itself (take out its reload
 line): the workshop page reloads the frame when the file changes. Where there is no such document, delete the
-template's review slide.
+template's review slide, unless slides in **document mode** (stage 4) are built from it.
 
 Above every slide one compact header stays in view: the logo, the organisation's name, the title ("<flow
 title> · Workshop") and the date on the left, and on the right "Slide n of m", a progress bar and the arrow
@@ -224,7 +224,31 @@ step of the kind's agenda. **For each slide, fill in and show the person:**
 - **your notes in the slide's comment**, never on screen: what the answers share and where they differ, and
   the follow-up worth asking.
 
-Group related slides with a shared label. Put reading material on pages of its own and link it.
+**Document mode: a slide built on a big chunk of text.** When the room judges a document rather than gives
+its own written answers (a proposal, personas, a brief, a plan the assistant prepared), the text is too big
+for a card, so the slide shows the document itself. Victor named it on 17 December 2026: "This is a different
+mode for the workshop when there is a big chunk of text." Build it so:
+
+- **The text stays Markdown, beside the page.** Each document is a `.md` in the page's own folder (the
+  workshop server watches only the files beside the page). Make each one a readable page with
+  `python3 .imagineering/holon doc-page <folder>/<doc>.md`, which writes `<doc>.html` next to it. Never
+  hand-edit that page: change the `.md` and run `doc-page` again (it refuses to overwrite a page edited by hand).
+- **One slide per document**, or per section of a long one, built from the template's review slide:
+  `ws-grid ws-review`, the `ws-doc` frame on the left showing **the page, never the raw `.md`**
+  (`<doc>.html`, with `#s<n>` to open at section n), and on the right the steps: what the room decides
+  ("What do we strike out?", "Which option do we keep?"), each with its kind and speaking order.
+- **The heading** says what the room judges ("Persona 2: the regional sales lead"). **The reading goes in the
+  `ws-round` line**, not a step ("Read it first, quietly, about 5 minutes; then we strike out, correct and
+  choose"), so the right column fits 1280x720.
+- **Each person's Said today card** (`ws-answer` with its `ws-said` slot, "To say in the room" in place of a
+  written answer) goes in the right column, under the steps, in the speaking order.
+- Delete what the slide doesn't use: the Parked points and the Endorse step, unless this slide ends in an
+  endorsement.
+
+`workshop-ready` checks each frame reaches a page beside the workshop page, and refuses a raw `.md`.
+
+Group related slides with a shared label. Put reading material on pages of its own and link it, never as
+raw `.md`: make it a page with `holon doc-page` first.
 **Specialist slides**, only where a slide needs expertise: copy `workshop/specialist-brief.md` to
 `<folder>/<slug>-specialists/<area>.md`
 (`python3 .imagineering/holon template workshop/specialist-brief.md <file>`), fill it from the project's

@@ -497,3 +497,39 @@ class LookAtTheServedPage(unittest.TestCase):
         skill = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("browser pane", skill)
         self.assertIn("file://", skill)
+
+
+class DocumentMode(unittest.TestCase):
+    """17 December 2026, the Fractal marketing workshop: slides built on a big chunk of text show the document
+    in the review layout, one frame per slide, often pointing at one section (#s3)."""
+
+    def frame(self, src):
+        return (f'<section class="workshop-slide" id="d1"><div class="ws-grid ws-review"><div class="ws-doc">'
+                f'<iframe src="{src}" title="x"></iframe></div></div></section>')
+
+    def test_a_frame_with_a_section_fragment_is_beside_the_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "workshop.html"
+            (Path(folder) / "02-promise-and-offer.html").write_text("<main></main>", encoding="utf-8")
+            for src in ("02-promise-and-offer.html#s3", "02-promise-and-offer.html?v=2#s3"):
+                result = workshopready.review_check(page, self.frame(src))
+                self.assertTrue(result["ok"], result["lines"])
+                self.assertIn(src, " ".join(result["lines"]))
+
+    def test_a_frame_never_shows_raw_markdown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = Path(folder) / "workshop.html"
+            (Path(folder) / "01-personas.md").write_text("# Personas", encoding="utf-8")
+            result = workshopready.review_check(page, self.frame("01-personas.md"))
+            self.assertFalse(result["ok"])
+            self.assertIn("holon doc-page", " ".join(result["lines"]))
+
+    def test_the_skills_describe_document_mode(self):
+        plan = (PLUGIN / "processes/workshop/skills/plan-workshop/SKILL.md").read_text(encoding="utf-8")
+        for needed in ("Document mode", "holon doc-page", "ws-review", "never the raw `.md`", "ws-round"):
+            self.assertIn(needed, plan)
+        kinds = (PLUGIN / "processes/workshop/KINDS.md").read_text(encoding="utf-8")
+        self.assertIn("Document mode", kinds)
+        run = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("document mode", run)
+        self.assertIn("rerun `holon doc-page`", run)

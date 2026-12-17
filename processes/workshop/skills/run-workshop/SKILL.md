@@ -160,6 +160,14 @@ For each section the room takes up:
    `to-discuss` note once the room has dealt with it. Put what changed, in a line, on the feedback step:
    `workshop propose <run id> "<what changed>" --step <n> --slide review`, and `agree` it on the room's yes.
 
+**In document mode** (a slide per document or section, the frame showing a page `holon doc-page` made from a
+`.md`; `plan-workshop` builds it), the same loop holds, with three differences. You edit **the `.md`**, never
+its page: after the feedback on the slide, write what the room agreed into that `.md`, rerun `holon doc-page`
+on it, and wait for the frame to reload with the change before moving on to the next slide. There is no
+`data-focus` or `<mark class="changed">` in such a page: the frame opens at the section in its address
+(`#s<n>`), and you say back in a line what changed. And each slide's feedback is settled on that slide; the
+next document waits until this one is updated on screen.
+
 **Parked points**, at the bottom of the review slide, are settled in the feedback round: each goes into the
 document or into the notes for later; say which, and say so in the feedback step's proposal.
 
