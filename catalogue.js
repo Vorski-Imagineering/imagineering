@@ -798,6 +798,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "estimate-outreach",
+  "name": "estimate-outreach",
+  "purpose": "Turn an agreed outreach or marketing-test plan (segments or personas, channels, volumes, who sends, who has how many hours) into a dated workload estimate - hours per person week by week and day by day, a calendar with the decision date, expected results, costs, and checks against LinkedIn's limits, people's availability and the law on cold email and calls."
+},
+{
+  "kind": "skill",
   "id": "export-chatgpt-as-markdown",
   "name": "export-chatgpt-as-markdown",
   "purpose": "Save a whole ChatGPT conversation, open in Chrome, as a Markdown (.md) file in Downloads, read straight from the page."

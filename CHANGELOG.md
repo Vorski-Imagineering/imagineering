@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: estimate outreach
+
+- **New skill `estimate-outreach`** for every project: turn an agreed outreach or market-test plan into a dated
+  workload estimate. It gives hours per person week by week and day by day (each sender's requests per day), a
+  calendar with the weekly check and the keep-or-drop decision, the expected results per segment (low, middle,
+  high) and the monthly costs. It also checks the plan against LinkedIn's unofficial limit (about 100 requests a
+  sender a week), each person's real hours, segments too small to compare, and the law on cold email and calls
+  in Portugal, Spain, Germany and Austria. After the first weeks it re-estimates with the measured rates and
+  times. The arithmetic is `estimate.py` in the skill's folder (standard library only) and the numbers, with
+  their sources and evidence labels, are in its `reference.md`. It writes no project data.
 ## 17 December 2026: partner emails, and no recording-service summaries in workshop write-ups
 
 - **`team-emails` has a partner and proposal mode**: for an email that explores a collaboration. It promises
