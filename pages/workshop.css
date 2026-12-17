@@ -24,7 +24,7 @@
 .workshop-answers dd { margin: 0; }
 .workshop-answers dt { font-weight: 600; }
 /* Presenter mode, for a screen in a room: no masthead, footer or assistant bar, bigger text, the full width. */
-.masthead, .footer, .banner, .dock { display: none !important; }
+body:not(.ws-docview) .masthead, body:not(.ws-docview) .footer, body:not(.ws-docview) .banner, body:not(.ws-docview) .dock { display: none !important; }
 html { font-size: 125%; }
 .page { max-width: none; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
 .workshop-slide .prose { font-size: 1.3rem; line-height: 1.5; }
@@ -32,6 +32,8 @@ html { font-size: 125%; }
 .workshop-slide .card:has(> .list:empty) { display: none; }
 /* A question slide: the question we answered is the one heading, large, in full ink, the full width. */
 .workshop-slide h2.ws-asked { font: 400 clamp(2rem, 3.6vw, 3rem)/1.15 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0 1.25rem; }
+/* What this round is and what to do, one line under the question, so the room knows what to answer. */
+.ws-round { font: 500 clamp(1.1rem, 1.6vw, 1.5rem)/1.35 var(--ws-sans); color: var(--ws-accent); margin: -.5rem 0 1rem; max-width: none; flex: none; }
 /* Answers on the left; the steps to work through on the right, in view while the answers scroll. */
 .ws-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .ws-answers { display: grid; gap: 1rem; align-content: start; }
@@ -115,7 +117,7 @@ html { font-size: 125%; }
 
 /* ---- Fit the shared screen -------------------------------------------------------------------------- */
 /* Text scales with the window, so a slide reads the same on a laptop and on a projector. */
-html { font-size: clamp(15px, 0.9vw + 0.45vh, 22px); }
+html { font-size: clamp(15px, 0.96vw + 0.48vh, 24px); }
 body { overflow: hidden; }
 body.ws-scroll { overflow: auto; }  /* opened without a workshop to hold: read it as a page */
 .page { padding-bottom: 0; }
@@ -181,3 +183,16 @@ body:not(.ws-scroll) > .masthead, body:not(.ws-scroll) > .dock { display: none; 
 /* The readback and open questions are read from across the room. */
 #readback .card .list, #open-questions .list { font: 400 1.3rem/1.5 var(--ws-sans); color: var(--ws-ink); }
 #readback .card .list li + li, #open-questions .list li + li { margin-top: .4rem; }
+
+/* An answer slot still waiting for its person: the next to speak reads Up next; once the workshop is closed an
+   empty one reads No answer, never Waiting. */
+.ws-said.ws-up-next { display: block; color: var(--ws-accent); font-weight: 600; }
+.ws-said.ws-none-said { display: block; color: var(--ws-soft); font-style: italic; }
+.ws-live .ws-updated { margin-left: .4rem; }
+/* The record layout, opened with ?doc: every slide in turn as a page, with the project's menu, no navigator. */
+body.ws-docview { overflow: auto; }
+body.ws-docview .workshop-bar { display: none; }
+body.ws-docview .workshop-slide:not([hidden]) { height: auto; border-top: 1px solid var(--ws-rule); padding-top: 1.5rem; }
+body.ws-docview .ws-grid > .ws-answers, body.ws-docview .ws-grid > .ws-steps { overflow: visible; }
+body.ws-docview .ws-head { position: static; }
+body.ws-docview { font-size: 1rem; }

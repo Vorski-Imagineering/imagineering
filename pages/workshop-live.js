@@ -8,6 +8,8 @@
      host's clicks (a slide, a step checked off) go back to the server, which logs them with their time.
    - Opened as a file: it draws the state that `holon workshop close` wrote into the page, and the step ticks
      stay in this browser.
+   - Presenter mode is the default: no menu or footer, large text, one slide per screen, moved with the arrows
+     or PgUp/PgDn. `?doc` shows the record layout instead: every slide in turn, as a page.
    - ?ws-fit: measures whether every slide fits the window (workshop-ready reads the result). */
 (function () {
   var byId = function (id) { return document.getElementById(id); };
@@ -15,6 +17,8 @@
   var index = 0, state = null, live = location.protocol !== 'file:';
   var page = location.pathname;
   var fit = /[?&]ws-fit\b/.test(location.search);
+  var docview = /[?&]doc\b/.test(location.search);
+  var updated = '';
 
   function esc(text) {
     return String(text == null ? '' : text).replace(/[&<>"]/g, function (c) {
@@ -36,7 +40,7 @@
   function show(moved) {
     var found = slides.map(function (s) { return '#' + s.id; }).indexOf(location.hash);
     index = found < 0 ? 0 : found;
-    slides.forEach(function (s, i) { s.hidden = i !== index; });
+    slides.forEach(function (s, i) { s.hidden = docview ? false : i !== index; });
     if (byId('previous')) byId('previous').disabled = index === 0;
     if (byId('next')) byId('next').disabled = index === slides.length - 1;
     if (byId('position')) byId('position').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length;
@@ -118,10 +122,32 @@
     });
     return found;
   }
+  // Who is next on this slide: the first person in its speaking order who has not spoken yet.
+  function nextSpeaker(slide, said) {
+    var line = slide.querySelector('.ws-order'); if (!line) return null;
+    var match = /^\s*Speaking order:\s*(.+?)\s*$/.exec(line.dataset.raw || line.textContent);
+    if (!match) return null;
+    var who = names(slide), byName = {};
+    Object.keys(who).forEach(function (id) { byName[who[id]] = id; });
+    var order = match[1].split(/\s*,\s*(?:then\s+)?|\s+then\s+/);
+    for (var i = 0; i < order.length; i++) {
+      var id = byName[order[i]];
+      if (id && !(said && said[id] && said[id].length)) return id;
+    }
+    return null;
+  }
   function drawSaid(slide, said) {
+    var next = nextSpeaker(slide, said);
     slide.querySelectorAll('.ws-said[data-said]').forEach(function (slot) {
       var items = (said && said[slot.dataset.said]) || [];
-      if (!items.length && !slot.dataset.live) return;  // leave what the file holds until the room speaks
+      if (slot.dataset.marker) { slot.textContent = ''; delete slot.dataset.marker; }
+      slot.classList.remove('ws-up-next', 'ws-none-said');
+      if (!items.length && !slot.dataset.live) {  // leave what the file holds until the room speaks
+        if (slot.textContent.trim()) return;
+        if (state && state.closed) { slot.textContent = 'No answer'; slot.classList.add('ws-none-said'); slot.dataset.marker = '1'; }
+        else if (state && slot.dataset.said === next) { slot.textContent = 'Up next'; slot.classList.add('ws-up-next'); slot.dataset.marker = '1'; }
+        return;
+      }
       slot.dataset.live = '1';
       slot.innerHTML = items.map(function (item) {
         var more = item.full && item.full !== item.gist
@@ -222,7 +248,19 @@
   }
 
   // ---- the live connection --------------------------------------------------------------------------
-  function badge(mode) { var b = byId('ws-live'); if (b) { b.dataset.live = mode; b.textContent = mode === 'on' ? 'Live' : mode === 'off' ? 'Reconnecting' : ''; } }
+  function badge(mode) {
+    var b = byId('ws-live'); if (!b) return;
+    b.dataset.live = mode; b.textContent = mode === 'on' ? 'Live' : mode === 'off' ? 'Reconnecting' : '';
+    if (mode === 'on' && updated) {
+      var mark = document.createElement('span'); mark.className = 'ws-updated'; mark.textContent = 'updated ' + updated;
+      b.appendChild(mark);
+    }
+  }
+  function stamp() {
+    var now = new Date();
+    updated = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    var b = byId('ws-live'); if (b) badge(b.dataset.live || 'on');
+  }
   function swapPage() {
     fetch(page, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (text) {
       var doc = new DOMParser().parseFromString(text, 'text/html');
@@ -255,8 +293,8 @@
     var source = new EventSource('/_ws/events?page=' + encodeURIComponent(page));
     source.addEventListener('open', function () { badge('on'); });
     source.addEventListener('error', function () { badge('off'); });
-    source.addEventListener('state', function (e) { state = JSON.parse(e.data); draw(); });
-    source.addEventListener('page', swapPage);
+    source.addEventListener('state', function (e) { state = JSON.parse(e.data); draw(); stamp(); });
+    source.addEventListener('page', function () { swapPage(); stamp(); });
     source.addEventListener('file', function (e) { reloadFrames(JSON.parse(e.data).name); });
   }
   function baked() {
@@ -301,14 +339,17 @@
   }
 
   // ---- start ----------------------------------------------------------------------------------------
-  if (!live) document.body.classList.add('ws-scroll');
+  if (!live || docview) document.body.classList.add('ws-scroll');
+  if (docview) document.body.classList.add('ws-docview');
   if (byId('previous')) byId('previous').addEventListener('click', function () { move(-1); });
   if (byId('next')) byId('next').addEventListener('click', function () { move(1); });
   addEventListener('hashchange', function () { show(true); });
   addEventListener('keydown', function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+    if (docview) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
+    else if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); move(e.key === 'PageUp' ? -1 : 1); }
   });
   state = live ? null : baked();
   badge(live ? 'off' : 'file');

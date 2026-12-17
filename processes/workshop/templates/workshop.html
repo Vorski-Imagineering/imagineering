@@ -67,6 +67,7 @@
   <section class="section workshop-slide" id="{{slide-id}}" aria-labelledby="{{slide-id}}-title">
     <!-- For the facilitator, never on screen: {{what the answers share and where they differ, the one follow-up to ask}} -->
     <h2 id="{{slide-id}}-title" tabindex="-1" class="ws-asked">We answered: {{Question, word for word}}</h2>
+    <p class="ws-round">{{ROUND_INSTRUCTION: what this round is and what to do, one line, for example "Your own view first, about 2 minutes each, no replies yet"}}</p>
     <div class="ws-grid">
       <div class="ws-answers">
         <div class="ws-answer" data-speaker="{{person-a}}" data-after="{{person-b}}"><h3>{{PERSON_A}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-a}}"></div></div>

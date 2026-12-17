@@ -257,7 +257,7 @@ class SkillsTest(unittest.TestCase):
                        'id="celebrate"', "Ready to publish?", "prefers-reduced-motion", 'id="readback"'):
             self.assertIn(needed, page)
         # Nothing for the facilitator alone on the shared screen, no reload, no colour of one project's own.
-        for gone in ("data-round", "workshop-round-line", "Second round", "Up next", "location.reload(",
+        for gone in ("data-round", "workshop-round-line", "Second round", "location.reload(",
                      "text-wrap: balance", "rgba(", "#156d6d", "Coherence", 'class="lede"'):
             self.assertNotIn(gone, page)
         self.assertNotIn("Nothing yet", page)
