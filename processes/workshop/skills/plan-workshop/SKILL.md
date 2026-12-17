@@ -284,7 +284,12 @@ mode for the workshop when there is a big chunk of text." Build it so:
 
 `workshop-ready` checks each frame reaches a page beside the workshop page, and refuses a raw `.md`.
 
-Group related slides with a shared label. Put reading material on pages of its own and link it, never as
+Group related slides with a shared label. **Between parts, a divider**: a title slide saying what comes next and how it runs, with no steps
+(Victor, 17 December 2026: "a cut slide explaining what we are going to do next"). Write it as
+`<section class="section workshop-slide ws-divider" id="<part>-intro" data-title="..." aria-labelledby="<part>-intro-title">`
+with `<p class="ws-divider-kicker">Next · <minutes></p>`, the part's name as a focusable `h2`, one
+`<p class="ws-divider-line">` on what we'll leave with, and an `<ol class="ws-divider-how">` of three or four
+short lines on how it runs. Put reading material on pages of its own and link it, never as
 raw `.md`: make it a page with `holon doc-page` first.
 **Specialist slides**, only where a slide needs expertise: copy `workshop/specialist-brief.md` to
 `<folder>/<slug>-specialists/<area>.md`
