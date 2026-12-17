@@ -241,3 +241,14 @@ body.ws-docview { font-size: 1rem; }
 .ws-divider .ws-divider-how { list-style: none; counter-reset: ws-div; margin: 0; padding: 0; display: grid; gap: .45rem; max-width: 52rem; }
 .ws-divider .ws-divider-how li { counter-increment: ws-div; display: grid; grid-template-columns: 2.2rem 1fr; gap: .8rem; align-items: baseline; font: 400 clamp(1.05rem, 1.4vw, 1.3rem)/1.4 var(--ws-sans); color: var(--ws-ink); }
 .ws-divider .ws-divider-how li::before { content: counter(ws-div); font: 600 .95rem/2rem var(--ws-sans); width: 2rem; height: 2rem; text-align: center; border-radius: 50%; background: var(--ws-ghost); color: var(--ws-accent); }
+/* A 3D celebration behind the celebrate slide (a page's own celebrate.js draws it): a fixed canvas behind the
+   slide, the words over it on a soft halo, and the words held back while the animation draws the logo. */
+.ws-cele-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+.ws-cele-canvas[hidden] { display: none; }
+.ws-celebrate { position: relative; z-index: 1; }
+body:has(.ws-cele-canvas:not([hidden])) .ws-cele-hero { background: radial-gradient(closest-side, color-mix(in srgb, var(--ws-surface) 80%, transparent) 50%, transparent); max-width: 52rem; margin: 0 auto; }
+body:has(.ws-cele-canvas:not([hidden])) .ws-confetti { display: none; }
+.ws-cele-hero, .ws-cele-built { transition: opacity .9s cubic-bezier(.22,.61,.36,1), transform .9s cubic-bezier(.22,.61,.36,1); }
+.ws-celebrate.ws-cele-intro .ws-cele-hero, .ws-celebrate.ws-cele-intro .ws-cele-built { opacity: 0; transform: translateY(12px); transition: none; }
+.ws-cele-built .ws-carried { text-align: left; background: color-mix(in srgb, var(--ws-surface) 85%, transparent); }
+.ws-cele-built .ws-carried-head { display: none; }
