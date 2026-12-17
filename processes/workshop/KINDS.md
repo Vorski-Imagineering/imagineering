@@ -79,7 +79,10 @@ These come from the workshops that went wrong. No kind may drop them.
   judges, not written answers): the slide uses the review layout, the document on the left as a page made
   with `holon doc-page` from its `.md` beside the workshop page (never the raw `.md`), the decide steps on the
   right with each person's Said today card under them, and the reading in the round instruction
-  (`ws-round`). `plan-workshop` says how to build it; `run-workshop` how the document changes during the feedback. From the Fractal
+  (`ws-round`). Every such slide ends in a reflection, a choice or a priority taken from the document, carried
+  into the later slides it feeds; never a clean read-through, and never "what's wrong?" of research the
+  room can't check. The document reads well on a screen: bullets, tables for numbers, and a line per
+  section on how solid it is and which slide it feeds. `plan-workshop` says how to build it; `run-workshop` how the document changes during the feedback. From the Fractal
   marketing workshop, 17 December 2026.
 - **A celebration ends on celebration, never planning.** A closing or celebratory workshop (the State of
   the Nation's) ends on the celebration slide: the logo, "Congratulations", one line on what was achieved,

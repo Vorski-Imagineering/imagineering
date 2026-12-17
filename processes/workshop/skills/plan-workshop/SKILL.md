@@ -229,17 +229,26 @@ its own written answers (a proposal, personas, a brief, a plan the assistant pre
 for a card, so the slide shows the document itself. Victor named it on 17 December 2026: "This is a different
 mode for the workshop when there is a big chunk of text." Build it so:
 
+- **Write it to be read on a screen**: proper bullets (nested where the points nest), a table for numbers,
+  and under each section's heading one line saying how solid it is (researched, heard, assumed) and which
+  slide it feeds.
 - **The text stays Markdown, beside the page.** Each document is a `.md` in the page's own folder (the
   workshop server watches only the files beside the page). Make each one a readable page with
   `python3 .imagineering/holon doc-page <folder>/<doc>.md`, which writes `<doc>.html` next to it. Never
   hand-edit that page: change the `.md` and run `doc-page` again (it refuses to overwrite a page edited by hand).
 - **One slide per document**, or per section of a long one, built from the template's review slide:
   `ws-grid ws-review`, the `ws-doc` frame on the left showing **the page, never the raw `.md`**
-  (`<doc>.html`, with `#s<n>` to open at section n), and on the right the steps: what the room decides
-  ("What do we strike out?", "Which option do we keep?"), each with its kind and speaking order.
+  (`<doc>.html`, with `#s<n>` to open at section n), and on the right the steps, each with its kind and
+  speaking order.
+- **A reading slide always ends in a reflection, never a clean read-through.** Every document slide asks for
+  a choice or a priority taken from it, and what the room carries forward: "Which gap do we go after?",
+  "What do we carry into the next slides?". Victor, 17 December 2026: "If there is a slide, then there
+  should be at least reflections, and those reflections should be carried forward into future slides", and
+  "even if they don't find differences, they should find priorities." No step asks "what's wrong?" of
+  research the room can't check; a proposal the room can judge (above) still asks what to strike out.
+  Name in the slide's comment which later slides each choice feeds.
 - **The heading** says what the room judges ("Persona 2: the regional sales lead"). **The reading goes in the
-  `ws-round` line**, not a step ("Read it first, quietly, about 5 minutes; then we strike out, correct and
-  choose"), so the right column fits 1280x720.
+  `ws-round` line**, not a step ("Read it first, quietly, about 5 minutes; then we choose what matters most"), so the right column fits 1280x720.
 - **Each person's Said today card** (`ws-answer` with its `ws-said` slot, "To say in the room" in place of a
   written answer) goes in the right column, under the steps, in the speaking order.
 - Delete what the slide doesn't use: the Parked points and the Endorse step, unless this slide ends in an

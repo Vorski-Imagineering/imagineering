@@ -530,6 +530,12 @@ class DocumentMode(unittest.TestCase):
             self.assertIn(needed, plan)
         kinds = (PLUGIN / "processes/workshop/KINDS.md").read_text(encoding="utf-8")
         self.assertIn("Document mode", kinds)
+        for needed in ("always ends in a reflection, never a clean read-through", "they should find priorities",
+                       "what's wrong?\" of\n  research the room can't check", "a table for numbers",
+                       "how solid it is"):
+            self.assertIn(needed, plan)
+        self.assertNotIn("What do we strike out?", plan)
         run = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("document mode", run)
+        self.assertIn("Carry the reflection forward", run)
         self.assertIn("rerun `holon doc-page`", run)
