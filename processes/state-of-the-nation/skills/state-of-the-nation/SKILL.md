@@ -13,19 +13,30 @@ The prompts for each role are in the journey's templates: `python3 .imagineering
 state-of-the-nation/prompts.md`. Read the part for the step you're doing (researcher, synthesiser, editor).
 The invitation and the questions are templates too, so their wording can change without changing this skill.
 
-All the flow's files go in one folder, `.imagineering/data/artifacts/document/<run slug>/` (below, `<folder>`).
+All the flow's files go in one folder in the project's documents folder, where people look for them, never
+in `.imagineering/` (it holds only records and machinery): the report is public. `python3
+.imagineering/holon documents-folder --run <run id> --make` prints and makes it, `<documents folder>/<run
+slug>` (below, `<folder>`); if it says the project has no documents folder yet, ask the lead once where the
+project keeps its documents and record it with `documents-folder --set <folder> --why "..."`. The workshop's
+page goes in the same folder.
+
+**Say what you'll build before you build it.** Before writing anything that takes more than a few minutes
+(the baseline, report v0 or v1, the workshop page), say in three to five lines what you are about to make,
+from what, and where it goes, and wait for the lead's yes. One line would have caught the evening spent on a
+final report when the lead wanted the workshop prepared.
 
 ## Starting
 
 Through `start-run` (process `state-of-the-nation`), on the lead's yes: the title ("State of the Nation
 2026"), the members (everyone in the team, the lead too: they answer like everyone else), and the deadline
-for answers. Suggest the calendar: invite on day 1, answers by day 5, the draft out on day 6, the workshop
+for answers. Suggest the calendar: invite on day 1, answers by day 5, the draft out on day 6, the workshop page approved on the evening of day 7, the workshop
 on day 8, publication on day 9.
 
 ## Each time
 
 `python3 .imagineering/holon status <run id> --json`: say where it stands in three lines, then do the
-step in focus. Steps 1, 3 and 5 are here; step 2 is `answer-questionnaire`, step 4 is `run-workshop`.
+step in focus. Steps 1, 3 and 5 are here; step 2 is `answer-questionnaire`; step 4, the workshop, is
+prepared with `plan-workshop` and held with `run-workshop` (below).
 
 **The soft seal.** Until a member has given their own answers, show them nobody else's: not in a summary,
 not in a quote, not as "most people said". This includes the lead. Git can't keep answers secret; the seal
@@ -43,6 +54,15 @@ stops the first answers setting the tone.
    you can reach before asking. Leave out direct messages with people outside the team and anything
    personal. Keep notes from messages and email out of the project's folder: only the baseline is kept.
    Open what you cite.
+   - **A team chat export** (Telegram, WhatsApp), when the team's year lives in a group chat and the lead
+     has exported it: `python3 .imagineering/holon chat-export <export> --people "<members' names as the
+     chat shows them>" --out <a scratch folder outside any repository>/chat.txt`. It keeps only the
+     members' messages (a bot's or agent's stay out) and holds back anything that looks like a code, a key
+     or a contact detail. Read it in parts (a subagent for a long chat), take themes by month and who,
+     paraphrased, leave out anything personal, and delete the text when the research is done.
+   - **The team's own agent**, if it has one with the year in its memory: give the lead the **agent
+     prompt** from `prompts.md` to send it. Its synthesis is leads, not record: check each point against
+     the record or the chat before it goes in, and cite the source you checked, not the agent.
 2. **The baseline.** Copy the template and fill it:
    `python3 .imagineering/holon template state-of-the-nation/baseline.md <folder>/`. The arc, what we built,
    where we stand, what we learned, who we worked with. Celebrate what was done. Every claim cites its
@@ -51,10 +71,20 @@ stops the first answers setting the tone.
    year are the record's points, written into the theme map's first draft
    (`python3 .imagineering/holon template state-of-the-nation/theme-map.md <folder>/`) marked "record", so
    they reach the synthesiser without steering anyone's answers.
+   **Fill the theme map now, for all five questions**, not only next year: every point the research found,
+   one idea a row, the Who cell `record (where, when; who said it)`, each "emerging" until the answers come.
+   Where the record shows people pulling apart, add a row under "From the record: where we've pulled in
+   different directions" for the editor. This is what makes drafting fast once the answers are in.
+   **Report v0, while people answer.** Copy `report.html`, `report-print.css` and `exploration-notes.md`
+   (as in step 3) and write the sections the record carries, usually Who we are, Our year and What we
+   learned, from the baseline and the map, each with its `<!-- from: -->` comment. Leave the others'
+   placeholders. Nobody is shown v0 before they've answered (the seal): it's for the drafter.
 3. **The questions.** Copy `state-of-the-nation/questions.md` to the folder and fill in the year and dates.
    The lead may reword them; keep five, each feeding its part of the report.
 4. **The invitation.** Copy `state-of-the-nation/invitation.md` to the folder and fill it in: the dates, the
-   lead's name, the baseline. The lead changes it freely. It is a **draft in the lead's name**: show it to
+   lead's name, the baseline, and the **answer prompt** with this flow's run id. That prompt is how each
+   member reaches the questions without the rest of the project getting in the way: keep it as it is,
+   and never replace it with the project's general start prompt or "what's waiting on me?". The lead changes it freely. It is a **draft in the lead's name**: show it to
    copy, or put it in their mail drafts if a mail tool can. Never send it.
 5. **Check** each file with `python3 .imagineering/holon guard scan-text < <file>`: no contact details.
 6. **Record them**, once the lead has read and corrected them:
@@ -79,8 +109,10 @@ JSON
 
 ## 2. Reflect (each member, in their own session)
 
-Each person says "what's waiting on me?" and `my-part` hands them to `answer-questionnaire`, which runs in
-**interviewer mode** for this journey. While waiting, offer the lead reminders with `remind` (drafts).
+Each person pastes the answer prompt from the invitation, which names this flow, and `answer-questionnaire`
+runs in **interviewer mode** for it. ("What's waiting on me?" also gets there, through `my-part`, but brings
+the rest of the project with it.) While waiting, offer the lead reminders with `remind` (drafts); every
+reminder carries the same answer prompt, with the run id.
 
 If the deadline passes, nothing happens by itself. The lead decides to wait or go on. To go on:
 `python3 .imagineering/holon step <run id> reflect --band finished --state "went on without <names>" --why "<lead>'s call"`,
@@ -91,14 +123,21 @@ then `python3 .imagineering/holon step <run id> draft-report --why "drafting the
 Three passes, each in the synthesiser prompt: points, the theme map, then report v1. The map is what makes
 the draft trustworthy: the team can see why each sentence is there.
 
+Before writing any of the report, load the project's voice and the `writing` and `writing-report-section`
+prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If the voice still says
+`status: template`, write from the writing prompts alone and offer once to build the voice (the
+`create-voice` skill).
+
 1. **Points.** Read the baseline as corrected and every response in the flow (`status <run id> --json` lists
    them; `show <response id>`). Break each answer into points, one idea each, tagged by question and person.
-2. **The theme map.** In `<folder>/theme-map.md` (copied in step 1, with the record's points already in it),
+2. **The theme map.** In `<folder>/theme-map.md` (filled in step 1 with the record's points),
    group the points into themes question by question and sort each by the rule: **shared** (two or more
    people, nobody against), **emerging** (one person or only the record, nobody against), **explore**
    (people pull apart), **gap**. Check that every person's points are somewhere; name missing voices.
-3. **Report v1.** Copy the templates: `python3 .imagineering/holon template state-of-the-nation/report.html
-   <folder>/`, the same for `report-print.css` and `exploration-notes.md`. Write the page's six sections,
+3. **Report v1.** Start from v0 (step 1) if it's there: add the answers' themes to the sections it wrote
+   and write the rest. Otherwise copy the templates: `python3 .imagineering/holon template
+   state-of-the-nation/report.html <folder>/`, the same for `report-print.css` and `exploration-notes.md`.
+   Write the page's five sections,
    keeping their ids, each from the themes of the question that feeds it (the table at the top of
    `prompts.md`), and the baseline's facts:
    - **shared direction**: plain text, the backbone, in the team's "we";
@@ -136,19 +175,61 @@ python3 .imagineering/holon add artifact --type summary --title "State of the Na
    Draft a short note for the lead to send with it, a day or two before the workshop: the page to read, the
    day, and the places marked to discuss. Commit and push on their yes, so everyone can open the page.
 
-## 4. Editorial workshop
+## 4. Workshop
 
-`run-workshop`, in **editorial mode**, run by the host (the lead, or whoever they ask). It ends with the
-endorsement round, recorded for each person on the `workshop` step. Anyone absent endorses afterwards with
-`my-part`, within about 48 hours. If they say nothing, that is not agreement: offer the lead one more
-reminder (a draft). The report is published without someone's endorsement only on the lead's explicit
-say-so, and the notes say whose is missing; then close the step:
+The team goes through everyone's answers together, question by question, then looks at where report v1
+stands, then endorses. The report is rewritten from that discussion: the workshop never edits the report in
+place of the discussion, and the report never replaces the workshop.
+
+1. **Prepare it with `plan-workshop`**, as soon as report v1 is checked and at least a day before. It reads
+   this journey's workshop kind (`python3 .imagineering/holon template state-of-the-nation/workshop-kind.md`)
+   and its worked example (`state-of-the-nation/workshop-example.html`), then frames the workshop with the
+   lead, settles readiness (who has answered, the lead's choice for anyone who hasn't), brings the five
+   questions in word for word, and builds the page from `state-of-the-nation/workshop.html` into
+   `<folder>/workshop.html`: why we're here, our year in short, one slide per question ("We answered:
+   <question>" as its heading, everyone's written answers on the left with a Said today slot under each, and
+   on the right the steps: one or two short questions for the report section it feeds, designed backwards
+   from what that section needs, with the open discussion first only where they differ from the written
+   question, those who haven't answered speaking first), then a break in which you write report v1 from the
+   slides, then its review (the report itself on the left, live in a frame; on the right: read, feedback in
+   rounds, "Ready to publish?"; parked points at its bottom), and the celebration: "Congratulations", with no
+   step to check. It ends on celebration, never planning. Before building it,
+   say in a few lines what the page will hold and get the lead's yes.
+2. **The lead walks through the page and approves it the evening before**, one yes per item, which
+   `plan-workshop` records on the page's record.
+3. **Check it's ready, the day before and an hour before:** `python3 .imagineering/holon sotn-ready <run id>`.
+   It says who has answered, whether the theme map holds the record's points and everyone's answers, whether
+   report v1 is written, and whether the workshop page is recorded, approved, carries the five questions
+   word for word and takes the project's theme; then what to do next, in order.
+4. **On the day, `run-workshop`**, run by the host (the lead, or whoever they ask). It refuses to start on a
+   page that isn't approved. It is held live in Claude: the host serves the page with `holon workshop serve` and records each discussion, the
+   assistant puts each person's words and a proposed answer on the slide with `holon workshop` and asks for
+   the yes there, and the host checks each step off; the server pushes each change with no reload. It follows the kind's agenda: the question slides, a break in which you
+   rewrite report v1 from them, then its review: the room reads it, gives feedback in rounds while the assistant changes the
+   report in the frame, and endorses it by name; another feedback round follows until everyone endorses.
+5. **Missing answers** are settled in `plan-workshop`'s readiness stage, not on the day. The lead chooses,
+   and the choice is recorded on the Reflect step
+   (`step <run id> reflect --band finished --state "<the choice>" --why "<lead>'s call"`): **wait** (move the
+   workshop); **interview them** before the day (the answer prompt, about 15 minutes each); **they answer in
+   the room** (they speak first on each question, and what they say becomes their response, read back to
+   them and approved); or **go on without them** (the report and the notes say whose view is missing).
+6. **After the workshop**, the same day: write the room's changes into the report (v2) and the change log in
+   the exploration notes, park real disagreements under "For future exploration", and record answers given
+   in the room as responses. The lead checks v2.
+
+**Endorsement is of the written report.** A member's yes in the room counts only when the report with the
+day's changes was the page on screen; "I'm good" to a direction is "agreed the direction". Record each
+endorsement on the `workshop` step (`give <run id> workshop --person <id> --note "endorsed"`). Anyone who
+hasn't endorsed the written report does it by a date the lead sets, with `my-part`, within about 48 hours.
+If they say nothing, that is not agreement: offer the lead one more reminder (a draft). The report is
+published without someone's endorsement only on the lead's explicit say-so, and the notes say whose is
+missing; then close the step:
 `python3 .imagineering/holon step <run id> workshop --band finished --state "published without <names>' endorsement, <lead>'s call" --why "..."`.
 
 ## 5. Publish
 
 1. **Tidy the page**: remove every `workshop-only` element, every `changed` class, every `<!-- from: -->`
-   comment, and the reload line at the end; set `data-focus=""`. Update the footer's date.
+   comment; set `data-focus=""`. Update the footer's date.
 2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
    page, looks for any sentence from a response or the exploration notes that appears word for word, checks
    every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are
@@ -167,7 +248,10 @@ python3 .imagineering/holon give <run id> publish --artifact <report id> --why "
 ```
 
    Commit and push on their yes. Where the public copy goes (the project's site, the Imagineering site) is
-   the lead's choice: the page and the PDF are what they put there. Nothing is posted from here.
+   the lead's choice: the page and the PDF are what they put there. The page takes its look from the
+   project's theme by a link to `.imagineering/viewer/theme.css`: with the public copy goes a copy of that
+   `theme.css` (and its `theme/` folder, if it has one), with the link pointed at it. Nothing is posted from
+   here.
 5. **Close**: say in a line what was published, how many members endorsed it, and what the exploration
    notes hold for next year.
 

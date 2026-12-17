@@ -18,33 +18,41 @@
 
 **Gaps:** [what the answers barely touched]
 
-## 2. What we've learned → What we learned
+## 2. The next months, and the bigger goals → Where we're heading
 
 | Theme | Who | How strongly | Best line | Against | Kind |
 |---|---|---|---|---|---|
 
 **Gaps:**
 
-## 3. What we want to achieve → Where we're heading
+## 3. What we learned → What we learned
 
 | Theme | Who | How strongly | Best line | Against | Kind |
 |---|---|---|---|---|---|
 
 **Gaps:**
 
-## 4. Who we want alongside us → Who we're for, Join us
+## 4. Who we need to join us, and why → Join us
 
 | Theme | Who | How strongly | Best line | Against | Kind |
 |---|---|---|---|---|---|
 
 **Gaps:**
 
-## 5. Our story → Who we are, the opening line
+## 5. The bigger narratives → Who we are and why it matters, the opening line
 
 | Theme | Who | How strongly | Best line | Against | Kind |
 |---|---|---|---|---|---|
 
 **Gaps:**
+
+## From the record: where we've pulled in different directions
+
+For the editor, in case they come up. If they can't be settled in the room, they go to the exploration notes,
+not the report.
+
+| Topic | Views | Where, when | Kind |
+|---|---|---|---|
 
 ## Everyone is here
 

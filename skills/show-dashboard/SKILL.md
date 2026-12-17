@@ -1,6 +1,6 @@
 ---
 name: show-dashboard
-description: Show the project's dashboard so the person actually sees it, inside the assistant's app when it has a browser pane and in their own web browser, straight from disk with no server. Use when someone wants to see the project, in any words: "show me the dashboard", "dashboard", "open the dashboard", "where's the dashboard?", "show me the project", "show the pages", "open the viewer", "show me the HTML", "show me a html dashboard of this project", "make a dashboard", "an overview page of the project", "let me see it", "what does it look like?", "show me the home page", "open it in the browser", "I can't see the dashboard", "the dashboard didn't open", "set me up", "show me around", "/show-dashboard", or a yes to the session-start offer to show it. The dashboard already exists: never write a new HTML page, template or hosted copy of it.
+description: Show the project's dashboard so the person actually sees it, inside the assistant's app when it has a browser pane and in their own web browser, straight from disk with no server. Use when someone wants to see the project, in any words: "show me the dashboard", "dashboard", "open the dashboard", "where's the dashboard?", "show me the project", "show the pages", "open the viewer", "show me the HTML", "show me a html dashboard of this project", "make a dashboard", "an overview page of the project", "let me see it", "what does it look like?", "show me the home page", "open it in the browser", "I can't see the dashboard", "the dashboard didn't open", "set me up", "show me around", "/show-dashboard", or a yes to the session-start offer to show it. The dashboard already exists: never write a new HTML page, template or improvised hosted copy of it; to put it online for a team, use publish-dashboard.
 ---
 
 # Show the dashboard
@@ -10,8 +10,12 @@ ran. Never answer with a description of the dashboard, its path or its contents 
 never say it is open unless one of the steps below showed it.
 
 **Never use artifacts for it.** Do not publish the dashboard, or a page about it, as an artifact, a
-claude.ai page, an inline widget or any other hosted copy, and do not rebuild it yourself as new HTML. The
-project's data stays on this computer, and the person sees the real pages built from it.
+claude.ai page, an inline widget or any other improvised hosted copy (a server, a tunnel, rebuilt HTML). The
+person sees the real pages built from the project's data.
+
+**The one deliberate way to host it** is the `publish-dashboard` skill: the whole committed project on
+Cloudflare Pages behind a shared password, set up with the person's yes to exactly what is published. If
+someone asks to share the dashboard online or give the team a link, hand over to that skill.
 
 There are two files at the project root, both opened from disk. **Never start a server for either** (no
 `python3 -m http.server`, no `serve.py`, no dev-server launch config):

@@ -27,7 +27,9 @@ class PromptsTest(ProjectCase, unittest.TestCase):
 
     def test_seed_copies_what_is_missing_with_a_fingerprint(self):
         written = prompts.seed(self.root, self.plugin)
-        self.assertEqual(sorted(p.name for p in written), ["build-in-public.md", "linkedin-article.md", "start.md", "team-emails.md", "team-update.md", "transcript-summary.md"])
+        self.assertEqual(sorted(p.name for p in written), ["build-in-public.md", "linkedin-article.md", "start.md", "team-emails.md", "team-update.md", "transcript-summary.md",
+                          "voice.md", "writing-article.md", "writing-one-pager.md", "writing-report-section.md",
+                          "writing-social-post.md", "writing.md"])
         self.assertRegex(self.copy.read_text(), r"\nfrom plugin: [0-9a-f]{12}\n---\n")
         self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "current")
         self.assertEqual(prompts.seed(self.root, self.plugin), [])
@@ -100,3 +102,59 @@ class PromptsTest(ProjectCase, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VoiceTest(ProjectCase, unittest.TestCase):
+    """The project's voice: a template until create-voice fills it, then the project's own, which no plugin
+    update touches. Every writing prompt loads it first."""
+
+    WRITERS = ("writing", "writing-article", "writing-report-section", "writing-one-pager", "writing-social-post",
+               "build-in-public", "linkedin-article", "team-update", "team-emails")
+
+    def setUp(self):
+        self.make_project(git=True)
+
+    def tearDown(self):
+        self.drop_project()
+
+    def test_the_template_is_marked_and_has_the_sections_prompts_look_for(self):
+        text = (PLUGIN / "prompts" / "voice.md").read_text(encoding="utf-8")
+        self.assertIn("\nstatus: template\n", text.split("\n---\n", 1)[0] + "\n")
+        for heading in ("## Who we are", "## Who we serve", "## Our story in time", "## How we sound",
+                        "## Sentences and paragraphs", "## Our authors", "## Words we use", "## Words we avoid",
+                        "## Checklist before you share a draft"):
+            self.assertIn(heading, text)
+
+    def test_the_writing_prompt_carries_the_shared_rules(self):
+        text = (PLUGIN / "prompts" / "writing.md").read_text(encoding="utf-8")
+        for rule in ("cause-to-effect chain", "End each paragraph on a point", "No redefinitions",
+                     "No pseudo-profound fragments", "No rhetorical parallelism", "No fragment questions",
+                     "No signposting", "most X can't Y", "Concrete, not abstract", "noun stacks",
+                     "No vague quantifiers", "[FACT NEEDED"):
+            self.assertIn(rule, text)
+        self.assertNotIn("EMET", text.split("\n---\n", 1)[1])  # the plugin's default names no project
+
+    def test_no_plugin_prompt_names_another_project(self):
+        # every project gets a copy, some of them public: a prompt never names where it came from
+        for path in sorted((PLUGIN / "prompts").glob("*.md")):
+            self.assertNotIn("EMET", path.read_text(encoding="utf-8"), path.name)
+
+    def test_every_writing_prompt_loads_the_voice_first(self):
+        for name in self.WRITERS:
+            text = (PLUGIN / "prompts" / f"{name}.md").read_text(encoding="utf-8")
+            self.assertIn("holon prompt voice", text, name)
+            if name != "writing":
+                self.assertIn("`writing` prompt" if name.startswith("writing-") else "holon prompt writing", text, name)
+            self.assertLess(text.index("holon prompt voice"), len(text) // 2, f"{name}: the voice comes first")
+
+    def test_a_filled_voice_is_the_projects_own_and_never_flagged(self):
+        sync.sync(self.root, PLUGIN)
+        voice = prompts.project_folder(self.root) / "voice.md"
+        self.assertEqual(prompts.state(self.root, PLUGIN, "voice"), "current")
+        voice.write_text("---\nname: Our voice\nstatus: draft, 16 Dec 2026\n---\n\n# Our voice\n\n## Who we serve\n")
+        self.assertEqual(prompts.state(self.root, PLUGIN, "voice"), "own")
+        self.assertEqual([p for p in prompts.problems(self.root, PLUGIN) if "voice" in p], [])
+        with self.assertRaises(ValueError):
+            prompts.update(self.root, PLUGIN, "voice")
+        sync.sync(self.root, PLUGIN)
+        self.assertIn("status: draft", voice.read_text())

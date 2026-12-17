@@ -369,6 +369,102 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "process",
+  "id": "seed",
+  "name": "Seed an idea",
+  "purpose": "Take an idea from its first sources to a decision, and if the answer is yes, to a finished project of its own",
+  "length": "long",
+  "maturity": "draft",
+  "skills": [
+    "capture-seed",
+    "develop-seed",
+    "grow-seed"
+  ],
+  "steps": [
+    {
+      "id": "capture",
+      "skill": "capture-seed",
+      "name": "Capture the idea",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "what the idea started from, and a first brief",
+      "makes": [
+        "document"
+      ]
+    },
+    {
+      "id": "develop",
+      "skill": "develop-seed",
+      "name": "Develop the concept",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the concept",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "document"
+      ]
+    },
+    {
+      "id": "share",
+      "skill": "develop-seed",
+      "name": "Share the concept",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the concept in a form others can read",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "document"
+      ]
+    },
+    {
+      "id": "decide",
+      "skill": "develop-seed",
+      "name": "Decide: grow, park or drop",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the decision",
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "decision"
+      ]
+    },
+    {
+      "id": "grow",
+      "name": "Grow it into a project",
+      "who": {
+        "kind": "person",
+        "ref": "starter"
+      },
+      "gives": "the new project",
+      "skill": "grow-seed",
+      "uses": [
+        "document",
+        "decision"
+      ]
+    }
+  ],
+  "may_trigger": [
+    "research",
+    "meeting",
+    "questionnaire",
+    "workshop"
+  ]
+},
+{
+  "kind": "process",
   "id": "state-of-the-nation",
   "name": "State of the Nation",
   "purpose": "Celebrate the year and tell the world, in one short public report, who we are and where we are heading",
@@ -440,7 +536,7 @@ HOLON.data("catalogue", [
     },
     {
       "id": "workshop",
-      "name": "Editorial workshop",
+      "name": "Workshop",
       "who": {
         "kind": "everyone",
         "ref": "participants"
@@ -453,7 +549,7 @@ HOLON.data("catalogue", [
         "when": "all"
       },
       "if_missing": "they endorse afterwards with my-part; silence is not agreement",
-      "skill": "run-workshop"
+      "skill": "plan-workshop"
     },
     {
       "id": "publish",
@@ -684,6 +780,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "create-voice",
+  "name": "create-voice",
+  "purpose": "Build the project's voice (who we are, who we serve, our story this year, how we sound, the words we use and avoid, a checklist) from its website, published writing and vision documents, and record it on the person's yes, so every assistant writing for the project sounds the same."
+},
+{
+  "kind": "skill",
   "id": "doc-page",
   "name": "doc-page",
   "purpose": "Make or change a presentation page (a concept, a proposal, a brief, an info page, a pamphlet) as one styled HTML file, with diagrams, maps of the place and photos, that opens by double-click with no server."
@@ -705,6 +807,12 @@ HOLON.data("catalogue", [
   "id": "find",
   "name": "find",
   "purpose": "Find flows, documents and people in the project by type, state, person, words or recent change."
+},
+{
+  "kind": "skill",
+  "id": "handover",
+  "name": "handover",
+  "purpose": "Save the state of a working thread (an assistant session) in the project's repository so another person or session can pick it up without the transcript, sorted as a note or a mission (a flow on a journey), for one session or, from a coordinating session, for all of the day's sessions."
 },
 {
   "kind": "skill",
@@ -738,9 +846,21 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "publish-dashboard",
+  "name": "publish-dashboard",
+  "purpose": "Put the project's dashboard online for its team, on Cloudflare Pages behind one shared password, rebuilt on every push to main. The one deliberate, opt-in way to host the dashboard."
+},
+{
+  "kind": "skill",
   "id": "remind",
   "name": "remind",
   "purpose": "Draft (and, if the sender's settings allow, send) short reminders to the people who still owe their part in a flow."
+},
+{
+  "kind": "skill",
+  "id": "review-sales-material",
+  "name": "review-sales-material",
+  "purpose": "Review a website, landing page, pitch deck, one-pager, brochure, sales email, social post or programme/workshop offer for its ability to sell, and write a scored review report with quoted evidence and ranked fixes."
 },
 {
   "kind": "skill",
@@ -862,6 +982,27 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "capture-seed",
+  "name": "capture-seed",
+  "purpose": "Start a seed journey for a new idea and capture what it started from: make its folder, bring in the sources (an exported ChatGPT thread, pasted text, files, links), write the first seed brief, and record each as a document. Asks nothing beyond the idea.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
+  "id": "develop-seed",
+  "name": "develop-seed",
+  "purpose": "Carry a seed forward from its brief to a decision: rounds of writing the concept, deeper work as its own flow (research, a meeting, a questionnaire, a workshop), sharing the concept when asked, and the decision to grow, park or drop, including bringing a parked seed back.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
+  "id": "grow-seed",
+  "name": "grow-seed",
+  "purpose": "Grow a seed into a finished project with one yes - the GitHub repository, its clone, the project, the person as a member, the parent's look (or one made from a website), the seed's documents carried in, and its place in the parent's list of sub-projects - then commit and push both and show the new dashboard. Asks only for what the seed does not already say.",
+  "process": "seed"
+},
+{
+  "kind": "skill",
   "id": "state-of-the-nation",
   "name": "state-of-the-nation",
   "purpose": "Steer a State of the Nation flow, the team's celebration of the year that ends in a short public report, and do its lead's steps - draft the invitation and the factual baseline, write report v1 from everyone's answers, and publish the endorsed report as a page and a two-page PDF.",
@@ -871,14 +1012,14 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "plan-workshop",
   "name": "plan-workshop",
-  "purpose": "Build the page for a live workshop, one slide per step with a question for everyone, and have it approved before the day.",
+  "purpose": "The way into every workshop - read the journey's workshop kind and its worked example, walk the lead through framing, readiness, questions, page, walkthrough and approval, and have the page approved the evening before; on the day, or for an endorsement afterwards, hand on to the skill that holds it.",
   "process": "workshop"
 },
 {
   "kind": "skill",
   "id": "run-workshop",
   "name": "run-workshop",
-  "purpose": "Facilitate a workshop live - ask each question, capture everyone's answer on the page, analyse, follow up, read back and collect what is still open; or, in editorial mode, edit a document live with the room section by section and close with an endorsement round.",
+  "purpose": "Hold a workshop live in Claude on its approved page - the host shares the page and records each slide's talk, and the assistant writes what each person said onto the slide, then what the room agrees and where it differs, reads it back for a yes and collects what is still open; review a written document on screen in rounds until everyone endorses it, where the agenda says so. Reached through plan-workshop, which every workshop starts from. Use on the day of any workshop (the Workshop journey's \"Hold the workshop\", the State of the Nation workshop), or when someone says \"start the workshop\", \"ask us each question and capture our answers\", \"start at slide 1\", \"endorse the report\".",
   "process": "workshop"
 },
 {

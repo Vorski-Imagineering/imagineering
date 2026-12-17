@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import bundle, catalogue, check, decisions, docpage, layout, log, merge, migrations, model, queries, release, runs, subprojects, sync, timelog  # noqa: E402
+from holonlib import artifacts, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -160,31 +160,12 @@ def cmd_add(args):
         return
     if not (args.type and args.title):
         raise Usage("an artifact needs --type and --title")
-    model.slugify(args.type)
-    run = project.require(args.run, "run") if args.run else None
-    if run is not None and not args.step:
+    if args.run and not args.step:
         raise Usage("--run needs --step too")
-    today = model.today()
-    default_state = "proposed" if args.type == decisions.TYPE else "drafted"
-    record = {"id": project.new_id(args.type, args.title, args.slug), "type": args.type, "title": args.title,
-              "state": args.state or default_state, "band": args.band or "active", "files": [], "runs": [],
-              "evidence": None, "approved": None, "created": today, "updated": today}
-    if record["band"] not in model.BANDS:
-        raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
-    extra = parse_pairs(args.set)
-    for key in FIXED_FIELDS:
-        if key in extra:
-            raise Refused(f"{key} is set by holon.py and can't be given")
-    record.update(extra)
-    decisions.settle_band(record, given=args.band is not None or "band" in extra)
-    refused = decisions.problems(project, record)
-    if refused:
-        raise Refused("; ".join(refused))
-    if run is not None:
-        record["runs"].append({"run": run["id"], "step": args.step, "role": args.run_role})
-        run.setdefault("artifacts", []).append(record["id"])
-    project.add_artifact(record)
-    superseded = decisions.supersede(project, record)
+    record, superseded = artifacts.create(project, args.type, args.title, slug=args.slug, state=args.state,
+                                          band=args.band, extra=parse_pairs(args.set), run_id=args.run,
+                                          step=args.step, run_role=args.run_role)
+    run = project.get(args.run) if args.run else None
     project.save()
     project.log(who, "added " + args.type, [record["id"]] + ([run["id"]] if run else []), why)
     log_superseded(project, who, record, superseded)
@@ -744,6 +725,10 @@ def cmd_template(args):
         raise Refused(f"{args.to} already exists; nothing was copied")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(source.read_bytes())
+    if layout.exists(root):
+        from holonlib import docfolder
+
+        docfolder.relink_file(root, target)  # the page's links to the viewer, for where it landed
     print(f"Copied the {args.name} template to {target}")
 
 
@@ -1256,17 +1241,37 @@ def cmd_sub_projects(args):
              "github": subprojects.github_url(github) if github else None, "description": args.description}
     if args.github and not entry["github"]:
         raise Refused(f"{args.github!r} isn't a GitHub address (owner/name or https://github.com/owner/name)")
-    refused = subprojects.problems(entry)
-    if any(subprojects.clean_path(c.get("path")) == path for c in children if isinstance(c, dict)):
-        refused.append(f"a sub-project is already listed at {path!r}")
-    if refused:
-        raise Refused("; ".join(refused))
-    entry = {k: v for k, v in entry.items() if v is not None}
-    project.holon["children"] = children + [entry]
-    project.save()
-    project.log(who, "added sub-project", [], why, change={"children": [None, entry]})
+    entry = subprojects.add_child(project, entry, who, why)
     here = "checked out here" if folder.is_dir() else "not on this computer"
     print(f"Added the sub-project {entry['name']} at {path} ({here}).")
+
+
+def cmd_grow(args):
+    """What a seed would grow into (--plan, read-only), or carry it into its new project (--apply)."""
+    if not (args.plan or args.apply):
+        raise Usage("say what to do: holon.py grow <run> --plan, or --apply --into <folder> --why \"...\"")
+    project = Project.find(args.root)
+    if project.get(args.run) is None:
+        raise Refused(f"No run {args.run!r}; holon.py runs lists them.")
+    if args.apply:
+        if not args.into:
+            raise Usage("--apply needs --into <folder>: the new project's folder")
+        who = log.who_am_i(project.root, args.who)
+        why = need_why(args)
+        for line in grow.apply(project, args.run, args.into, who, why):
+            print(line)
+        return
+    print(json.dumps(grow.plan(project, args.run), ensure_ascii=False, indent=2))
+
+
+def register_grow(sub, common):
+    p = sub.add_parser("grow", parents=[common], help="what a seed would grow into, from its brief and its parent")
+    p.add_argument("run", help="the seed's run id, like demo:run/riverside-commons")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="print the plan as JSON (writes nothing)")
+    mode.add_argument("--apply", action="store_true", help="carry the plan out into the new project, safe to run again")
+    p.add_argument("--into", help="--apply: the new project's folder, from this project's folder")
+    p.set_defaults(func=cmd_grow)
 
 
 def register_subprojects(sub, common):
@@ -1286,6 +1291,39 @@ def register_subprojects(sub, common):
 def _sub_projects_args(args):
     args.path = args.path_option or args.path
     cmd_sub_projects(args)
+
+
+def cmd_site(args):
+    """Build the dashboard as a website (site build) or write its password gate (site gate)."""
+    root = find_root(args.root)
+    try:
+        if args.action == "gate":
+            done = site.write_gate(root, force=args.force)
+            if done == "same":
+                print(f"{site.GATE.as_posix()} is already the plugin's gate; nothing changed.")
+            else:
+                print(f"Wrote the password gate to {site.GATE.as_posix()}. It reads the SITE_PASSWORD secret in "
+                      "Cloudflare; until that is set the site answers \"Site locked\".")
+            return
+        made = site.build(root, out=args.out, gate=not args.no_gate)
+    except site.SiteError as problem:
+        raise Refused(f"site: {problem}")
+    for note in made["notes"]:
+        print(f"Note: {note}")
+    print(f"Built the site in {made['out'].relative_to(root).as_posix()}/: {made['copied']} files copied, "
+          f"{made['markdown']} Markdown documents as pages, {made['listings']} folder listings, "
+          f"{made['total']} files in all.")
+
+
+def register_site(sub, common):
+    p = sub.add_parser("site", parents=[common],
+                       help="the dashboard as a website: build it (site build) or write its password gate (site gate)")
+    p.add_argument("action", choices=("build", "gate"))
+    p.add_argument("--out", default=site.OUT, help="build: the folder to write, at the project root (default: site)")
+    p.add_argument("--no-gate", dest="no_gate", action="store_true",
+                   help="build: build even without the password gate, for a look on this computer only")
+    p.add_argument("--force", action="store_true", help="gate: replace a gate that differs from the plugin's")
+    p.set_defaults(func=cmd_site)
 
 
 def cmd_publish_check(args):
@@ -1313,7 +1351,259 @@ def register_publish_check(sub, common):
     p.set_defaults(func=cmd_publish_check)
 
 
-EXTRA_COMMANDS = [register_timelog, register_subprojects, register_publish_check]
+def cmd_sotn_ready(args):
+    from holonlib import readiness
+
+    project = Project.find(args.root)
+    result = readiness.check(project, args.run)
+    show(args, result, readiness.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_sotn_ready(sub, common):
+    p = sub.add_parser("sotn-ready", parents=[common],
+                       help="is a State of the Nation flow ready for its workshop: answers, theme map, report v1, "
+                            "the approved workshop page (reads only)")
+    p.add_argument("run", help="the flow's id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_sotn_ready)
+
+
+def cmd_workshop_ready(args):
+    from holonlib import workshopready
+
+    project = Project.find(args.root)
+    result = workshopready.check(project, args.run)
+    show(args, result, workshopready.report_lines(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+
+
+def register_workshop_ready(sub, common):
+    p = sub.add_parser("workshop-ready", parents=[common],
+                       help="is a flow's workshop page ready for the room: recorded, filled, the questions word for "
+                            "word, the project's theme, live, approved (reads only)")
+    p.add_argument("run", help="the flow's id")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_workshop_ready)
+
+
+def _workshop_page(project, args):
+    from holonlib import directory, workshopready
+    if getattr(args, "page", None):
+        page = Path(args.page)
+        page = page if page.is_absolute() else Path.cwd() / page
+    else:
+        run = project.require(args.run, "run")
+        found = workshopready.workshops(project, run)
+        files = directory.paths(found[0]) if found else []
+        if not files:
+            raise Refused(f"no workshop page recorded on {run['id']}: prepare it with plan-workshop")
+        page = project.root / files[0]
+    if not page.is_file():
+        raise Refused(f"the workshop page {page} isn't there")
+    return page
+
+
+def cmd_workshop(args):
+    from holonlib import workshoplive as live
+
+    if args.page and args.run and not args.text:
+        args.text, args.run = args.run, None  # with --page, the one positional is the text
+    if not args.page and not args.run:
+        raise Usage("give the flow's id, or --page with the page file")
+    project = Project.find(args.root)
+    page = _workshop_page(project, args)
+    full = args.full
+    if full == "-":
+        full = sys.stdin.read()
+    people = split_ids(args.by) if args.by else []
+    try:
+        if args.action == "serve":
+            return live.serve(project.root, page, args.port)
+        actions = {
+            "say": lambda: live.say(page, args.person, args.gist, full, args.slide, args.step),
+            "propose": lambda: live.propose(page, args.text, args.step, args.slide),
+            "agree": lambda: live.agree(page, args.step, people, args.slide, args.text),
+            "left-open": lambda: live.left_open(page, args.step, args.slide, args.text),
+            "ask": lambda: live.ask(page, args.text, args.slide),
+            "answer": lambda: live.answer(page, args.question, args.text, args.slide),
+            "park": lambda: live.park(page, args.text, args.slide),
+            "readback": lambda: live.note(page, args.card, args.text),
+            "close": lambda: live.close(page),
+            "reset": lambda: live.reset(page),
+            "summary": lambda: live.summary(page),
+            "state": lambda: live.load(page),
+        }
+        result = actions[args.action]()
+    except live.Refused as problem:
+        raise Refused(str(problem))
+    if args.action == "state":
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return
+    show(args, result, live.report_lines(args.action, result))
+
+
+def register_workshop(sub, common):
+    p = sub.add_parser("workshop", parents=[common],
+                       help="hold a workshop live: serve its page, and put on screen what the room says, the "
+                            "proposals and their yes, added questions, parked points; every change logged")
+    p.add_argument("action", choices=["serve", "say", "propose", "agree", "left-open", "ask", "answer", "park",
+                                      "readback", "close", "reset", "summary", "state"])
+    p.add_argument("run", nargs="?", help="the flow's id (its workshop record gives the page)")
+    p.add_argument("text", nargs="?", help="the proposal, question, point or item, as the room sees it")
+    p.add_argument("--page", help="the page file, instead of the flow's workshop record")
+    p.add_argument("--slide", help="the slide's id (default: the slide on screen)")
+    p.add_argument("--step", help="the step's number on its slide, from 1")
+    p.add_argument("--person", help="say: whose words, by id")
+    p.add_argument("--gist", help="say: one or two lines in their words, for the screen")
+    p.add_argument("--full", help="say: the full words (- reads them from standard input)")
+    p.add_argument("--by", help="agree: everyone who said yes, comma separated ids")
+    p.add_argument("--question", help="answer: the added question's id (q1, q2 ...)")
+    p.add_argument("--card", choices=["agreed", "decisions", "todos"], help="readback: which card")
+    p.add_argument("--port", type=int, default=8765, help="serve: the port (default 8765)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_workshop)
+
+
+def cmd_chat_export(args):
+    from holonlib import chatexport
+
+    try:
+        result = chatexport.convert(args.export, split_ids(args.people), args.out)
+    except (chatexport.Refused, FileNotFoundError, ValueError) as problem:
+        raise Refused(str(problem))
+    show(args, result, chatexport.report_lines(result))
+
+
+def register_chat_export(sub, common):
+    p = sub.add_parser("chat-export", parents=[common],
+                       help="read a team chat export (Telegram, WhatsApp) into plain text outside the repository, "
+                            "only the members' messages, codes and contact details held back")
+    p.add_argument("export", help="the export: a Telegram export folder or result.json, or a WhatsApp .txt")
+    p.add_argument("--people", required=True, help="the team members' names as the chat shows them, comma separated")
+    p.add_argument("--out", required=True, help="where to write the text: a scratch folder outside any repository")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_chat_export)
+
+
+def cmd_documents_folder(args):
+    from holonlib import docfolder
+
+    if args.set:
+        project = Project.find(args.root)
+        who = log.who_am_i(project.root, args.who)
+        why = need_why(args)
+        try:
+            change = docfolder.set_documents_folder(project, args.set)
+        except docfolder.Refused as problem:
+            raise Refused(str(problem))
+        if change is None:
+            print(f"The documents folder already is {docfolder.clean(args.set)}.")
+            return
+        project.save()
+        project.log(who, "set the documents folder", [f"{project.short}:holon/{project.short}"], why, change=change)
+        print(f"Documents go in {docfolder.clean(args.set)}/ from now on.")
+        return
+    root = find_root(args.root)
+    slug = None
+    if args.run:
+        slug = docfolder.flow_slug(Project(root).require(args.run, "run")["id"])
+    elif args.slug:
+        slug = args.slug
+    try:
+        folder = docfolder.require(root)
+        target = docfolder.flow_folder(root, slug) if slug else folder
+    except docfolder.Refused as problem:
+        raise Refused(str(problem))
+    if args.make:
+        (root / target).mkdir(parents=True, exist_ok=True)
+    result = {"documents": folder, "folder": target, "viewer": docfolder.viewer_href(root, target)}
+    show(args, result, [target])
+
+
+def register_documents_folder(sub, common):
+    p = sub.add_parser("documents-folder", parents=[common],
+                       help="where a flow's documents go: <documents folder>/<flow>/ (never .imagineering/); "
+                            "--set records the project's documents folder")
+    p.add_argument("slug", nargs="?", help="a flow or area's short name: prints <documents folder>/<slug>")
+    p.add_argument("--run", help="a flow's id: prints its folder, <documents folder>/<flow slug>")
+    p.add_argument("--make", action="store_true", help="make the folder if it isn't there yet")
+    p.add_argument("--set", metavar="FOLDER", help="record FOLDER (relative to the project) as its documents folder")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_documents_folder)
+
+
+def cmd_move_documents(args):
+    from holonlib import directory, docfolder
+
+    project = Project.find(args.root)
+    try:
+        plan = docfolder.plan_moves(project.root, split_ids(args.ids) if args.ids else None)
+    except docfolder.Refused as problem:
+        raise Refused(str(problem))
+    if not plan:
+        print("No document keeps files in .imagineering/data/. Nothing to move.")
+        return
+    lines = [f"{record['id']}: {old} -> {new}" for record, moves in plan for old, new in moves]
+    if args.dry_run:
+        show(args, [{"id": r["id"], "moves": m} for r, m in plan], ["Would move:"] + lines)
+        return
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    targets = [new for _, moves in plan for _, new in moves]
+    taken = [t for t in targets if (project.root / t.rstrip("/")).exists()] + \
+        [t for t in set(targets) if targets.count(t) > 1]
+    if taken:
+        raise Refused("Nothing was moved: " + ", ".join(sorted(set(taken))) + " would be overwritten. Move those by "
+                      "hand, or rename them first.")
+    sources = set()
+    for record, moves in plan:
+        for old, new in moves:
+            try:
+                docfolder.move_file(project.root, old, new)
+            except docfolder.Refused as problem:
+                raise Refused(f"{problem} (records already moved are saved; run move-documents again for the rest)")
+            sources.add((project.root / old.rstrip("/")).parent)
+        record = project.get(record["id"])
+        before = list(record.get("files") or [])
+        renamed = dict(moves)
+        after = []
+        for entry in before:
+            if isinstance(entry, dict) and entry.get("path") in renamed:
+                after.append(dict(entry, path=renamed[entry["path"]]))
+            elif isinstance(entry, str) and entry in renamed:
+                after.append(renamed[entry])
+            else:
+                after.append(entry)
+        record["files"] = after
+        if "updated" in record:
+            record["updated"] = model.today()
+        project.save()
+        project.log(who, "changed files", [record["id"]], why, change={"files": [before, after]})
+    print("Moved:\n" + "\n".join(lines))
+    left = sorted({p.relative_to(project.root).as_posix() for s in sources if s.is_dir()
+                   for p in s.rglob("*") if p.is_file()})
+    if left:
+        print("Still in .imagineering/data/, in no record: " + ", ".join(left) + ". Move them beside the documents "
+              "by hand (git mv) if they belong to them.")
+    directory.write(project.root)
+
+
+def register_move_documents(sub, common):
+    p = sub.add_parser("move-documents", parents=[common],
+                       help="move documents kept in .imagineering/data/ into the project's documents folder "
+                            "(git mv, the records' files updated); only on the person's yes")
+    p.add_argument("ids", nargs="?", help="the records to move, comma separated (default: every one)")
+    p.add_argument("--dry-run", action="store_true", help="say what would move, and move nothing")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_move_documents)
+
+
+EXTRA_COMMANDS = [register_timelog, register_subprojects, register_grow, register_publish_check, register_site, register_sotn_ready,
+                  register_workshop_ready, register_workshop,
+                  register_chat_export, register_documents_folder, register_move_documents]
 
 
 # Commands that still run when the installed plugin is older than the release the project needs.
@@ -1340,7 +1630,7 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_workshop_ready, cmd_chat_export):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")

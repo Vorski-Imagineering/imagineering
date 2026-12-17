@@ -1,0 +1,316 @@
+<!doctype html>
+<!--
+  A worked example of a State of the Nation workshop page, as it stood at the end of the day. The team
+  (Riverbank, Ana, Ben and Cleo) is made up; the shape is the one that ran well. plan-workshop reads it
+  before building a page from state-of-the-nation/workshop.html. The reload line is gone: the workshop is over.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State of the Nation 2026: our workshop</title>
+<link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
+<script src="../../.imagineering/viewer/holon-pages.js"></script>
+<link rel="stylesheet" href="../../.imagineering/viewer/workshop.css">
+</head>
+<body data-masthead>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ws-i-discuss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></symbol>
+  <symbol id="ws-i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="ws-i-decide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
+  <symbol id="ws-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+<main class="page" id="main">
+  <header class="ws-head">
+    <div class="ws-brand">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <span class="ws-org">Riverbank</span>
+      <h1>State of the Nation 2026 · Workshop</h1>
+      <time class="ws-date" datetime="2026-12-15">15 Dec 2026</time>
+    </div>
+    <nav class="workshop-bar" aria-label="Slides">
+      <span class="ws-live" id="ws-live" aria-live="polite"></span>
+      <span class="workshop-timer" id="speaker-timer" hidden><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
+      <span class="ws-position" id="position" aria-live="polite"></span>
+      <progress id="slide-progress" aria-label="Slide position"></progress>
+      <button type="button" class="button ws-nav" id="previous" aria-label="Previous slide" title="Previous slide">&larr;</button>
+      <button type="button" class="button ws-nav" id="next" aria-label="Next slide" title="Next slide">&rarr;</button>
+    </nav>
+  </header>
+
+  <section class="section workshop-slide" id="brief" aria-labelledby="brief-title">
+    <h2 id="brief-title" tabindex="-1">Why we're here</h2>
+    <dl class="workshop-answers">
+      <dt>Outcome</dt><dd>A direction for the report we can all endorse, with the places where we differ named and settled or set aside.</dd>
+      <dt>Decide or inform</dt><dd>We decide what the report says; publication still needs each of us to endorse the written report.</dd>
+      <dt>Who's here</dt><dd>Ana (lead, host), Ben and Cleo. Ana's and Ben's answers are written; Cleo answers in the room, so she speaks first. Ana lifted the seal for the room, so the written answers are on screen.</dd>
+      <dt>If we don't get there</dt><dd>The report goes out thin or late, and the places where we differ stay unspoken.</dd>
+      <dt>Constraints</dt><dd>About 50 minutes. No roadmap, no KPIs: vision and ambition, not planning. Nothing is published until everyone has endorsed it.</dd>
+      <dt>Out of scope today</dt><dd>Planning: roles, money, opening hours. Parked at the bottom of the report review, for the next chapter.</dd>
+      <dt>Roles</dt><dd>Ana facilitates, the assistant types the gists, Ben keeps time.</dd>
+    </dl>
+  </section>
+
+  <section class="section workshop-slide" id="year" aria-labelledby="year-title">
+    <p class="muted"><span class="tag">Our year</span> the big picture</p>
+    <h2 id="year-title" tabindex="-1">Our year in short</h2>
+    <ul class="list prose">
+      <li class="item"><strong>Where we began:</strong> three neighbours lending each other tools.</li>
+      <li class="item"><strong>March:</strong> the first repair café, in the library.</li>
+      <li class="item"><strong>May:</strong> Cleo joins; the café becomes monthly.</li>
+      <li class="item"><strong>October:</strong> we rent a workshop together.</li>
+      <li class="item"><strong>Where we are:</strong> a monthly café with regulars, a workshop, and a team still forming.</li>
+    </ul>
+  </section>
+
+  <section class="section workshop-slide" id="question-1" aria-labelledby="question-1-title">
+    <!-- For the facilitator, never on screen: both arcs name the café as the turning point; Ben adds a team still forming. Follow-up: is becoming a team part of our public story? -->
+    <h2 id="question-1-title" tabindex="-1" class="ws-asked">We answered: Where did we start the year, and where are we now?</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="cleo"><h3>Cleo</h3><p class="ws-written ws-none">No written answer</p><div class="ws-said" data-said="cleo"><span class="ws-source">Said today</span>I joined in May for the café nights and stayed for the people. We went from an idea to something the street now expects every month.</div></div>
+        <div class="ws-answer" data-speaker="ana"><h3>Ana</h3><p class="ws-written"><span class="ws-source">Written 9 Dec</span>From three neighbours with tools to a monthly repair café and a workshop we rent together.</p><details><summary>Full answer</summary>We started the year as three neighbours who lent each other tools. By spring we ran the first repair café in the library, and by autumn we rented a workshop together. What is still open is how we share the work as more people join.</details><div class="ws-said" data-said="ana"><span class="ws-source">Said today</span>Keep it in, but say it warmly.</div></div>
+        <div class="ws-answer" data-speaker="ben"><h3>Ben</h3><p class="ws-written"><span class="ws-source">Written 10 Dec</span>We built something people come back to; we are still becoming a team that shares the load.</p><details><summary>Full answer</summary>We have a place, a rhythm and regulars. What we have not built yet is a way of working where no one carries it alone. That is the next part of the journey.</details><div class="ws-said" data-said="ben"><span class="ws-source">Said today</span>Yes, keep it in: people should know we are still forming.</div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ana, then Ben</p>
+            <div class="ws-a">We agree: The café is the turning point of the year. We differ: Ben sees a team still forming; Ana and Cleo see it formed around the café.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">What did we build this year?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ana, then Ben</p>
+            <div class="ws-a">"A team still forming" goes in, said warmly.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-2" aria-labelledby="question-2-title">
+    <!-- For the facilitator, never on screen: surface the split between what we commit to (the tool library) and what stays open (cafés elsewhere). -->
+    <h2 id="question-2-title" tabindex="-1" class="ws-asked">We answered: What will we focus on in the next three to six months, and what bigger goals are we moving towards, even if we don't yet know where they'll land?</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="cleo"><h3>Cleo</h3><p class="ws-written ws-none">No written answer</p><div class="ws-said" data-said="cleo"><span class="ws-source">Said today</span>A second evening for young people, and a proper list of who can fix what.</div></div>
+        <div class="ws-answer" data-speaker="ben"><h3>Ben</h3><p class="ws-written"><span class="ws-source">Written 10 Dec</span>Let the goals come from our conversations; first, a way to share the work.</p><details><summary>Full answer</summary>I would rather not fix the goals yet. They should come out of our conversations with the people who come. First we need a way to share the work.</details><div class="ws-said" data-said="ben"><span class="ws-source">Said today</span>Fine by me, as long as the other cafés stay an invitation, not a plan.</div></div>
+        <div class="ws-answer" data-speaker="ana"><h3>Ana</h3><p class="ws-written"><span class="ws-source">Written 9 Dec</span>A tool library by spring; bigger, a repair culture across the town.</p><details><summary>Full answer</summary>Near term, a tool library that anyone in the street can borrow from, open by spring. Beyond that, a town where repairing is normal again, with cafés in other neighbourhoods run by their own people.</details><div class="ws-said" data-said="ana"><span class="ws-source">Said today</span>Spring: the tool library. The rest stays a direction.</div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ben, then Ana</p>
+            <div class="ws-a">We agree: The tool library by spring, and a young people's evening. We differ: Ana would plan the cafés elsewhere; Ben would leave them open.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">What do we commit to for spring?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ben, then Ana</p>
+            <div class="ws-a">Cafés elsewhere, as an invitation rather than a plan.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-3" aria-labelledby="question-3-title">
+    <!-- For the facilitator, never on screen: name any task with only one owner; ask who takes what on in spring. -->
+    <h2 id="question-3-title" tabindex="-1" class="ws-asked">We answered: What did we learn this year?</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="cleo"><h3>Cleo</h3><p class="ws-written ws-none">No written answer</p><div class="ws-said" data-said="cleo"><span class="ws-source">Said today</span>That people want to learn to fix things, not only to have them fixed.</div></div>
+        <div class="ws-answer" data-speaker="ana"><h3>Ana</h3><p class="ws-written"><span class="ws-source">Written 9 Dec</span>Too much rested on me; the café works when the regulars run it.</p><details><summary>Full answer</summary>Too much rested on one person this year, me. The best evenings were the ones the regulars ran themselves.</details><div class="ws-said" data-said="ana"><span class="ws-source">Said today</span>Keep "too much on me" out of the report.</div></div>
+        <div class="ws-answer" data-speaker="ben"><h3>Ben</h3><p class="ws-written"><span class="ws-source">Written 10 Dec</span>Trust is built evening by evening; a shared vision can't be imposed.</p><details><summary>Full answer</summary>A shared vision cannot be imposed. It came from many evenings working side by side.</details><div class="ws-said" data-said="ben"><span class="ws-source">Said today</span>Nothing to add.</div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ana, then Ben</p>
+            <div class="ws-a">We agree: We learn by doing it together. We differ: Nothing we differ on.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">What did we learn, in one line?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ana, then Ben</p>
+            <div class="ws-a">We learn by doing it together; "too much on one person" stays in the exploration notes.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-4" aria-labelledby="question-4-title">
+    <!-- For the facilitator, never on screen: merge into one list, in order; ask which two first and how to invite them. -->
+    <h2 id="question-4-title" tabindex="-1" class="ws-asked">We answered: Who do we need to join us in 2027, and why would it be exciting for them to join our journey?</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="cleo"><h3>Cleo</h3><p class="ws-written ws-none">No written answer</p><div class="ws-said" data-said="cleo"><span class="ws-source">Said today</span>Young people who want a skill and a place to belong.</div></div>
+        <div class="ws-answer" data-speaker="ben"><h3>Ben</h3><p class="ws-written"><span class="ws-source">Written 10 Dec</span>People who want to learn and teach, more than experts.</p><details><summary>Full answer</summary>People who want to learn and to teach, more than experts. And a neighbourhood group who would host a café of their own.</details><div class="ws-said" data-said="ben"><span class="ws-source">Said today</span>Both: the young people learn from the fixers.</div></div>
+        <div class="ws-answer" data-speaker="ana"><h3>Ana</h3><p class="ws-written"><span class="ws-source">Written 9 Dec</span>Fixers for bikes and electronics; someone to keep the money straight.</p><details><summary>Full answer</summary>Fixers for bikes and small electronics, and someone who will keep the money straight. What is in it for them: their skill matters to their street.</details><div class="ws-said" data-said="ana"><span class="ws-source">Said today</span>Fixers first.</div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ben, then Ana</p>
+            <div class="ws-a">We agree: Fixers and young people, invited together. We differ: Ana would start with fixers, Cleo with young people.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">Who do we invite first?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ben, then Ana</p>
+            <div class="ws-a">Fixers and young people; the treasurer goes to the next chapter.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-5" aria-labelledby="question-5-title">
+    <!-- For the facilitator, never on screen: the report questions restate the one we answered, so no open prompt; collect three attempts at one line; keep the words all of us can sign. -->
+    <h2 id="question-5-title" tabindex="-1" class="ws-asked">We answered: How do you see Riverbank fitting into the bigger narratives in the world, looking back at 2026 and forward to 2027?</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="cleo"><h3>Cleo</h3><p class="ws-written ws-none">No written answer</p><div class="ws-said" data-said="cleo"><span class="ws-source">Said today</span>We are one small answer to a throwaway world.</div></div>
+        <div class="ws-answer" data-speaker="ana"><h3>Ana</h3><p class="ws-written"><span class="ws-source">Written 9 Dec</span>Part of the right-to-repair movement, with a street-level voice.</p><details><summary>Full answer</summary>Right to repair is becoming law in many places. We are the street-level side of it: the place where people actually learn to do it.</details><div class="ws-said" data-said="ana"><span class="ws-source">Said today</span>Yes, and name right to repair once.</div></div>
+        <div class="ws-answer" data-speaker="ben"><h3>Ben</h3><p class="ws-written"><span class="ws-source">Written 10 Dec</span>A small experiment in doing things together; let it speak for itself.</p><details><summary>Full answer</summary>We are a small experiment in doing things together. I would rather show it than claim it.</details><div class="ws-said" data-said="ben"><span class="ws-source">Said today</span>"A street that repairs together" I can sign.</div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">Which story do we tell in the report?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ana, then Ben</p>
+            <div class="ws-a">Repair as the street-level side of a world moving from throwing away to repairing; right to repair named once, shown more than claimed.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">Who are we, in one sentence?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ana, then Ben</p>
+            <div class="ws-a">"A street that repairs together."</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- A document to review, where a workshop ends in endorsing a written document: the document itself on
+       the left, live in a frame (its own reload line removed), the steps on the right. The assistant changes the
+       document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. -->
+  <section class="section workshop-slide" id="endorse" aria-labelledby="endorse-title">
+    <h2 id="endorse-title" tabindex="-1" class="ws-asked">Report v1, written in the break from these slides</h2>
+    <div class="ws-grid ws-review">
+      <div class="ws-doc">
+        <iframe src="report.html" title="Report v1"></iframe>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Read</p>
+            <h3 class="ws-q">Read report v1 on the left.</h3>
+            <p class="ws-order">Everyone, quietly, about five minutes</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Feedback, round 1</p>
+            <h3 class="ws-q">What must change?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ben, then Ana</p>
+            <div class="ws-a">Three changes, made in the report as we spoke: "a team still forming" in Our year, said warmly; "a street that repairs together" in Who we are, right to repair named once; a young people's evening beside the tool library.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="decide">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Endorse</p>
+            <h3 class="ws-q">Ready to publish?</h3>
+            <p class="ws-order">Speaking order: Cleo, then Ben, then Ana</p>
+            <div class="ws-a">Cleo, Ben and Ana: we endorse it as it now stands. Each of us endorses the written v2 by Friday; Ana checks it tonight.</div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      <p class="ws-note">Changes are made in the report as you speak. If anyone doesn't endorse yet, another feedback round follows.</p>
+      <div class="ws-parked">
+        <h3>Parked points</h3>
+        <p class="ws-parked-hint">Points from the day that left their slide. We settle them in the feedback round: into the report, or into our notes for later.</p>
+        <ul class="ws-parked-list"><li>"Too much on one person": into our notes, not the report (Ana).</li><li>A treasurer, and how we share the money: for the next chapter.</li><li>Who runs which evening, so no one carries it alone: for the next chapter.</li></ul>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide ws-celebrate" id="celebrate" aria-labelledby="celebrate-title">
+    <div class="ws-cele-hero">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <h2 id="celebrate-title" tabindex="-1" class="ws-cele-title">Congratulations</h2>
+      <p class="ws-cele-line">State of the Nation 2026 is ours, and all three of us stand behind it.</p>
+      <p class="ws-cele-quote">A street that repairs together.</p>
+    </div>
+    <div class="ws-cele-built">
+      <h3>What we built</h3>
+      <div class="ws-a">A monthly repair café, a workshop we rent together, and a tool library on its way by spring.</div>
+    </div>
+  </section>
+
+  <footer class="footer">Ana's and Ben's written answers, the theme map and the baseline are in this folder; Cleo's answers were said in the room and recorded as her response.</footer>
+</main>
+<!-- The workshop is over: the page shows what the room said and agreed, read-only. -->
+<script src="../../.imagineering/viewer/workshop-live.js"></script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 <!doctype html>
 <!--
-  A workshop page. Copy to .imagineering/data/artifacts/workshop/<slug>/workshop.html and fill every {{...}}.
+  A workshop page. Copy it beside its flow's documents, <documents folder>/<flow>/<slug>.html (holon template
+  workshop/workshop.html <file>, which points the two viewer links below at the viewer from wherever it lands),
+  and fill every {{...}}. Never in .imagineering/: people open it.
   One <section class="section workshop-slide"> per step: no sub-slides. Add data-skip-live to
   skip a slide in the room.
 -->
@@ -9,30 +11,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{Workshop title}}</title>
-<link rel="stylesheet" href="../../../../viewer/theme.css">
-<script src="../../../../viewer/holon-pages.js"></script>
-<style>
-.workshop-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .5rem 0; background: var(--surface); border-bottom: 1px solid var(--rule); }
-.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; text-wrap: balance; }
-.workshop-question { font: 400 clamp(1.4rem, 3vw, 2.4rem)/1.2 var(--serif); }
-.workshop-timer { margin-left: auto; font-variant-numeric: tabular-nums; }
-.workshop-answers { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .5rem 1rem; }
-.workshop-answers dd { margin: 0; }
-</style>
+<link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
+<script src="../../.imagineering/viewer/holon-pages.js"></script>
+<link rel="stylesheet" href="../../.imagineering/viewer/workshop.css">
 </head>
 <body data-masthead>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ws-i-discuss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></symbol>
+  <symbol id="ws-i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="ws-i-decide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
+  <symbol id="ws-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
 <main class="page" id="main">
-  <h1>{{Workshop title}}</h1>
-  <p class="lede">{{What this workshop is trying to make happen}} <span class="muted"><time datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time></span></p>
-
-  <nav class="workshop-bar" aria-label="Slides">
-    <span id="position" aria-live="polite"></span>
-    <progress id="slide-progress" aria-label="Slide position"></progress>
-    <button type="button" class="button" id="previous">Previous</button>
-    <button type="button" class="button" id="next">Next</button>
-    <!-- Set data-slide, data-speaker and data-started-at (ISO time) when someone starts; data-ended-at when they finish. -->
-    <span class="workshop-timer" id="speaker-timer" hidden data-slide="" data-speaker="" data-started-at="" data-ended-at=""><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
-  </nav>
+  <header class="ws-head">
+    <div class="ws-brand">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <span class="ws-org">{{Project name}}</span>
+      <h1>{{Workshop title}} · Workshop</h1>
+      <time class="ws-date" datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time>
+    </div>
+    <nav class="workshop-bar" aria-label="Slides">
+      <span class="ws-live" id="ws-live" aria-live="polite"></span>
+      <span class="workshop-timer" id="speaker-timer" hidden><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Time on this slide"></span></span>
+      <span class="ws-position" id="position" aria-live="polite"></span>
+      <progress id="slide-progress" aria-label="Slide position"></progress>
+      <button type="button" class="button ws-nav" id="previous" aria-label="Previous slide" title="Previous slide">&larr;</button>
+      <button type="button" class="button ws-nav" id="next" aria-label="Next slide" title="Next slide">&rarr;</button>
+    </nav>
+  </header>
 
   <!-- The brief, from framing the workshop: the first slide, read out to open. -->
   <section class="section workshop-slide" id="brief" aria-labelledby="brief-title">
@@ -42,99 +48,148 @@
       <dt>Decide or inform</dt><dd>{{Do we decide here, or shape something someone else decides?}}</dd>
       <dt>Who's here</dt><dd>{{The members, and what each brings}}</dd>
       <dt>If we don't get there</dt><dd>{{What happens if this workshop doesn't reach its outcome}}</dd>
-      <dt>Constraints</dt><dd>{{Time, what is already settled, what is out of scope}}</dd>
+      <dt>Constraints</dt><dd>{{Time, and what is already settled}}</dd>
+      <dt>Out of scope today</dt><dd>{{What we won't go into: point here when talk drifts}}</dd>
+      <dt>Roles</dt><dd>{{Facilitator, note-taker, timekeeper}}</dd>
     </dl>
   </section>
 
-  <!-- Copy this section once per step. -->
+  <!-- Copy this section once per question. The question we answered is the one heading, word for word. Left:
+       each person's written answer, with a Said today slot that holon workshop say fills in the room. Right: the
+       steps, one or two short questions that each ask one thing, designed backwards from what the output needs
+       (data-kind report or decide; the icon's badge follows it), and before them the open discussion only
+       where those questions differ from the one we answered (where they restate it, delete that step). A step's
+       answer slot stays hidden until holon workshop propose puts a proposal in it; agree, or left-open, follows.
+       The host checks steps off on screen. Speaking order: whoever has no written answer speaks first, and the
+       others' written answers carry data-after="<that person>", so they stay hidden until that person has spoken;
+       otherwise the order rotates from slide to slide. Nothing for the facilitator goes on screen: the notes go in
+       a comment like the one below. -->
   <section class="section workshop-slide" id="{{slide-id}}" aria-labelledby="{{slide-id}}-title">
-    <p class="muted"><span class="tag">{{Group}}</span> {{0–12 min}}</p>
-    <h2 id="{{slide-id}}-title" tabindex="-1">{{Slide title}}</h2>
-    <p class="prose">{{One line of context, with links to separate pages for reading material}}</p>
-
-    <div class="card" data-round="opening">
-      <h3>First round</h3>
-      <blockquote class="quote workshop-question">{{Opening question}}</blockquote>
-      <p class="muted">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Waiting</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="analysis">
-      <h3>Analysis and follow-up questions</h3>
-      <!-- What to compare, which choice to surface, how many follow-ups. A specialist slide names its brief here. -->
-      <p class="muted">After the first round</p>
-    </div>
-
-    <div class="card" data-round="followup">
-      <h3>Second round</h3>
-      <p class="muted">Speaking order: {{PERSON_A}}, then {{PERSON_B}}</p>
-      <dl class="workshop-answers">
-        <dt>{{PERSON_A}}</dt><dd class="answer muted" data-speaker="{{person-a}}">Waiting</dd>
-        <dt>{{PERSON_B}}</dt><dd class="answer muted" data-speaker="{{person-b}}">Waiting</dd>
-      </dl>
-    </div>
-
-    <div class="card" data-round="readback">
-      <h3>Readback</h3>
-      <p class="muted">What we heard, and what remains open</p>
+    <!-- For the facilitator, never on screen: {{what the answers share and where they differ, the one follow-up to ask}} -->
+    <h2 id="{{slide-id}}-title" tabindex="-1" class="ws-asked">We answered: {{Question, word for word}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}" data-after="{{person-b}}"><h3>{{PERSON_A}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="decide">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Decide</p>
+            <h3 class="ws-q">{{One short question that asks one thing}}</h3>
+            <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
     </div>
   </section>
 
-  <!-- Keep this slide last. -->
+  <!-- Only where the workshop ends in endorsing a written document; delete this slide otherwise. A document to
+       review: the document itself on
+       the left, live in a frame (its own reload line removed), the steps on the right. The assistant changes the
+       document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. -->
+  <section class="section workshop-slide" id="review" aria-labelledby="review-title">
+    <h2 id="review-title" tabindex="-1" class="ws-asked">{{Document title}}, as it now stands</h2>
+    <div class="ws-grid ws-review">
+      <div class="ws-doc">
+        <iframe src="{{document file, beside this page}}" title="{{Document title}}"></iframe>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Read</p>
+            <h3 class="ws-q">Read {{the document}} on the left.</h3>
+            <p class="ws-order">Everyone, quietly, about five minutes</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Feedback, round 1</p>
+            <h3 class="ws-q">What must change?</h3>
+            <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="decide">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Endorse</p>
+            <h3 class="ws-q">Ready to publish?</h3>
+            <p class="ws-order">Speaking order: {{PERSON_B}}, then {{PERSON_A}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      <p class="ws-note">Changes are made in the document as you speak. If anyone doesn't endorse yet, another feedback round follows.</p>
+      <div class="ws-parked">
+        <h3>Parked points</h3>
+        <p class="ws-parked-hint">Points from the day that left their slide. We settle them in the feedback round: into the document, or into our notes for later.</p>
+        <ul class="ws-parked-list"></ul>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Only for a closing or celebratory workshop; delete it otherwise. Then it is the last slide, and What we
+       agreed and Open questions go (open points are parked on the review slide). It is the last slide of a
+       closing or celebratory workshop: it ends on celebration, never planning. One line
+       on what was achieved, one line of the team's own framing in their words, What we built (filled from the
+       day, hidden while empty), and one step: publish. Checking it fires a short burst of confetti. -->
+  <section class="section workshop-slide ws-celebrate" id="celebrate" aria-labelledby="celebrate-title">
+    <div class="ws-cele-hero">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <h2 id="celebrate-title" tabindex="-1" class="ws-cele-title">Congratulations</h2>
+      <p class="ws-cele-line">{{What we achieved, in one line}}</p>
+      <p class="ws-cele-quote">{{The team's own framing, in their words, from the day}}</p>
+    </div>
+    <div class="ws-cele-built">
+      <h3>What we built</h3>
+      <div class="ws-a"></div>
+    </div>
+  </section>
+
+  <!-- The agenda's last 10 minutes: typed in the room, each item read back and confirmed. -->
+  <section class="section workshop-slide" id="readback" aria-labelledby="readback-title">
+    <p class="muted">{{Last 10 min}}</p>
+    <h2 id="readback-title" tabindex="-1">What we agreed</h2>
+    <div class="card"><h3>Agreed the direction</h3><ul class="list"></ul></div>
+    <div class="card"><h3>Decisions</h3><ul class="list"></ul></div>
+    <div class="card"><h3>To-dos</h3><ul class="list"></ul></div>
+  </section>
+
+  <!-- Keep this slide last. It starts empty: only the room puts questions on it. -->
   <section class="section workshop-slide" id="open-questions" aria-labelledby="open-questions-title">
     <h2 id="open-questions-title" tabindex="-1">Open questions</h2>
-    <ul class="list"><li class="item muted">Nothing yet</li></ul>
+    <ul class="list"></ul>
   </section>
 
   <footer class="footer">{{Where this comes from: the agenda and records it draws on}}</footer>
 </main>
-<script>
-(function () {
-  var slides = Array.prototype.slice.call(document.querySelectorAll('section[id][aria-labelledby]'));
-  var byId = function (id) { return document.getElementById(id); };
-  var timer = byId('speaker-timer'), index = 0;
-  var startedAt = Date.parse(timer.dataset.startedAt), endedAt = Date.parse(timer.dataset.endedAt);
-  byId('slide-progress').max = slides.length;
-
-  function tick() {
-    var active = isFinite(startedAt) && timer.dataset.speaker && timer.dataset.slide === slides[index].id;
-    timer.hidden = !active;
-    if (!active) return;
-    var seconds = Math.max(0, Math.floor(((isFinite(endedAt) ? endedAt : Date.now()) - startedAt) / 1000));
-    byId('speaker-name').textContent = timer.dataset.speaker;
-    byId('speaker-elapsed').textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
-  }
-  function show(moved) {
-    var found = slides.map(function (s) { return '#' + s.id; }).indexOf(location.hash);
-    index = found < 0 ? 0 : found;
-    slides.forEach(function (s, i) { s.hidden = i !== index; });
-    byId('previous').disabled = index === 0;
-    byId('next').disabled = index === slides.length - 1;
-    byId('position').textContent = 'Slide ' + (index + 1) + ' of ' + slides.length;
-    byId('slide-progress').value = index + 1;
-    tick();
-    if (moved) { slides[index].querySelector('h2').focus({ preventScroll: true }); scrollTo(0, 0); }
-  }
-  function move(step) {
-    var to = index + step;
-    while (slides[to] && slides[to].hasAttribute('data-skip-live')) to += step;
-    if (slides[to]) location.hash = slides[to].id;
-  }
-  byId('previous').addEventListener('click', function () { move(-1); });
-  byId('next').addEventListener('click', function () { move(1); });
-  addEventListener('hashchange', function () { show(true); });
-  addEventListener('keydown', function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(e.key === 'ArrowLeft' ? -1 : 1); }
-  });
-  show(false);
-  setInterval(tick, 1000);
-})();
-</script>
-<!-- Shows edits on screen during the workshop. Remove this line once it is over. -->
-<script>setTimeout(function () { location.reload(); }, 5000);</script>
+<!-- The page's behaviour, shared: slides, steps, and live with `holon workshop serve`. Nothing in this file
+     changes in the room: what happens there is drawn from the workshop's state, which only holon workshop
+     writes, so every question to the room is on screen and every change is logged with its time. -->
+<script src="../../.imagineering/viewer/workshop-live.js" data-workshop-live></script>
 </body>
 </html>

@@ -1,0 +1,325 @@
+<!doctype html>
+<!--
+  The State of the Nation workshop page: the team's answers, question by question, then report v1 itself,
+  reviewed in rounds until everyone endorses it. plan-workshop builds it from the kind (state-of-the-nation/workshop-kind.md);
+  read the worked example (state-of-the-nation/workshop-example.html) first.
+  Copy it beside the report with holon template state-of-the-nation/workshop.html (folder)/workshop.html,
+  which points the two viewer links below at the project's viewer, so the page takes the project's theme.
+  Fill every {{...}}. Each question is copied word for word from the questionnaire record.
+  A question slide: the question we answered as its one heading; on the left everyone's written answer (a
+  long one as a two-line gist its owner approved, the full answer folded below) with a Said today slot; on
+  the right the steps: one or two short questions for the report section it feeds, each asking one thing,
+  designed backwards from what that section needs; the open discussion goes first only where those questions
+  differ from the one we answered (where they restate it, drop it). Someone who hasn't answered: "To say in the room", and they speak first. Notes for
+  the facilitator stay in comments: nothing on screen is for the facilitator alone.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State of the Nation {{year}}: our workshop</title>
+<link rel="stylesheet" href="../../.imagineering/viewer/theme.css">
+<script src="../../.imagineering/viewer/holon-pages.js"></script>
+<link rel="stylesheet" href="../../.imagineering/viewer/workshop.css">
+</head>
+<body data-masthead>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ws-i-discuss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></symbol>
+  <symbol id="ws-i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="ws-i-decide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
+  <symbol id="ws-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+<main class="page" id="main">
+  <header class="ws-head">
+    <div class="ws-brand">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <span class="ws-org">{{Project}}</span>
+      <h1>State of the Nation {{year}} · Workshop</h1>
+      <time class="ws-date" datetime="{{YYYY-MM-DD}}">{{D Mon YYYY}}</time>
+    </div>
+    <nav class="workshop-bar" aria-label="Slides">
+      <span class="ws-live" id="ws-live" aria-live="polite"></span>
+      <span class="workshop-timer" id="speaker-timer" hidden><strong id="speaker-name"></strong> <span id="speaker-elapsed" role="timer" aria-label="Elapsed answer time"></span></span>
+      <span class="ws-position" id="position" aria-live="polite"></span>
+      <progress id="slide-progress" aria-label="Slide position"></progress>
+      <button type="button" class="button ws-nav" id="previous" aria-label="Previous slide" title="Previous slide">&larr;</button>
+      <button type="button" class="button ws-nav" id="next" aria-label="Next slide" title="Next slide">&rarr;</button>
+    </nav>
+  </header>
+
+  <!-- The brief, from framing the workshop: the first slide, read out to open. -->
+  <section class="section workshop-slide" id="brief" aria-labelledby="brief-title">
+    <h2 id="brief-title" tabindex="-1">Why we're here</h2>
+    <dl class="workshop-answers">
+      <dt>Outcome</dt><dd>{{A direction for the report we can all endorse, with the places where we differ named and settled or set aside}}</dd>
+      <dt>Decide or inform</dt><dd>{{We decide what the report says; publication still needs each member's endorsement of the written report}}</dd>
+      <dt>Who's here</dt><dd>{{The members, who has answered in writing, and who speaks first}}</dd>
+      <dt>If we don't get there</dt><dd>{{What happens if we fall short: the report goes out thin or late}}</dd>
+      <dt>Constraints</dt><dd>{{The time we have. No roadmap, no KPIs: vision and ambition, not planning. Nothing is published until everyone has endorsed it}}</dd>
+      <dt>Out of scope today</dt><dd>{{Planning: structure, roles, sales, money. Parked at the bottom of the report review, for the next chapter}}</dd>
+      <dt>Roles</dt><dd>{{Facilitator, note-taker, timekeeper}}</dd>
+    </dl>
+  </section>
+
+  <section class="section workshop-slide" id="year" aria-labelledby="year-title">
+    <p class="muted"><span class="tag">Our year</span> the big picture</p>
+    <h2 id="year-title" tabindex="-1">Our year in short</h2>
+    <!-- Five or six lines from the baseline: where we began, the turning points by month, where we are. -->
+    <ul class="list prose">
+      <li class="item"><strong>{{Where we began}}:</strong> {{one line}}</li>
+      <li class="item"><strong>{{Month or turning point}}:</strong> {{one line}}</li>
+      <li class="item"><strong>{{Where we are}}:</strong> {{one line}}</li>
+    </ul>
+  </section>
+
+  <section class="section workshop-slide" id="question-1" aria-labelledby="question-1-title">
+    <!-- For the facilitator, never on screen: where we started, and where we are now. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-1-title" tabindex="-1" class="ws-asked">We answered: {{Question 1, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-2" aria-labelledby="question-2-title">
+    <!-- For the facilitator, never on screen: the next months, and the bigger goals. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-2-title" tabindex="-1" class="ws-asked">We answered: {{Question 2, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-3" aria-labelledby="question-3-title">
+    <!-- For the facilitator, never on screen: what we learned. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-3-title" tabindex="-1" class="ws-asked">We answered: {{Question 3, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-4" aria-labelledby="question-4-title">
+    <!-- For the facilitator, never on screen: who joins us next year. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-4-title" tabindex="-1" class="ws-asked">We answered: {{Question 4, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section workshop-slide" id="question-5" aria-labelledby="question-5-title">
+    <!-- For the facilitator, never on screen: the project in the bigger narratives. {{What the answers share, where they differ by name; the one follow-up worth asking}} -->
+    <h2 id="question-5-title" tabindex="-1" class="ws-asked">We answered: {{Question 5, word for word from the questionnaire}}</h2>
+    <div class="ws-grid">
+      <div class="ws-answers">
+        <div class="ws-answer" data-speaker="{{person-a}}"><h3>{{PERSON_A}}</h3><p class="ws-written ws-none">To say in the room</p><div class="ws-said" data-said="{{person-a}}"></div></div>
+        <div class="ws-answer" data-speaker="{{person-b}}"><h3>{{PERSON_B}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-b}}"></div></div>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Open discussion</p>
+            <h3 class="ws-q">Discuss what you agree, what you differ, what comes to mind.</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">For the report</p>
+            <h3 class="ws-q">{{One short question for the report section this answers, asking one thing}}</h3>
+            <p class="ws-order">Speaking order: {{those who haven't answered in writing first}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- A document to review, where a workshop ends in endorsing a written document: the document itself on
+       the left, live in a frame (its own reload line removed), the steps on the right. The assistant changes the
+       document as people speak; if anyone doesn't endorse yet, it adds another feedback round step here. -->
+  <section class="section workshop-slide" id="endorse" aria-labelledby="endorse-title">
+    <h2 id="endorse-title" tabindex="-1" class="ws-asked">Report v1, written in the break from these slides</h2>
+    <div class="ws-grid ws-review">
+      <div class="ws-doc">
+        <iframe src="report.html" title="Report v1"></iframe>
+      </div>
+      <div class="ws-steps">
+      <ol class="ws-list">
+        <li class="ws-step" data-kind="report">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-report"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Read</p>
+            <h3 class="ws-q">Read report v1 on the left.</h3>
+            <p class="ws-order">Everyone, quietly, about five minutes</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="discuss">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-discuss"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Feedback, round 1</p>
+            <h3 class="ws-q">What must change?</h3>
+            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+        <li class="ws-step" data-kind="decide">
+          <div class="ws-icon" aria-hidden="true"><span class="ws-mark">?</span><svg class="ws-kind"><use href="#ws-i-decide"/></svg></div>
+          <div class="ws-step-body">
+            <p class="ws-label">Endorse</p>
+            <h3 class="ws-q">Ready to publish?</h3>
+            <p class="ws-order">Speaking order: {{everyone, by name}}</p>
+            <div class="ws-a"></div>
+          </div>
+          <button class="ws-check" type="button" aria-label="Mark this step done"><svg aria-hidden="true"><use href="#ws-i-check"/></svg></button>
+        </li>
+      </ol>
+      <p class="ws-note">Changes are made in the report as you speak. If anyone doesn't endorse yet, another feedback round follows.</p>
+      <div class="ws-parked">
+        <h3>Parked points</h3>
+        <p class="ws-parked-hint">Points from the day that left their slide. We settle them in the feedback round: into the report, or into our notes for later.</p>
+        <ul class="ws-parked-list"></ul>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The last slide of a closing or celebratory workshop: pure celebration, never planning, and no step to
+       check. One line on what was achieved, one line of the team's own framing in their words, What we built
+       (filled from the day, hidden while empty). Arriving on it fires a short burst of confetti; a project may
+       add its own animation. -->
+  <section class="section workshop-slide ws-celebrate" id="celebrate" aria-labelledby="celebrate-title">
+    <div class="ws-cele-hero">
+      <span class="masthead-logo" aria-hidden="true"></span>
+      <h2 id="celebrate-title" tabindex="-1" class="ws-cele-title">Congratulations</h2>
+      <p class="ws-cele-line">{{What we achieved, in one line: State of the Nation <year> is ours, and we stand behind it}}</p>
+      <p class="ws-cele-quote">{{The team's own framing, in their words, from the day}}</p>
+    </div>
+    <div class="ws-cele-built">
+      <h3>What we built</h3>
+      <div class="ws-a"></div>
+    </div>
+  </section>
+
+  <footer class="footer">{{Where this comes from: the answers, the theme map and the baseline, in this folder}}</footer>
+</main>
+<!-- The page's behaviour, shared: slides, steps, and live with `holon workshop serve`. What happens in the
+     room is drawn from the workshop's state, which only holon workshop writes. -->
+<script src="../../.imagineering/viewer/workshop-live.js" data-workshop-live></script>
+</body>
+</html>

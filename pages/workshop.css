@@ -1,0 +1,183 @@
+/* The workshop page's design, shared by every project: copied into each project's viewer by holon sync, so
+   every workshop page, old and new, takes the latest design. The look comes from the project's theme
+   (theme.css): its --accent, --ink, --ink-soft, --rule, --surface, --serif and --sans, with the plugin's
+   defaults where a theme lacks one. Every class starts with ws- or workshop-, so no theme's own classes reach
+   it. Built for a shared screen: each slide fits the window, and a column scrolls inside itself, never the
+   page. */
+/* The look comes from the project's theme (.imagineering/viewer/theme.css): its --accent, --ink, --ink-soft,
+   --rule, --surface, --serif and --sans, with the plugin's defaults where a theme lacks one. Every class of
+   this page starts with ws- or workshop-, so no theme's own classes (.steps, .step, .quote) reach it. */
+:root {
+  --ws-accent: var(--accent, #2747c9);
+  --ws-ink: var(--ink, #1f2933);
+  --ws-soft: var(--ink-soft, #52606d);
+  --ws-rule: var(--rule, #d9dee4);
+  --ws-surface: var(--surface, #ffffff);
+  --ws-ghost: color-mix(in srgb, var(--ws-accent) 9%, var(--ws-surface));
+  --ws-serif: var(--serif, Georgia, serif);
+  --ws-sans: var(--sans, system-ui, sans-serif);
+}
+.workshop-slide { scroll-margin-top: calc(var(--ws-head) + .75rem); }
+.workshop-slide h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin: .6rem 0; max-width: none; text-wrap: wrap; }
+.workshop-timer { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.workshop-answers { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .5rem 1rem; font-size: 1.25rem; line-height: 1.5; }
+.workshop-answers dd { margin: 0; }
+.workshop-answers dt { font-weight: 600; }
+/* Presenter mode, for a screen in a room: no masthead, footer or assistant bar, bigger text, the full width. */
+.masthead, .footer, .banner, .dock { display: none !important; }
+html { font-size: 125%; }
+.page { max-width: none; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
+.workshop-slide .prose { font-size: 1.3rem; line-height: 1.5; }
+/* A card still empty shows nothing, so no label reads as one more question. */
+.workshop-slide .card:has(> .list:empty) { display: none; }
+/* A question slide: the question we answered is the one heading, large, in full ink, the full width. */
+.workshop-slide h2.ws-asked { font: 400 clamp(2rem, 3.6vw, 3rem)/1.15 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0 1.25rem; }
+/* Answers on the left; the steps to work through on the right, in view while the answers scroll. */
+.ws-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.ws-answers { display: grid; gap: 1rem; align-content: start; }
+.ws-answer { background: var(--ws-surface); border: 1px solid var(--ws-rule); border-radius: 10px; padding: 1rem 1.25rem; }
+.ws-answer h3 { font: 600 1.2rem/1.3 var(--ws-sans); color: var(--ws-ink); margin: 0 0 .5rem; }
+.ws-written { font: 400 1.05rem/1.55 var(--ws-sans); color: var(--ws-ink); margin: 0; }
+.ws-written.ws-none { color: var(--ws-soft); }
+.ws-source { display: inline-block; font: 500 .8rem/1.4 var(--ws-sans); color: var(--ws-soft); border: 1px solid var(--ws-rule); border-radius: 999px; padding: 0 .5rem; margin-right: .4rem; }
+.ws-answer details { margin-top: .4rem; font: 400 1rem/1.55 var(--ws-sans); color: var(--ws-ink); }
+/* What each person said today, drawn from the workshop's state: hidden while empty. */
+.ws-said:empty { display: none; }
+.ws-said { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--ws-rule); font: 400 1.05rem/1.55 var(--ws-sans); color: var(--ws-ink); }
+.ws-steps { position: sticky; top: calc(var(--ws-head) + .75rem); }
+.ws-steps.ws-solo { position: static; max-width: 52rem; }
+.ws-list { list-style: none; margin: 0; padding: 0; counter-reset: ws-step; display: grid; gap: .75rem; }
+.ws-step { counter-increment: ws-step; display: grid; grid-template-columns: 4.25rem 1fr auto; gap: 1rem; align-items: start; margin: 0; background: var(--ws-surface); border: 1px solid var(--ws-rule); border-radius: 12px; padding: 1rem 1.1rem; }
+.ws-step-body { min-width: 0; }
+.ws-label { font: 600 .95rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); margin: 0 0 .25rem; }
+.ws-label::before { content: counter(ws-step) " · "; }
+.ws-step:only-child .ws-label::before { content: "· "; }
+.ws-q { font: 400 clamp(1.4rem, 2.2vw, 1.9rem)/1.2 var(--ws-serif); color: var(--ws-ink); margin: 0; max-width: none; }
+.ws-order { font: 500 1.05rem/1.4 var(--ws-sans); color: var(--ws-soft); margin: .35rem 0 0; }
+/* A step's answer slot, drawn from the workshop's state: hidden while empty. */
+.ws-a:empty { display: none; }
+.ws-a { max-width: none; font: 400 1.1rem/1.55 var(--ws-sans); color: var(--ws-ink); margin-top: .6rem; padding: .6rem .9rem; background: var(--ws-ghost); border-radius: 8px; }
+/* The big question mark, with the kind of question (discuss, report, decide) as a badge on it. */
+.ws-icon { position: relative; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--ws-ghost); color: var(--ws-accent); display: grid; place-items: center; }
+.ws-mark { font: 400 2.6rem/1 var(--ws-serif); transform: translateY(.1rem); }
+.ws-kind { position: absolute; right: -.45rem; bottom: -.35rem; width: 1.9rem; height: 1.9rem; padding: .3rem; box-sizing: border-box; border-radius: 50%; background: var(--ws-surface); color: var(--ws-accent); border: 2px solid var(--ws-ghost); }
+.ws-check { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--ws-rule); background: var(--ws-surface); color: transparent; cursor: pointer; padding: .45rem; }
+.ws-check svg { width: 100%; height: 100%; }
+.ws-check:hover { border-color: var(--ws-accent); color: var(--ws-accent); }
+/* The page marks the first step not done as current; the host checks steps off. */
+.ws-step.is-current { border: 2px solid var(--ws-accent); box-shadow: 0 6px 22px color-mix(in srgb, var(--ws-accent) 16%, transparent); }
+.ws-step.is-current .ws-icon { background: var(--ws-accent); color: var(--ws-surface); }
+.ws-step.is-current .ws-kind { color: var(--ws-accent); border-color: var(--ws-accent); }
+.ws-step.is-done { opacity: .55; }
+.ws-step.is-done .ws-check { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-surface); }
+.ws-step.is-done .ws-q { text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } .ws-steps { position: static; } }
+/* One compact header, in view on every slide: who and what on the left, the slide navigator on the right. */
+:root { --ws-head: 4rem; --ws-paper: var(--paper, var(--ws-surface)); }
+.page { padding-top: 0; }
+.ws-head { position: sticky; top: 0; z-index: 3; box-sizing: border-box; min-height: var(--ws-head); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; margin-bottom: 1rem; background: var(--ws-paper); border-bottom: 1px solid var(--ws-rule); }
+.ws-brand { display: flex; align-items: center; gap: .6rem; min-width: 0; white-space: nowrap; }
+.ws-head .masthead-logo { width: 1.6rem; height: 1.6rem; flex: none; }
+.ws-org { font: 600 .95rem/1 var(--ws-sans); color: var(--ws-ink); }
+.ws-head h1 { font: 400 1.35rem/1.1 var(--ws-serif); color: var(--ws-ink); margin: 0; padding-left: .6rem; border-left: 1px solid var(--ws-rule); overflow: hidden; text-overflow: ellipsis; }
+.ws-date { font: 400 .9rem/1 var(--ws-sans); color: var(--ws-soft); }
+.ws-head .workshop-bar { position: static; display: flex; align-items: center; flex-wrap: nowrap; gap: .6rem; padding: 0; border: 0; background: none; }
+.ws-head .workshop-timer { margin-left: 0; }
+.ws-position { font: 400 .95rem/1 var(--ws-sans); color: var(--ws-soft); white-space: nowrap; }
+.ws-head progress { width: 7rem; accent-color: var(--ws-accent); }
+.ws-nav { min-width: 2.6rem; padding: .35rem .7rem; font-size: 1.15rem; line-height: 1; }
+@media (max-width: 900px) { .ws-org, .ws-date { display: none; } }
+/* A document to review: the document itself on the left, live in a frame; the steps on the right. */
+.ws-grid.ws-review { grid-template-columns: minmax(0, 1.6fr) minmax(19rem, 1fr); }
+.ws-doc { position: sticky; top: calc(var(--ws-head) + .75rem); border: 1px solid var(--ws-rule); border-radius: 12px; overflow: hidden; background: var(--ws-surface); }
+.ws-doc iframe { display: block; width: 100%; height: calc(100vh - var(--ws-head) - 3rem); border: 0; }
+.ws-note { font: 400 .95rem/1.45 var(--ws-sans); color: var(--ws-soft); margin: .75rem 0 0; }
+@media (max-width: 900px) { .ws-grid.ws-review { grid-template-columns: 1fr; } .ws-doc { position: static; } }
+/* Parked points, at the bottom of a review slide: settled in its feedback round. */
+.ws-parked { margin-top: 1.25rem; padding: 1rem 1.1rem; border: 1px dashed var(--ws-rule); border-radius: 12px; }
+.ws-parked h3 { font: 600 1rem/1.3 var(--ws-sans); color: var(--ws-ink); margin: 0 0 .25rem; }
+.ws-parked-hint { font: 400 .95rem/1.45 var(--ws-sans); color: var(--ws-soft); margin: 0 0 .5rem; }
+.ws-parked-list { margin: 0; padding-left: 1.2rem; font: 400 1.05rem/1.5 var(--ws-sans); color: var(--ws-ink); }
+.ws-parked-list:empty::before { content: "Nothing parked yet."; display: block; margin-left: -1.2rem; color: var(--ws-soft); font-style: italic; }
+/* A celebration: the last slide of a closing workshop. Congratulations, then publish. */
+.ws-celebrate { text-align: center; }
+.ws-cele-hero { padding: 3rem 1rem 1.5rem; display: grid; justify-items: center; }
+.ws-cele-hero .masthead-logo { width: 4.5rem; height: 4.5rem; }
+.workshop-slide h2.ws-cele-title { font: 400 clamp(3.5rem, 8vw, 6.5rem)/1 var(--ws-serif); color: var(--ws-ink); margin: .75rem 0; }
+.ws-cele-line { font: 400 clamp(1.4rem, 2.6vw, 2rem)/1.3 var(--ws-serif); color: var(--ws-ink); margin: 0 0 .75rem; max-width: none; }
+.ws-cele-quote { font: 400 1.15rem/1.4 var(--ws-sans); color: var(--ws-accent); margin: 0; max-width: none; }
+.ws-cele-built { max-width: 46rem; margin: 1.5rem auto; text-align: left; }
+.ws-cele-built:has(.ws-a:empty) { display: none; }
+.ws-cele-built h3 { font: 600 1rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ws-accent); }
+@keyframes ws-pop { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(70vh) rotate(540deg); opacity: 0; } }
+.ws-confetti { position: fixed; top: -1rem; width: .6rem; height: .9rem; border-radius: 2px; pointer-events: none; z-index: 10; animation: ws-pop 2.4s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { .ws-confetti { display: none; } }
+
+/* ---- Fit the shared screen -------------------------------------------------------------------------- */
+/* Text scales with the window, so a slide reads the same on a laptop and on a projector. */
+html { font-size: clamp(15px, 0.9vw + 0.45vh, 22px); }
+body { overflow: hidden; }
+body.ws-scroll { overflow: auto; }  /* opened without a workshop to hold: read it as a page */
+.page { padding-bottom: 0; }
+/* The slide on screen fills the window under the header; its columns scroll inside themselves. */
+.workshop-slide:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box;
+  height: calc(100vh - var(--ws-top, 6rem)); margin: 0; padding: 0 0 1rem; }
+/* The project's menu is for the dashboard, not the shared screen: hidden while the workshop is held. */
+body:not(.ws-scroll) > .masthead, body:not(.ws-scroll) > .dock { display: none; }
+.workshop-slide > h2 { flex: none; }
+.workshop-slide > .ws-grid { flex: 1; min-height: 0; align-items: stretch; }
+.ws-grid > .ws-answers, .ws-grid > .ws-steps { min-height: 0; overflow-y: auto; padding-right: .35rem; }
+.ws-steps, .ws-doc { position: static; }
+.ws-doc iframe { height: 100%; }
+.ws-grid.ws-review > .ws-doc { min-height: 0; }
+.workshop-slide.ws-celebrate:not([hidden]), #brief:not([hidden]), #readback:not([hidden]),
+#open-questions:not([hidden]) { overflow-y: auto; }
+@media (max-width: 900px) { body { overflow: auto; } .workshop-slide:not([hidden]) { height: auto; } }
+
+/* ---- What is happening now ------------------------------------------------------------------------ */
+/* Whose turn: the speaking order, with a tick by everyone who has spoken on this slide. */
+.ws-order .ws-who { font-weight: 600; color: var(--ws-ink); }
+.ws-order .ws-who.ws-spoke { color: var(--ws-soft); font-weight: 400; }
+.ws-order .ws-who.ws-spoke::after { content: " \2713"; color: var(--ws-accent); }
+.ws-order .ws-who.ws-next { background: var(--ws-ghost); border-radius: 4px; padding: 0 .3rem; }
+/* The answer slot of a step: a proposal waits for everyone's yes, then reads Agreed; with no agreement it
+   stays on screen as Open. Nothing the room is asked to agree to is ever only in the chat. */
+.ws-a .ws-status { display: block; font: 600 .8rem/1.3 var(--ws-sans); letter-spacing: .06em; text-transform: uppercase; margin-bottom: .3rem; }
+.ws-a p { margin: 0; max-width: none; }
+.ws-a p + p { margin-top: .4rem; }
+.ws-a[data-status="proposed"] { background: color-mix(in srgb, #f2b705 16%, var(--ws-surface)); border: 2px solid #e0a800; }
+.ws-a[data-status="proposed"] .ws-status { color: #8a6200; }
+.ws-a[data-status="agreed"] { background: var(--ws-ghost); border: 2px solid var(--ws-accent); }
+.ws-a[data-status="agreed"] .ws-status { color: var(--ws-accent); }
+.ws-a[data-status="open"] { background: var(--ws-surface); border: 2px dashed var(--ws-rule); }
+.ws-a[data-status="open"] .ws-status { color: var(--ws-soft); }
+.ws-step.is-current .ws-a[data-status="proposed"] { font-size: 1.25rem; }
+/* A question added in the room: a step like the others, marked as added. */
+.ws-step.ws-added { border-style: dashed; }
+.ws-step.ws-added .ws-label::before { content: "+ "; }
+/* What each person said today. */
+.ws-said p { margin: 0; max-width: none; }
+.ws-said details { margin-top: .3rem; }
+.ws-said .ws-said-item + .ws-said-item { margin-top: .75rem; }
+/* A written answer kept back until its person has spoken on this slide, so nobody's answer sets the frame. */
+.ws-answer.ws-held .ws-written, .ws-answer.ws-held > details { display: none; }
+.ws-answer.ws-held h3::after { content: " · shown once they have spoken"; font: 400 .85rem/1 var(--ws-sans); color: var(--ws-soft); }
+/* The connection to the workshop server: quiet when live, plain when it is lost. */
+.ws-live { font: 500 .8rem/1 var(--ws-sans); color: var(--ws-soft); white-space: nowrap; }
+.ws-live::before { content: "\25CF "; color: var(--ws-accent); }
+.ws-live[data-live="off"]::before { color: #b5352f; }
+.ws-live[data-live="file"] { display: none; }
+/* The review slide carries more beside the document: its steps sit tighter, so all of it fits the screen. */
+.ws-review .ws-list { gap: .5rem; }
+.ws-review .ws-step { grid-template-columns: 3rem 1fr auto; gap: .75rem; padding: .7rem .9rem; }
+.ws-review .ws-icon { width: 2.8rem; height: 2.8rem; }
+.ws-review .ws-q { font-size: clamp(1.2rem, 1.7vw, 1.5rem); }
+.ws-review .ws-parked { margin-top: .75rem; padding: .7rem .9rem; }
+.ws-review .ws-note { margin-top: .5rem; }
+@media (max-height: 800px) {
+  .ws-review .ws-note, .ws-review .ws-parked-hint { display: none; }
+  .ws-review .ws-order { font-size: .85rem; }
+}
+/* The readback and open questions are read from across the room. */
+#readback .card .list, #open-questions .list { font: 400 1.3rem/1.5 var(--ws-sans); color: var(--ws-ink); }
+#readback .card .list li + li, #open-questions .list li + li { margin-top: .4rem; }

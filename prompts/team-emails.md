@@ -9,6 +9,14 @@ kept: each project has its own copy in .imagineering/project/prompts/team-emails
 
 Use this whenever you draft an email from one of us to someone on the team. Our team emails are there to **build motivation** as much as to pass on information. Someone finishes reading feeling thanked, clear about what's next, and keen to do it.
 
+## For the assistant: the project's voice first
+
+Read `python3 .imagineering/holon prompt voice`, then `python3 .imagineering/holon prompt writing`. Who we are,
+who we serve, our current story and our words come from the voice; the sentence and paragraph rules
+from the writing prompt. This prompt's tone and shape come first for an email to a teammate; the voice's words and story still apply. If the voice's front matter still says
+`status: template`, the project has no voice yet: go on with the writing prompt, and offer once to build
+the voice with the `create-voice` skill.
+
 ## Tone
 
 Write directly: *will*, not *would*, *might* or *could*; *we do*, not *we may want to*; *is*, not *seems to be*. Leave out hedges and softeners ("perhaps", "maybe", "possibly", "I'd like to", "it may be worth"). Where something is unknown, say plainly that it is unknown.

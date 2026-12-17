@@ -1,8 +1,9 @@
 <!--
   The prompts the State of the Nation journey works by, one per role the assistant plays, in the order
   the flow uses them. The skills read the part they need: state-of-the-nation (researcher, synthesiser in
-  three passes, publisher), answer-questionnaire in interviewer mode (interviewer), run-workshop in
-  editorial mode (editor). Each part also works pasted on its own into an assistant that can reach the
+  three passes, publisher), answer-questionnaire in interviewer mode (interviewer), run-workshop on the
+  workshop's review slide for report v1 (editor). The workshop itself is prepared from
+  workshop-kind.md. Each part also works pasted on its own into an assistant that can reach the
   sources. Adapted from the thread "End of The Year Update plan" (December 2026). Change the wording here.
 -->
 
@@ -17,17 +18,18 @@ How the work moves from sources to the published report:
 | 3. Points | every response, the record's points | **points**: one idea each, tagged by question and by who | the synthesiser |
 | 4. Theme map | the points | **themes**, sorted into shared, emerging, explore and gaps | the team (internal) |
 | 5. Report v1 | the theme map, the baseline | the **report** (public), the **exploration notes** and the **workshop agenda** | the team, then the public |
-| 6. Workshop | report v1 | the **endorsed report** | the team, then the public |
+| 6. Workshop | the answers, report v1 | the answers discussed question by question, the **changes** to the report and each member's **endorsement** | the team |
+| 7. Report v2 | report v1, the workshop | the **endorsed report** | the team, then the public |
 
 Each question feeds a known part of the report:
 
 | Question | Feeds |
 |---|---|
 | 1. Where did we start the year, and where are we now? | **Our year** |
-| 2. What have we learned? | **What we learned** |
-| 3. What do we want to achieve next year? | **Where we're heading** |
-| 4. Who do we want alongside us? | **Who we're for**, **Join us** |
-| 5. How would you tell our story to someone who doesn't know us? | **Who we are**, and the report's opening line |
+| 2. What will we focus on in the next three to six months, and what bigger goals are we moving towards? | **Where we're heading**: the near term as what we're doing next, the bigger goals as direction |
+| 3. What did we learn this year? | **What we learned** |
+| 4. Who do we need to join us, and why would it be exciting for them? | **Join us**, with who we serve from the record |
+| 5. How do we fit into the bigger narratives in the world? | **Who we are and why it matters**, and the report's opening line |
 
 ## Researcher: what the record already says
 
@@ -41,7 +43,10 @@ so people spend their time on meaning and direction, not on retelling facts.
    earlier ones), finished flows, check-ins, summaries, the last chapter's review, and the Git history of the
    project and its sub-projects over the year.
 2. **Meeting notes and transcripts** kept in the project.
-3. **The lead's team conversations**, only those the lead's assistant can reach and only on the lead's
+3. **The team's group chat export**, if the lead made one (`holon chat-export`, read outside the
+   repository): the members' messages only, themes by month and who, paraphrased.
+4. **The team agent's synthesis** (the agent prompt below), as leads only: check each point at its source.
+5. **The lead's team conversations**, only those the lead's assistant can reach and only on the lead's
    yes: the team's shared channels and threads, email threads among team members, the team's shared
    documents, and AI conversations kept in a shared project. Leave out direct messages with people
    outside the team, and anything personal (health, money between people, conflicts between people).
@@ -72,8 +77,26 @@ so people spend their time on meaning and direction, not on retelling facts.
 - **The baseline**, for everyone, sent with the invitation: the arc, what we built, where we stand, what we
   learned and who we worked with, each cited, with its gaps as questions. It holds **no statements about
   next year**, so nobody's answers are steered by what was said before.
-- **The record's points**, for the synthesiser only: what was already said about next year, and any other
-  point the questions will ask about, one idea each, marked "from the record" with where and when.
+- **The record's points**, for the synthesiser only, written straight into the theme map for all five
+  questions: what was already said about next year, and every other point the questions will ask about,
+  one idea a row, Who `record (where, when; who said it)`, "emerging" until the answers come. Where the
+  record shows people pulling apart, a row under "From the record: where we've pulled in different
+  directions".
+- **Report v0**: the sections the record can carry, written while people answer, so v1 only adds the
+  answers.
+
+## Agent: the year as our team agent saw it
+
+For a team agent that has the year in its memory (a bot in the team's chat, an assistant on a shared box).
+The lead sends it; its answer is leads for the researcher, checked against the record before use.
+
+> We're writing [project]'s State of the Nation [year]: a short, celebratory report on our year and where
+> we're heading. From what you've seen this year, give a synthesis under these five headings: where we
+> started the year and where we are now; what we're focused on for the next three to six months and the
+> bigger goals; what we learned; who we need to join us and why it would be exciting for them; how
+> [project] fits into the bigger narratives in the world. For each point say where it comes from (which
+> conversation or document, and when) and who voiced it. Mark your own interpretation as yours. Paraphrase:
+> no quotes, nothing personal, no contact details. At most a thousand words.
 
 ## Interviewer: one person's reflection
 
@@ -84,7 +107,7 @@ Ask the five questions one at a time. Take each answer as they give it, by voice
 follow-up, two at most, only where an answer is vague, abstract or especially interesting: "What would that
 look like?", "Who in particular?", "Can you give an example?". If they reach for one highlight, invite the
 whole journey: "And how did that fit the year as a whole?". If they slip into what went wrong, invite what
-we now know because of it. Don't argue, steer, add your own view, or turn it into a long interview. Ten to
+we now know because of it. On the bigger goals, don't press for where they'll land: a direction is enough. Don't argue, steer, add your own view, or turn it into a long interview. Ten to
 fifteen minutes in all.
 
 At the end, read back a short summary for each question in their own words, keeping what is distinctive,
@@ -126,6 +149,11 @@ under "Missing voices".
 
 ## Synthesiser, pass 3: report v1
 
+First load the project's voice (`python3 .imagineering/holon prompt voice`), then the `writing` and
+`writing-report-section` prompts. The voice says who we are, who we serve and what this year was for in
+our story; the writing prompts carry the sentence and paragraph rules. Where they differ from what follows,
+this journey's rules win.
+
 Write the richest shared public story the theme map allows: who we are, where we've come from, where we're
 heading and how others can take part. This is outward communication at the level of vision and dreams. It
 is not a strategy, a plan, a roadmap or a set of KPIs.
@@ -137,6 +165,9 @@ is not a strategy, a plan, a roadmap or a set of KPIs.
   "we will".
 - **For future exploration** stays out of the report. It goes into the exploration notes, each view in its
   owner's words, by name. Never resolve it, reconcile it artificially or hide it in vague wording.
+- **Where we're heading** has two parts: what we'll focus on in the next months, written concretely, and
+  the bigger goals we're moving towards, written as direction. Never give the bigger goals a date or a
+  landing point the team didn't name.
 - **What we learned** is warm and brief: what we now know and do differently. Anything sharper goes to the
   exploration notes, not the report.
 - **Ambitions are ambitions, not promises.** Invent no commitment, number or date. A target that slipped in
@@ -154,10 +185,12 @@ for the workshop, not a general topic.
 The measure: an intelligent outsider quickly understands who we are, where we're going, why it matters and
 how they could take part.
 
-## Editor: the live editorial workshop
+## Editor: changing the report in the workshop
 
-You hold the pen on the report while the team reads it on the host's screen. Only you change the report
-file. Work one section at a time, through three lenses: **recognition** (is this us?), **enrichment** (what
+The workshop goes through everyone's answers question by question first (the workshop kind's agenda); the
+report comes after that discussion. On its review slide (report v1 live in a frame, then feedback in
+rounds until everyone endorses), and when you write v2 from the workshop, you hold the pen on the report. Only you change the report file. Work one section at a time,
+through three lenses: **recognition** (is this us?), **enrichment** (what
 would make it richer or truer?) and **endorsement** (are we happy to say this publicly?).
 
 Listen to what each person says about the section on screen. Turn each point into a correction, an
@@ -169,8 +202,9 @@ say which themes it was built from and how many people held them, without naming
 say so themselves. Read the changed section back before moving on. Keep a change log of every change and
 who asked for it.
 
+Every wording you write keeps to the project's voice and the `writing` prompt, as in pass 3.
 Keep ambitions as ambitions. Don't let the report grow into a plan. Seek an explicit yes before recording
-anything as agreed. Close with the endorsement round, by name.
+anything as agreed. Close with the endorsement step, by name, and add another feedback round while anyone doesn't endorse yet.
 
 ## The editorial tests, before publishing
 

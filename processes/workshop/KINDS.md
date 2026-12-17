@@ -1,0 +1,88 @@
+# Workshop kinds: what a journey supplies
+
+Every workshop is prepared with `plan-workshop` and held with `run-workshop`. Those two skills stay the same
+for every workshop. What differs from one workshop to the next (State of the Nation, planning a chapter, a
+design session, a retro, a decision, a client workshop) is its **kind**, and the journey that holds the
+workshop supplies it.
+
+A journey with a workshop step hands that step to `plan-workshop`, never straight to `run-workshop`.
+`plan-workshop` reads the kind, builds the page from it, walks the lead through it and gets it approved;
+`run-workshop` refuses to start on a page nobody approved.
+
+## Where a kind lives
+
+One file per journey: `processes/<journey>/templates/workshop-kind.md`. An assistant in a project reads it
+with `python3 .imagineering/holon template <journey>/workshop-kind.md`. A project can override it with its own
+copy in `.imagineering/project/processes/<journey>/templates/`, like any template.
+
+The Workshop journey's own kind (`workshop/workshop-kind.md`) is the general one, for a workshop that stands
+on its own.
+
+## What a kind must give
+
+A kind file has these sections, with these headings, in this order. `tests/test_workshop_journey.py` checks
+every journey with a workshop step ships one, with every section filled and every file it names present.
+
+1. **`## Step`**: which step of the journey the workshop is: its id, the step the page is recorded on, and
+   whether the approval also gives a step (the Workshop journey's `prepare`) or is recorded on the page's
+   record only.
+2. **`## Outcome`**: what the room leaves with, in one line, and whether it decides or informs. The lead
+   still confirms it in the framing.
+3. **`## Inputs`**: what the page is built from, with the command to find each: the questionnaire and the
+   answers, the documents, the records. Say which inputs must exist before the page can be built, and what
+   to do when they don't.
+4. **`## Questions`**: where the questions come from (word for word, from which record) and how many. A
+   rewording needs the lead's yes.
+5. **`## Agenda`**: the slides in order, with their time boxes, and for each slide what it draws on and what
+   the room does there. The last 10 minutes are the readback; a closing or celebratory workshop ends on
+   the celebration slide instead (see the gates).
+6. **`## Page`**: the page template to copy (`<journey>/<file>.html`, or `workshop/workshop.html`) and the
+   file name it gets in the flow's folder.
+7. **`## Readiness`**: the check to run the day before and an hour before (always `holon workshop-ready`,
+   plus the journey's own if it has one), who must have answered, and the lead's choices when someone
+   hasn't.
+8. **`## Outputs`**: what is recorded, on which step, when it ends: answers given in the room, the agreed
+   direction, decisions, to-dos, endorsements. Say what counts as agreement and what counts as endorsement.
+9. **`## After`**: what follows the workshop, and who does it.
+10. **`## Example`**: a worked example page that ran well (`<journey>/<file>.html`), and the lessons from
+    the runs behind it. The assistant reads the example before building and says in a line what it took
+    from it.
+
+## The gates every kind keeps
+
+These come from the workshops that went wrong. No kind may drop them.
+
+- **Say what you'll build before building it.** Before writing a page, a report or anything else that takes
+  more than a few minutes, the assistant says in three to five lines what it is about to make (which kind,
+  the slides in order, what each draws on, where the file goes) and waits for the lead's yes. On 16 December
+  2026 an assistant spent an evening writing a final report when the lead wanted a workshop page: one line
+  would have caught it.
+- **The lead reviews the page the evening before** at the latest, never on the day: slide by slide, in their
+  own browser, as the room will see it; the lead says what each slide is for, and anything nobody can explain
+  is cut. Then the approval, one yes per item.
+- **No approval, no workshop.** `run-workshop` runs `holon workshop-ready <run id>` first and stops if the
+  page isn't approved.
+- **Held live in Claude**, unless the kind says otherwise: the host serves the page with `holon workshop serve`
+  and records each discussion in Claude; the assistant puts each person's words into their Said today slot
+  and a proposed answer into the step with `holon workshop`, and asks for everyone's yes on screen; the
+  host checks the step off. So every question
+  slide has "We answered: <question>" as its one heading, the written answers on the left with a Said today
+  slot each, and on the right the steps to check off: one or two short questions that each ask one thing,
+  designed backwards from what the output needs (the open discussion first only where they differ from the
+  written question), each step with its icon, speaking order and answer slot. The server pushes
+  each change to the page with no reload, the page takes its design from the shared viewer files, and nothing on screen is for the facilitator alone (notes go in comments). The
+  structure is the plugin's; the look is the project's theme. On 16 December 2026 an assistant built a page
+  with none of this, and the workshop could not be held as Victor holds them. `workshop-ready` checks the
+  slots, the steps, the shared design and live script, the speaking order and that each slide fits the screen.
+- **A celebration ends on celebration, never planning.** A closing or celebratory workshop (the State of
+  the Nation's) ends on the celebration slide: the logo, "Congratulations", one line on what was achieved,
+  one of the team's own framing, What we built, and no step to check (publishing is asked on the review
+  slide, "Ready to publish?"). No open-questions slide and no
+  planning at the end; points parked during the day sit at the bottom of the review slide and are settled
+  in its feedback round. Victor, 16 December 2026: "The last slide should be congratulations, celebrate,
+  let's publish."
+- **Questions word for word**, from the record. `workshop-ready` compares them.
+- **The page takes the project's look**: it links the project's theme through `holon template`, and nothing
+  of the template's own guidance shows on the page.
+- **Agreement and endorsement are different words.** The room agrees a direction; endorsement is each
+  person's yes to a written document.
