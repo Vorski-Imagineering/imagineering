@@ -8,8 +8,8 @@ description: Build the project's voice (who we are, who we serve, our story this
 A project's voice is `.imagineering/project/prompts/voice.md`. Every writing prompt reads it first (`writing`,
 `writing-article`, `writing-report-section`, `writing-one-pager`, `writing-social-post`, `build-in-public`,
 `linkedin-article`, `team-update`, `team-emails`), and so do journeys that write, such as the State of the
-Nation. Sync puts the plugin's template there; while its front matter says `status: template`, the project has
-no voice. The voice holds only what is the project's own. The sentence and paragraph rules every project
+Nation. Until this skill writes that file the plugin's template (`status: template` in its front matter) is what
+`holon prompt voice` prints, and the project has no voice. The voice holds only what is the project's own. The sentence and paragraph rules every project
 shares stay in the plugin's `writing` prompt, so improvements reach every project; the voice adds to them only
 where this project differs.
 
@@ -50,8 +50,8 @@ Fill each section of the template from the sources, in the project's own words:
 
 Replace the front matter with the project's own: `name: Our voice`, `for:` as in the template,
 `status: draft, <date>`, `sources:` (what it was built from) and `kept: the project's own; update the story
-each year`. Leave out the template's `from plugin:` line and its comment: the voice is the project's own from
-now on, so the plugin never changes it and `doctor` never asks to.
+each year`. Leave out the template's comment: the voice is the project's own from now on, so the plugin never
+changes it. Create `.imagineering/project/prompts/` if it isn't there.
 
 Write nothing yet. Show the draft.
 

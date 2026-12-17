@@ -2,7 +2,7 @@
 name: Team update
 for: a member's update to the team on what they did, decided and still have open, as an email, a Slack post or a short message (WhatsApp, Signal, SMS)
 drafted: 7 Dec 2026, at Victor Vorski's request
-kept: each project has its own copy in .imagineering/project/prompts/team-update.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/team-update.md itself
 fill: "python3 .imagineering/holon prompt team-update --person '<Full name>'" fills in {project} and {name}
 ---
 

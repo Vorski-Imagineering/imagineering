@@ -2,7 +2,7 @@
 name: Writing a social post
 for: a short social post (LinkedIn by default) that brings readers to an article or report, or shares one moment from our work
 drafted: 16 Dec 2026, at Victor Vorski's request
-kept: each project has its own copy in .imagineering/project/prompts/writing-social-post.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/writing-social-post.md itself
 ---
 
 # Writing a social post

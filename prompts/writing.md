@@ -2,7 +2,7 @@
 name: Writing for the project
 for: the base prompt for anything written for the project or in its name; load it after the project's voice and before the prompt for the format
 drafted: 16 Dec 2026, at Victor Vorski's request
-kept: each project has its own copy in .imagineering/project/prompts/writing.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/writing.md itself
 ---
 
 # Writing for the project

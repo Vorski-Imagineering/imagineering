@@ -363,8 +363,9 @@ def repository_url(root):
 
 
 def cmd_prompt(args):
-    """Print one of the shared prompts: the project's copy (.imagineering/project/prompts/<name>.md), else the
-    plugin's. {repository}, {project} and {name} are filled in where known. --update takes the plugin's version."""
+    """Print one of the shared prompts: the plugin's, unless the project overrides it with its own file
+    (.imagineering/project/prompts/<name>.md). {repository}, {project} and {name} are filled in where known.
+    --update drops the project's override, so the plugin's text is used."""
     from holonlib import prompts
 
     try:
@@ -386,7 +387,7 @@ def cmd_prompt(args):
             path = prompts.update(root, PLUGIN_ROOT, args.name, force=args.force)
         except ValueError as problem:
             raise Refused(str(problem))
-        print(f"Took the plugin's {args.name} prompt: {path.relative_to(root)}. Commit it.")
+        print(f"Dropped the project's own {args.name} prompt ({path.relative_to(root)}): the plugin's text is used. Commit it.")
         return
     own = prompts.project_folder(root) / f"{args.name}.md" if root is not None else None
     path = own if own is not None and own.is_file() and not args.plugin else prompts.plugin_folder(PLUGIN_ROOT) / f"{args.name}.md"
@@ -1055,12 +1056,12 @@ def build_parser():
     p.set_defaults(func=cmd_whoami)
 
     p = sub.add_parser("prompt", parents=[common],
-                       help="print a shared prompt (the project's copy, else the plugin's); no name lists them")
+                       help="print a shared prompt (the plugin's, or the project's own override); no name lists them")
     p.add_argument("name", nargs="?")
     p.add_argument("--person", help="the name to fill in for {name}")
     p.add_argument("--where", action="store_true", help="print which file is used, not the prompt")
-    p.add_argument("--plugin", action="store_true", help="the plugin's version, not the project's copy")
-    p.add_argument("--update", action="store_true", help="replace the project's copy with the plugin's version")
+    p.add_argument("--plugin", action="store_true", help="the plugin's version, not the project's override")
+    p.add_argument("--update", action="store_true", help="drop the project's override, so the plugin's version is used")
     p.add_argument("--force", action="store_true", help="with --update: even over changes made in the project")
     p.set_defaults(func=cmd_prompt)
 

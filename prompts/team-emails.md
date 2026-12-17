@@ -2,7 +2,7 @@
 name: How we write team emails
 for: any email from one of us to a teammate or close collaborator (a welcome, feedback, a handover, an ask, news), and, in its partner and proposal mode, an email that explores a possible collaboration with someone outside the team
 agreed: Victor Vorski, 7 Dec 2026
-kept: each project has its own copy in .imagineering/project/prompts/team-emails.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/team-emails.md itself
 ---
 
 # How we write team emails

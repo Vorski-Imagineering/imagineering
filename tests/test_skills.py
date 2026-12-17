@@ -105,7 +105,7 @@ class SkillsTest(unittest.TestCase):
     def test_create_voice_covers_the_brief(self):
         text = (PLUGIN / "skills" / "create-voice" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ("status: template", "prompt voice --plugin", "Who we serve", "Our story in time",
-                       "before and after", "explicit yes", "from plugin:", "guard scan-all", "Show drafts"):
+                       "before and after", "explicit yes", "Create `.imagineering/project/prompts/`", "guard scan-all", "Show drafts"):
             self.assertIn(needed, text)
 
     def test_writing_skills_load_the_voice_first(self):

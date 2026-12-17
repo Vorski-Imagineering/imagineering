@@ -10,16 +10,25 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
-## 17 December 2026: estimate outreach
+## 17 December 2026: workshop pages say what each round is, and suit a screen in a room
 
-- **New skill `estimate-outreach`** for every project: turn an agreed outreach or market-test plan into a dated
-  workload estimate. It gives hours per person week by week and day by day (each sender's requests per day), a
-  calendar with the weekly check and the keep-or-drop decision, the expected results per segment (low, middle,
-  high) and the monthly costs. It also checks the plan against LinkedIn's unofficial limit (about 100 requests a
-  sender a week), each person's real hours, segments too small to compare, and the law on cold email and calls
-  in Portugal, Spain, Germany and Austria. After the first weeks it re-estimates with the measured rates and
-  times. The arithmetic is `estimate.py` in the skill's folder (standard library only) and the numbers, with
-  their sources and evidence labels, are in its `reference.md`. It writes no project data.
+From a live workshop (issues 62 and 63): the room didn't know what to answer, and a person who hadn't spoken
+yet looked as if they had given no answer. **Projects need to sync** to get the new design and script.
+
+- **A round instruction on every question slide**: one line under the question, `<p class="ws-round">`, saying
+  what the round is and what to do ("Your own view first, about 2 minutes each, no replies yet"). The templates
+  carry it, `plan-workshop` requires it, and `workshop-ready` refuses a question slide without it, so a page
+  built from an older template needs the line added.
+- **Up next, then No answer**: the person whose turn it is shows "Up next" in their Said today slot; an empty
+  slot reads "No answer" only once the workshop is closed.
+- **Presenter mode is the default**: no menu or footer, larger text (a little larger than before, still
+  fitting 1440x900 and 1280x720), one slide per screen, moved with the arrows or PgUp/PgDn. `?doc` on the
+  page's address shows the record layout instead: every slide in turn, as a page.
+- **"Live · updated hh:mm"** beside the live mark, so the room can see the page is current.
+- Already done by the workshop server above: no reload, the place on the slide kept, written answers marked
+  `Written (date)` and said ones `Said today`, gists with the full text folded, the speaking order, the seal rule.
+- No data migration.
+
 ## 17 December 2026: partner emails, and no recording-service summaries in workshop write-ups
 
 - **`team-emails` has a partner and proposal mode**: for an email that explores a collaboration. It promises

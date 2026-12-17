@@ -2,7 +2,7 @@
 name: Build in public
 for: public posts about the project's progress (LinkedIn, X or Bluesky, a blog or newsletter post)
 drafted: 7 Dec 2026, at Victor Vorski's request
-kept: each project has its own copy in .imagineering/project/prompts/build-in-public.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/build-in-public.md itself
 fill: "python3 .imagineering/holon prompt build-in-public --person '<Full name>'" fills in {project} and {name}
 ---
 

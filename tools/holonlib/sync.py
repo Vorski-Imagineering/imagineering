@@ -484,7 +484,7 @@ def sync(root, plugin, force=False):
     _append_lines(root / ".gitattributes", GITATTRIBUTES.strip().splitlines(), changed, root)
     _declare_plugin(root, changed)
     if layout.exists(root):
-        changed += [p.relative_to(root).as_posix() for p in prompts.seed(root, plugin)]
+        changed += [p.relative_to(root).as_posix() for p in prompts.migrate(root, plugin)]
     build_pages(root, plugin, commit=True)
     return changed
 

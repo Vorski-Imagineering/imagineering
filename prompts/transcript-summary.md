@@ -2,7 +2,7 @@
 name: Transcript summaries
 for: summing up a transcript (a meeting, a call, an interview) in the way that fits the kind of meeting it was and the reader it is for
 drafted: 7 Dec 2026, at Victor Vorski's request; sectioned summary added 8 Dec 2026; kinds of meeting, labels, our own summaries only and the prompt named in every summary added 14 Dec 2026, at Victor's request
-kept: each project has its own copy in .imagineering/project/prompts/transcript-summary.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/transcript-summary.md itself
 ---
 
 # Transcript summaries

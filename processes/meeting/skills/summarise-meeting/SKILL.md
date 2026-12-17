@@ -79,7 +79,7 @@ summary*). The header always has:
 - `- **Held:**` (day, times, length, breaks), `- **Who came:**` (and who was expected and didn't come),
   `- **Transcript:**` (its path, and the recording's id);
 - `- **Written following:** the transcript-summary prompt, <summary> (<kind of meeting>: <why, in a few
-  words>)`. If the project's copy of the prompt was edited, write "the project's own transcript-summary
+  words>)`. If the project overrides the prompt with its own file, write "the project's own transcript-summary
   prompt". This line is never left out: it says how to read every label in the summary.
 
 Where the two readings disagree:

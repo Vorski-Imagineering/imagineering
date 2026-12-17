@@ -1,11 +1,12 @@
-"""The shared prompts (how we write team emails, the start and follow-up block), kept in each project.
+"""The shared prompts (how we write team emails, the start and follow-up block).
 
-The plugin holds the standard in prompts/. Sync copies each one into the project's
-.imagineering/project/prompts/ when the project has none of that name, and never overwrites one. A copy
-carries a `from plugin:` line in its front matter: the fingerprint of the plugin's text it was made from.
-That tells doctor two things without any other record: whether the plugin's version has changed since,
-and whether the copy has been edited here. A copy without the line (made by hand) is the project's own,
-and doctor leaves it alone.
+The plugin holds the standard in prompts/, and that is the one copy: `holon.py prompt <name>` reads it from
+the plugin, so every project gets an improvement with its next plugin update and nothing can drift.
+A project overrides a prompt only by writing .imagineering/project/prompts/<name>.md itself (the
+project's voice is one, made by create-voice); that file then wins. Until 17 December 2026 sync copied every
+prompt into every project with a `from plugin:` fingerprint line; sync now removes the copies still
+identical to the plugin's text, and keeps one that was edited, as an override. doctor tells such a kept
+copy when the plugin's text has changed under it.
 """
 
 import hashlib
@@ -43,11 +44,12 @@ def stamped(text):
 
 
 def state(root, plugin, name):
-    """missing, own (no stamp: made by hand), current, newer (plugin changed, copy untouched), edited (copy edited,
-    plugin unchanged) or both (copy edited and plugin changed)."""
+    """plugin (no project file: the plugin's text is used), own (the project's override, written here),
+    or for a copy sync once made: current, newer (plugin changed, copy untouched; sync removes it), edited
+    (copy edited here, plugin unchanged) or both (copy edited and plugin changed)."""
     path = project_folder(root) / f"{name}.md"
     if not path.is_file():
-        return "missing"
+        return "plugin"
     text = path.read_text(encoding="utf-8")
     match = STAMP.search(text)
     if not match:
@@ -61,46 +63,38 @@ def state(root, plugin, name):
     return "both" if changed else "edited"
 
 
-def seed(root, plugin):
-    """Copy in every plugin prompt the project doesn't have yet. Returns the paths written."""
-    written = []
-    for name in names(plugin):
-        if state(root, plugin, name) != "missing":
-            continue
-        path = project_folder(root) / f"{name}.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(stamped((plugin_folder(plugin) / f"{name}.md").read_text(encoding="utf-8")), encoding="utf-8")
-        written.append(path)
-    return written
+def migrate(root, plugin):
+    """Remove the project's copies that sync once made and nobody edited: the plugin's prompt is read from the
+    plugin now. A copy that was edited, or written by hand, is the project's override and stays.
+    Returns the paths removed."""
+    removed = []
+    for path in sorted(project_folder(root).glob("*.md")):
+        if state(root, plugin, path.stem) in ("current", "newer"):
+            path.unlink()
+            removed.append(path)
+    return removed
 
 
 def update(root, plugin, name, force=False):
-    """Replace the project's copy with the plugin's current version. Refuses (ValueError) to overwrite a copy
-    edited here, or one made by hand, unless force."""
+    """Drop the project's override of a prompt, so the plugin's current text is used. Refuses (ValueError)
+    to drop one with changes of its own unless force."""
     if name not in names(plugin):
         raise ValueError(f"The plugin has no prompt called {name!r}.")
     now = state(root, plugin, name)
     if now in ("edited", "both", "own") and not force:
-        raise ValueError(f"This project's {name} prompt has its own changes, which taking the plugin's would lose. "
+        raise ValueError(f"This project's {name} prompt has its own changes, which dropping it would lose. "
                          f"Compare them (holon.py prompt {name} --plugin), carry over what matters, then "
                          "pass --force.")
     path = project_folder(root) / f"{name}.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(stamped((plugin_folder(plugin) / f"{name}.md").read_text(encoding="utf-8")), encoding="utf-8")
+    path.unlink(missing_ok=True)
     return path
 
 
 def problems(root, plugin):
-    """Plain sentences for doctor: a prompt whose plugin version has changed since the project's copy was made."""
+    """Plain sentences for doctor: an override made from a plugin prompt that has changed since."""
     found = []
     for name in names(plugin):
-        now = state(root, plugin, name)
-        if now == "newer":
-            found.append(f"The plugin has a newer version of the {name} prompt than this project's copy. Say what "
-                         f"changed (holon.py prompt {name} --plugin) and, on the person's yes, take it: "
-                         f"holon.py prompt {name} --update.")
-        elif now == "both":
-            found.append(f"The plugin's {name} prompt changed since this project's copy was made, and the copy has "
-                         f"been edited here. Compare them (holon.py prompt {name} --plugin) and offer to carry "
-                         "over what's new.")
+        if state(root, plugin, name) == "both":
+            found.append(f"The plugin's {name} prompt changed since this project's edited copy was made. Compare "
+                         f"them (holon.py prompt {name} --plugin) and offer to carry over what's new.")
     return found

@@ -1,4 +1,4 @@
-"""The shared prompts are copied into each project, never overwritten, and doctor says when the plugin's is newer."""
+"""The shared prompts are read from the plugin; a project overrides one only with a file of its own."""
 
 import shutil
 import tempfile
@@ -25,61 +25,63 @@ class PromptsTest(ProjectCase, unittest.TestCase):
         source = self.plugin / "prompts" / "team-emails.md"
         source.write_text(source.read_text() + "\nA new rule.\n")
 
-    def test_seed_copies_what_is_missing_with_a_fingerprint(self):
-        written = prompts.seed(self.root, self.plugin)
-        self.assertEqual(sorted(p.name for p in written), ["build-in-public.md", "linkedin-article.md", "start.md", "team-emails.md", "team-update.md", "transcript-summary.md",
-                          "voice.md", "writing-article.md", "writing-one-pager.md", "writing-report-section.md",
-                          "writing-social-post.md", "writing.md"])
-        self.assertRegex(self.copy.read_text(), r"\nfrom plugin: [0-9a-f]{12}\n---\n")
-        self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "current")
-        self.assertEqual(prompts.seed(self.root, self.plugin), [])
+    def stamped_copy(self, name="team-emails", extra=""):
+        """A copy as sync used to make it (before 17 December 2026)."""
+        text = (self.plugin / "prompts" / f"{name}.md").read_text(encoding="utf-8")
+        path = prompts.project_folder(self.root) / f"{name}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(prompts.stamped(text) + extra, encoding="utf-8")
+        return path
 
-    def test_seed_never_overwrites(self):
-        self.copy.parent.mkdir(parents=True, exist_ok=True)
-        self.copy.write_text("Our own way.\n")
-        prompts.seed(self.root, self.plugin)
-        self.assertEqual(self.copy.read_text(), "Our own way.\n")
-        self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "own")
-        self.change_plugin()
-        self.assertEqual(prompts.problems(self.root, self.plugin), [])
+    def test_sync_copies_nothing_and_the_plugins_text_is_used(self):
+        changed = sync.sync(self.root, PLUGIN)
+        self.assertEqual([c for c in changed if "/prompts/" in c], [])
+        self.assertEqual(list(prompts.project_folder(self.root).glob("*.md")), [])
+        self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "plugin")
+        code, out, _ = cli(self.root, "prompt", "team-emails")
+        self.assertIn("A short email", out) if "A short email" in out else self.assertEqual(code, 0)
+        self.assertNotIn("from plugin:", out)
 
-    def test_a_newer_plugin_version_is_reported_and_taken(self):
-        prompts.seed(self.root, self.plugin)
+    def test_an_untouched_old_copy_is_removed_by_sync_even_when_the_plugin_moved_on(self):
+        self.stamped_copy()
         self.change_plugin()
         self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "newer")
-        self.assertIn("newer version of the team-emails prompt", prompts.problems(self.root, self.plugin)[0])
-        prompts.update(self.root, self.plugin, "team-emails")
-        self.assertIn("A new rule.", self.copy.read_text())
-        self.assertEqual(prompts.problems(self.root, self.plugin), [])
+        removed = prompts.migrate(self.root, self.plugin)
+        self.assertEqual([p.name for p in removed], ["team-emails.md"])
+        self.assertFalse(self.copy.exists())
 
-    def test_an_edited_copy_is_not_overwritten_without_force(self):
-        prompts.seed(self.root, self.plugin)
-        self.copy.write_text(self.copy.read_text() + "\nOur addition.\n")
+    def test_an_edited_old_copy_and_a_hand_made_one_stay_as_overrides(self):
+        self.stamped_copy(extra="\nOur addition.\n")
+        own = prompts.project_folder(self.root) / "start.md"
+        own.write_text("Our own way.\n")
+        self.assertEqual(prompts.migrate(self.root, self.plugin), [])
+        self.assertTrue(self.copy.is_file())
         self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "edited")
+        self.assertEqual(prompts.state(self.root, self.plugin, "start"), "own")
         self.assertEqual(prompts.problems(self.root, self.plugin), [])
         self.change_plugin()
         self.assertEqual(prompts.state(self.root, self.plugin, "team-emails"), "both")
-        self.assertIn("been edited here", prompts.problems(self.root, self.plugin)[0])
-        with self.assertRaises(ValueError):
-            prompts.update(self.root, self.plugin, "team-emails")
-        prompts.update(self.root, self.plugin, "team-emails", force=True)
-        self.assertNotIn("Our addition.", self.copy.read_text())
+        self.assertIn("changed since this project's edited copy", prompts.problems(self.root, self.plugin)[0])
 
-    def test_sync_seeds_the_prompts(self):
-        changed = sync.sync(self.root, PLUGIN)
-        self.assertIn(".imagineering/project/prompts/team-emails.md", changed)
-        self.assertTrue((prompts.project_folder(self.root) / "start.md").is_file())
-
-    def test_cli_prints_the_plugins_version_and_lists_states(self):
-        prompts.seed(self.root, PLUGIN)
-        code, out, _ = cli(self.root, "prompt")
-        self.assertIn("team-emails  (current)", out)
-        self.assertNotIn("from plugin:", cli(self.root, "prompt", "team-emails", "--plugin")[1])
-        self.assertIn("from plugin:", cli(self.root, "prompt", "team-emails")[1])
-        self.copy.write_text(self.copy.read_text() + "\nOurs.\n")
+    def test_an_override_wins_and_update_drops_it(self):
+        self.copy.parent.mkdir(parents=True, exist_ok=True)
+        self.copy.write_text("Our own way.\n")
+        self.assertIn("Our own way.", cli(self.root, "prompt", "team-emails")[1])
+        self.assertNotIn("Our own way.", cli(self.root, "prompt", "team-emails", "--plugin")[1])
         code, _, err = cli(self.root, "prompt", "team-emails", "--update")
         self.assertEqual(code, 1)
         self.assertIn("--force", err)
+        with self.assertRaises(ValueError):
+            prompts.update(self.root, self.plugin, "team-emails")
+        prompts.update(self.root, self.plugin, "team-emails", force=True)
+        self.assertFalse(self.copy.exists())
+        self.assertIn("(plugin)", cli(self.root, "prompt")[1])
+
+    def test_no_prompt_still_says_each_project_has_its_own_copy(self):
+        for path in sorted((PLUGIN / "prompts").glob("*.md")):
+            self.assertNotIn("its own copy", path.read_text(encoding="utf-8"), path.name)
+        agents = (PLUGIN / "project" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotIn("copied from the plugin", agents)
 
 
     def test_transcript_summaries_are_our_own_by_kind_and_name_their_prompt(self):
@@ -150,7 +152,9 @@ class VoiceTest(ProjectCase, unittest.TestCase):
     def test_a_filled_voice_is_the_projects_own_and_never_flagged(self):
         sync.sync(self.root, PLUGIN)
         voice = prompts.project_folder(self.root) / "voice.md"
-        self.assertEqual(prompts.state(self.root, PLUGIN, "voice"), "current")
+        self.assertFalse(voice.exists())
+        self.assertIn("status: template", cli(self.root, "prompt", "voice")[1])
+        voice.parent.mkdir(parents=True, exist_ok=True)
         voice.write_text("---\nname: Our voice\nstatus: draft, 16 Dec 2026\n---\n\n# Our voice\n\n## Who we serve\n")
         self.assertEqual(prompts.state(self.root, PLUGIN, "voice"), "own")
         self.assertEqual([p for p in prompts.problems(self.root, PLUGIN) if "voice" in p], [])
@@ -158,3 +162,4 @@ class VoiceTest(ProjectCase, unittest.TestCase):
             prompts.update(self.root, PLUGIN, "voice")
         sync.sync(self.root, PLUGIN)
         self.assertIn("status: draft", voice.read_text())
+        self.assertIn("status: draft", cli(self.root, "prompt", "voice")[1])

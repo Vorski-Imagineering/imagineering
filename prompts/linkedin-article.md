@@ -2,7 +2,7 @@
 name: LinkedIn article
 for: a long-form LinkedIn article in the author's own voice, about an idea, a way of working or an experiment, drawn from one project or several, with a short post to share it
 drafted: 12 Dec 2026, at Victor Vorski's request
-kept: each project has its own copy in .imagineering/project/prompts/linkedin-article.md, made from this one when the project is set up or upgraded; edit the copy there
+kept: the plugin holds the one copy; a project overrides it only by writing .imagineering/project/prompts/linkedin-article.md itself
 fill: "python3 .imagineering/holon prompt linkedin-article --person '<Full name>'" fills in {project} and {name}
 ---
 
