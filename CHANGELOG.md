@@ -10,6 +10,13 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: nested lists in doc-page
+
+- **`doc-page`:** an indented list under a list item (2, 3 or 4 spaces, or a tab) is now a nested list, at any
+  depth, ordered and unordered mixed. Before, it was glued onto its parent item as text ("Four. - a - b"),
+  so a pack of personas and briefs read as run-on lines. Rerun `holon doc-page` on a document to remake its page.
+- `.imagineering/holon` changes, so projects get it on their next `sync` or `upgrade`. No data migration.
+
 ## 17 December 2026: a workshop page is looked at only through the server
 
 Learned the same day: preparing a workshop page, an assistant opened it by `file://` in the app's browser pane,

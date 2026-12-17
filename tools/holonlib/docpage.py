@@ -133,21 +133,9 @@ def markdown(text):
                 rows.append(_cells(lines[i]))
                 i += 1
             out.append(_table(head, rows))
-        elif re.match(r"^([-*+]|\d+[.)])\s+", stripped):
-            ordered = bool(re.match(r"^\d", stripped))
-            items = []
-            while i < len(lines):
-                s = lines[i].strip()
-                m = re.match(r"^([-*+]|\d+[.)])\s+(.*)", s)
-                if m and bool(re.match(r"^\d", s)) == ordered:
-                    items.append(m.group(2))
-                elif s and items and lines[i].startswith((" ", "\t")):
-                    items[-1] += " " + s
-                else:
-                    break
-                i += 1
-            tag = "ol" if ordered else "ul"
-            out.append(f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>")
+        elif LIST_ITEM.match(stripped):
+            block, i = _list(lines, i)
+            out.append(block)
         elif stripped.startswith(">"):
             quote = []
             while i < len(lines) and lines[i].strip().startswith(">"):
@@ -162,6 +150,43 @@ def markdown(text):
                 i += 1
             out.append(f"<p>{inline(' '.join(para))}</p>")
     return "\n".join(out)
+
+
+LIST_ITEM = re.compile(r"^([-*+]|\d+[.)])\s+(.*)")
+
+
+def _indent(line):
+    line = line.expandtabs(4)
+    return len(line) - len(line.lstrip(" "))
+
+
+def _list(lines, i):
+    """One list from lines[i], with the lists nested under its items: an item indented two or more spaces past
+    this list's own is a sub-item (any depth, ordered and unordered mixed); an indented line that isn't an item
+    carries on the item above. A blank line, or an item of the other kind at this level, ends the list."""
+    level = _indent(lines[i])
+    ordered = bool(re.match(r"^\d", lines[i].strip()))
+    items = []  # [text, [nested list html, ...]]
+    while i < len(lines):
+        s, indent = lines[i].strip(), _indent(lines[i])
+        m = LIST_ITEM.match(s)
+        if not s or (m and indent < level):
+            break
+        if m and indent < level + 2:
+            if bool(re.match(r"^\d", s)) != ordered:
+                break
+            items.append([m.group(2), []])
+            i += 1
+        elif m and items:
+            nested, i = _list(lines, i)
+            items[-1][1].append(nested)
+        elif items and indent > level:
+            items[-1][0] += " " + s
+            i += 1
+        else:
+            break
+    tag = "ol" if ordered else "ul"
+    return f"<{tag}>" + "".join(f"<li>{inline(text)}{''.join(nested)}</li>" for text, nested in items) + f"</{tag}>", i
 
 
 def _starts_block(lines, i):
