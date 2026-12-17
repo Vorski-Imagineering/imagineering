@@ -231,3 +231,11 @@ body.ws-docview .workshop-slide:not([hidden]) { height: auto; border-top: 1px so
 body.ws-docview .ws-grid > .ws-answers, body.ws-docview .ws-grid > .ws-steps { overflow: visible; }
 body.ws-docview .ws-head { position: static; }
 body.ws-docview { font-size: 1rem; }
+/* A divider: a title slide between parts, saying what comes next and how it runs. No steps, nothing to check off. */
+.ws-divider:not([hidden]) { display: grid; align-content: center; justify-items: start; padding: 0 0 0 4vw; }
+.ws-divider .ws-divider-kicker { font: 600 1rem/1.3 var(--ws-sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ws-accent); margin: 0; }
+.workshop-slide.ws-divider h2 { font: 400 clamp(3rem, 6.5vw, 5.5rem)/1.02 var(--ws-serif); color: var(--ws-ink); margin: .4rem 0 1rem; }
+.ws-divider .ws-divider-line { font: 400 clamp(1.25rem, 1.9vw, 1.7rem)/1.4 var(--ws-sans); color: var(--ws-ink); max-width: 46rem; margin: 0 0 1.5rem; }
+.ws-divider .ws-divider-how { list-style: none; counter-reset: ws-div; margin: 0; padding: 0; display: grid; gap: .6rem; max-width: 46rem; }
+.ws-divider .ws-divider-how li { counter-increment: ws-div; display: grid; grid-template-columns: 2.2rem 1fr; gap: .8rem; align-items: baseline; font: 400 clamp(1.05rem, 1.4vw, 1.3rem)/1.4 var(--ws-sans); color: var(--ws-ink); }
+.ws-divider .ws-divider-how li::before { content: counter(ws-div); font: 600 .95rem/2rem var(--ws-sans); width: 2rem; height: 2rem; text-align: center; border-radius: 50%; background: var(--ws-ghost); color: var(--ws-accent); }
