@@ -830,7 +830,7 @@ HOLON.data("catalogue", [
   "kind": "skill",
   "id": "join-project",
   "name": "join-project",
-  "purpose": "Get a person into an Imagineering project they were invited to, with one tested path and no improvising - sign in to GitHub in the browser, accept the invitation, clone the project into a fixed folder, and say exactly which folder to open next."
+  "purpose": "Get a person into an Imagineering project they were invited to, with one tested path and no improvising - set up the computer in one batch (Git, Python 3, GitHub sign-in; no Homebrew, one app restart at most), sign in to GitHub in the browser, accept the invitation, clone the project into a fixed folder, and say exactly which folder to open next."
 },
 {
   "kind": "skill",
