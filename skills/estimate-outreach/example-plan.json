@@ -1,0 +1,35 @@
+{
+  "title": "January test of three segments",
+  "start": "2027-01-04",
+  "setup_weeks": 1,
+  "send_weeks": 4,
+  "decide_weeks": 1,
+  "holidays": ["2027-01-06"],
+  "ai": true,
+  "people": {
+    "Ana": {"hours_per_week": 15},
+    "Ben": {"hours_per_week": 15},
+    "Carla": {"hours_per_week": 12},
+    "Dev": {"hours_per_week": 5}
+  },
+  "segments": [
+    {"name": "Developers", "requests": 200, "sender": "Ben", "calls_owner": "Ana", "phone_attempts": 20,
+     "countries": ["PT", "ES"], "channels": ["linkedin", "phone"], "samples": 2, "sample_owner": "Carla", "sample_hours": 12},
+    {"name": "Hotel developers", "requests": 150, "sender": "Ana", "countries": ["PT", "ES"],
+     "samples": 1, "sample_owner": "Carla", "sample_hours": 12},
+    {"name": "Landscape architects", "requests": 150, "sender": "Ana", "countries": ["PT", "ES", "UK"],
+     "samples": 1, "sample_owner": "Carla", "sample_hours": 12}
+  ],
+  "content": {
+    "posts_per_week": {"Ana": 2},
+    "case_studies": [{"owner": "Carla", "week": 2}],
+    "testimonials": {"owner": "Ana", "count": 3, "week": 0}
+  },
+  "setup_tasks": [
+    {"task": "update LinkedIn profile", "owner": ["Ana", "Ben"], "hours": 2, "week": 0},
+    {"task": "message templates per segment", "owner": "Ana", "hours": 2, "week": 0},
+    {"task": "confirm what can be promised", "owner": ["Ana", "Ben", "Carla", "Dev"], "hours": 1.5, "week": 0},
+    {"task": "CRM and legal check", "owner": "Dev", "hours": 3, "week": 0}
+  ],
+  "metrics_owner": "Dev"
+}
