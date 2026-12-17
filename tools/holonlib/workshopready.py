@@ -16,6 +16,10 @@ first and doesn't start on a page that fails it. It looks at the workshop record
 - **design**: the page links the shared workshop design and behaviour in the viewer (workshop.css,
   workshop-live.js), so it looks like every other workshop and takes each improvement; a page with its own
   styles or old round cards is from an older template and is rebuilt from the current one;
+- **flow**: every question step says where its answer goes (data-feeds: later slides on the page, or `report`
+  for the write-up), and every content slide after the first, but the brief, readback and open questions,
+  carries earlier answers back in (ws-carried data-from="<slide>:<step>"), so nothing is asked that feeds
+  nothing and the room never has to remember;
 - **order**: speaking order: whoever has no written answer on a slide speaks first, and the others' written
   answers wait (data-after) until they have; otherwise the first speaker changes from slide to slide;
 - **live**: the page has the shared live script, which draws what `holon workshop` puts on screen, and
@@ -150,6 +154,7 @@ def page_checks(project, page, wanted_questions=()):
     else:
         results["design"] = {"ok": True, "lines": ["the shared workshop design, coloured by the project's theme"]}
 
+    results["flow"] = flow_check(text)
     results["order"] = order_check(text)
 
     if RELOAD.search(text) or POLLING.search(text):
@@ -223,6 +228,84 @@ def slide_check(text):
     return {"ok": True, "lines": [f"{asked} question slide{'' if asked == 1 else 's'}, each with a Said today slot per "
                                   f"person; every step on {stepped} slide{'' if stepped == 1 else 's'} with its icon, "
                                   f"speaking order, answer slot and check button"]}
+
+
+STEP = re.compile(r"""<li\b([^>]*\bclass\s*=\s*["'][^"']*\bws-step\b(?![-\w])[^"']*["'][^>]*)>(.*?)</li>""", re.S)
+FEEDS = re.compile(r"""\bdata-feeds\s*=\s*["']([^"']*)["']""")
+CARRIED = re.compile(r"""<div\b[^>]*\bclass\s*=\s*["'][^"']*\bws-carried\b[^"']*["'][^>]*>""")
+FROM = re.compile(r"""\bdata-from\s*=\s*["']([^"']*)["']""")
+NO_CARRY = {"brief", "readback", "open-questions"}
+
+
+def _text(fragment):
+    return " ".join(re.sub(r"<[^>]+>", " ", htmllib.unescape(fragment)).split())
+
+
+def flow_check(text):
+    """The workshop flows: every question feeds something later, and the room sees its earlier answers come
+    back. A question step (any step but the open discussion, data-kind="discuss", and a Read step) names where
+    its answer goes: data-feeds="<later slide id> ... | report". Every content slide (one with steps) after the
+    first, but the brief, readback and open questions, holds a carried-in box, <div class="ws-carried"
+    data-from="<earlier slide>:<step> ...">, which the page fills with those steps' answers. Victor, 17 December
+    2026: "We should only ask questions which meaningfully affect what happens in following on slides or
+    report"."""
+    bare = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    slides = []
+    for attrs, body in SLIDE.findall(bare):
+        found = SLIDE_ID.search(attrs)
+        slides.append((found.group(1) if found else "a slide", body))
+    order = {sid: n for n, (sid, _) in enumerate(slides)}
+    problems, fed, carried, content = [], 0, 0, 0
+    for at, (name, body) in enumerate(slides):
+        steps = STEP.findall(body)
+        if not steps:
+            continue
+        content += 1
+        for n, (s_attrs, s_body) in enumerate(steps, 1):
+            kind = re.search(r"""\bdata-kind\s*=\s*["']([^"']*)["']""", s_attrs)
+            label = re.search(r"""class\s*=\s*["'][^"']*\bws-label\b[^>]*>(.*?)</p>""", s_body, re.S)
+            if (kind and kind.group(1) == "discuss") or (label and _text(label.group(1)).lower() == "read"):
+                continue
+            q = re.search(r"""class\s*=\s*["'][^"']*\bws-q\b[^>]*>(.*?)</h3>""", s_body, re.S)
+            what = f"step {n}" + (f" ({_text(q.group(1))[:50]})" if q else "")
+            feeds = FEEDS.search(s_attrs)
+            targets = feeds.group(1).split() if feeds else []
+            if not targets:
+                problems.append(f"{name}: {what} feeds nothing: name the later slides or the report its answer "
+                                f"changes (data-feeds=\"<slide id> report\"), or cut the question")
+                continue
+            fed += 1
+            for target in targets:
+                if target == "report":
+                    continue
+                if target not in order:
+                    problems.append(f"{name}: {what} feeds {target}, which is no slide on the page (a slide id, "
+                                    f"or report for the write-up)")
+                elif order[target] <= at:
+                    problems.append(f"{name}: {what} feeds {target}, which is not a later slide")
+        box = CARRIED.search(body)
+        if not box:
+            if content > 1 and name not in NO_CARRY:
+                problems.append(f"{name}: nothing carried in from earlier slides: put <div class=\"ws-carried\" "
+                                f"data-from=\"<earlier slide>:<step>\"></div> under its ws-round instruction, so the "
+                                f"room sees what it decided before")
+            continue
+        sources = (FROM.search(box.group(0)) or [None, ""])[1].split()
+        if not sources:
+            problems.append(f"{name}: its carried-in box names no source (data-from=\"<earlier slide>:<step>\")")
+        carried += bool(sources)
+        for source in sources:
+            sid, _, step = source.partition(":")
+            if sid not in order or order[sid] >= at:
+                problems.append(f"{name}: carries in {source}, but {sid} is no earlier slide on the page")
+            elif not step.isdigit() or not 1 <= int(step) <= len(STEP.findall(slides[order[sid]][1])):
+                problems.append(f"{name}: carries in {source}, but {sid} has no step {step or '(none given)'}")
+    if problems:
+        return {"ok": False, "lines": problems}
+    if not content:
+        return {"ok": True, "lines": ["no slides with steps"]}
+    return {"ok": True, "lines": [f"{fed} question step{'' if fed == 1 else 's'}, each feeding a later slide or the "
+                                  f"report; {carried} slide{'' if carried == 1 else 's'} carrying earlier answers in"]}
 
 
 ORDER = re.compile(r"""class\s*=\s*["'][^"']*\bws-order\b[^>]*>\s*Speaking order:\s*(.*?)</""", re.S)
@@ -310,7 +393,7 @@ def fit_check(page, screens=SCREENS):
     return {"ok": True, "lines": [f"every slide fits {' and '.join(f'{w}x{h}' for w, h in screens)}"]}
 
 
-DOC_FRAME = re.compile(r"""<div\b[^>]*\bws-doc\b[^>]*>\s*<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']""", re.S)
+DOC_FRAME = re.compile(r"""<div\b[^>]*\bws-doc\b[^>]*>(?:\s*<div\b[^>]*\bws-carried\b[^>]*>\s*</div>)?\s*<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']""", re.S)
 
 
 def review_check(page, text):
@@ -373,6 +456,10 @@ def check(project, run_id):
         if not checks["design"]["ok"]:
             next_steps.append("Rebuild the page from the current template (holon template), so it takes the shared "
                               "workshop design, and move its content across.")
+        if not checks["flow"]["ok"]:
+            next_steps.append("Make the workshop flow (plan-workshop's flow map): give every question step its "
+                              "data-feeds, cut a question that feeds nothing, and put a ws-carried box on every "
+                              "later slide naming the earlier steps it builds on.")
         if not checks["order"]["ok"]:
             next_steps.append("Set the speaking order: whoever hasn't written speaks first, with the others' "
                               "written answers marked data-after; otherwise rotate who opens.")

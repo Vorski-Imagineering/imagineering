@@ -10,6 +10,32 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 17 December 2026: a workshop flows, and the room sees its answers come back
+
+Learned the same day, preparing the Fractal marketing workshop: a slide asked "Which gap do we go after?" over
+six findings, the room's answers were kept per step but nothing brought them back on the slides after, and what
+each question fed lived only in hidden comments. Victor: "We should only ask questions which meaningfully affect
+what happens in following on slides or report", and "not ask humans to remember 6 things".
+
+- **Markup:** a step names where its answer goes, `data-feeds="<later slide id> ... report"`, and the page shows
+  "Feeds: <titles>" on its label line. A later slide holds `<div class="ws-carried" data-from="<slide>:<step> ...">`,
+  which the page fills live with each source step's answer, agreed or proposed, under the source slide's short
+  title (`data-title` on its section, else its heading), one or two lines each. It goes under the `ws-round`
+  line; in document mode at the top of the `ws-doc` column, above the frame; on a question slide with tight
+  steps, at the top of `ws-answers`.
+- **`plan-workshop`, stage 3:** starts with a **flow map** (slide, what it takes in, what it gives out, its
+  questions) before any page; a question that feeds nothing is cut; never more than three findings in front of
+  the room before feedback. The "Which gap do we go after?" example is replaced. This replaces naming what a
+  slide feeds in its comment.
+- **`workshop-ready`, new check `flow`:** fails a question step (any but the open discussion and Read) with no
+  `data-feeds` or a target that is neither a later slide nor `report`, a slide with steps after the first (but
+  the brief, readback and open questions) with no `ws-carried`, and a carried-in source that is no earlier step;
+  it names each slide.
+- **Templates:** both workshop templates and the State of the Nation example carry the markup. The review
+  slide's compact layout now applies up to 920px high, so the State of the Nation endorse slide fits 1440x900.
+- `workshop-live.js`, `workshop.css` and the templates change, so projects get them on their next `sync`. No data
+  migration. Existing pages fail `flow` until their steps and later slides get the markup.
+
 ## 17 December 2026: nested lists in doc-page
 
 - **`doc-page`:** an indented list under a list item (2, 3 or 4 spaces, or a tab) is now a nested list, at any

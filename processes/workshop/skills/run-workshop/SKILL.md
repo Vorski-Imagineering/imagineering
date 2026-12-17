@@ -171,7 +171,9 @@ next document waits until this one is updated on screen.
 **Carry the reflection forward.** Each document slide ends in a choice or a priority. Once the room has said
 it, write it into what the later slides it feeds put to the room (their document's `.md`, rerun
 `doc-page`, or their step's proposal with `workshop propose`), and when such a slide comes up, read back
-first what was chosen earlier and how it shaped the proposal. A slide with no choice yet is not done: ask
+first what was chosen earlier and how it shaped the proposal. The page shows it too: each step's answer,
+proposed or agreed, comes back on the slides its `data-feeds` names, in their carried-in box (`ws-carried`),
+the moment it is written; read that box out before the slide's first step. A slide with no choice yet is not done: ask
 "Even if nothing differs, what comes first?" before checking it off.
 
 **Parked points**, at the bottom of the review slide, are settled in the feedback round: each goes into the
