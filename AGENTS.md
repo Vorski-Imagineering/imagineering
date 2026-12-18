@@ -8,6 +8,13 @@ When a larger piece of work is done and its tests pass, commit it and get it ont
 
 The process skills (spec, dev, auto-dev, status, wrap-up) come from the `gogogo` plugin. This repo's specifics (tracker board, test lanes, Hard Stops, release shape) are in `.agents/dev-process.md`.
 
+## Working beside other sessions
+
+Several assistants often work in this repository at once. Make each pull request in its own worktree cut
+from `origin/main`. Right before every commit, run `git branch --show-current` and `git diff --cached --stat`,
+and stage files by name. Before `gh pr create` and `gh pr merge`, check that `git log origin/main..HEAD`
+holds only your commits.
+
 ## When a learning changes a skill: the conflict check
 
 A learning from a real run (a workshop that went wrong, a check-in, a look-back) changes a skill, a
