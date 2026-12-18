@@ -1432,10 +1432,11 @@ def cmd_workshop(args):
             "answer": lambda: live.answer(page, args.question, args.text, args.slide),
             "park": lambda: live.park(page, args.text, args.slide),
             "readback": lambda: live.note(page, args.card, args.text),
+            "notice": lambda: live.notice(page, args.text),
             "close": lambda: live.close(page),
             "reset": lambda: live.reset(page),
             "summary": lambda: live.summary(page),
-            "state": lambda: live.load(page),
+            "state": lambda: live.view(page),
         }
         result = actions[args.action]()
     except live.Refused as problem:
@@ -1451,7 +1452,7 @@ def register_workshop(sub, common):
                        help="hold a workshop live: serve its page, and put on screen what the room says, the "
                             "proposals and their yes, added questions, parked points; every change logged")
     p.add_argument("action", choices=["serve", "say", "propose", "agree", "left-open", "ask", "answer", "park",
-                                      "readback", "close", "reset", "summary", "state"])
+                                      "readback", "notice", "close", "reset", "summary", "state"])
     p.add_argument("run", nargs="?", help="the flow's id (its workshop record gives the page)")
     p.add_argument("text", nargs="?", help="the proposal, question, point or item, as the room sees it")
     p.add_argument("--page", help="the page file, instead of the flow's workshop record")

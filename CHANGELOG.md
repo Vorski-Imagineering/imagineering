@@ -10,6 +10,24 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 18 December 2026: a check is everyone's yes, the assistant talks to the host on the page, and no slide shows a document the room has changed
+
+Learned holding the Spatial Futures marketing workshop: 12 of 17 answered steps stayed "Proposed" though the
+host checked them off; the assistant asked the room questions in the chat, which nobody on the call could see;
+the outreach slide still showed five personas after the room chose three; and document slides spent most of
+their height on the document's title band and contents.
+
+- **A check is everyone's yes:** checking off a step with a proposal records it as agreed by everyone on the
+  slide (`via: check`, logged as `agreed`); checking it back makes it proposed again.
+- **`holon workshop notice <run> "<text>"`:** a note from the assistant to the host, shown on the page until the
+  host clicks "Got it". `run-workshop`: the chat stays silent during the workshop; questions go on the slide.
+- **Documents behind the room:** a slide whose frame shows a document older than an answer agreed for it (by
+  `data-feeds`) shows "Updating from: ..." until the document is rebuilt; `workshop state` lists them under
+  `stale`. The server pushes the state again whenever a file beside the page changes.
+- **Documents in a frame are only their text:** a `doc-page` page shown in a frame drops its title, contents and
+  footer, keeps its key facts, and takes the slide's sans type. Rerun `doc-page` on a workshop's documents to
+  take it. A carried-in line cut short opens in full when clicked.
+
 ## 18 December 2026: working with personas
 
 - **New skill `work-with-personas`** for every project: use the chosen personas to plan outreach, communications and advertising, test them in small equal batches with a keep-or-drop rule written in advance, and give AI agents prompts that keep every line's confidence mark and never invent clients, quotes or numbers. Its method (`skills/work-with-personas/method.md`, with a persona template and a test-log template) and research (`docs/research/working-with-personas.md`) come from a visualisation studio's marketing workshop. `customer-persona` now points to it once personas exist.

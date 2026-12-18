@@ -2,6 +2,7 @@
 there only by `holon workshop`, pushed to the page with no reload, and logged with its time."""
 
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -197,6 +198,73 @@ class ReadyChecksTest(unittest.TestCase):
         script = (PLUGIN / "pages" / "workshop-live.js").read_text(encoding="utf-8")
         self.assertNotIn("location.reload(", script)
         self.assertNotIn("setInterval(function () { fetch", script)
+
+
+class WorkshopLessonsTest(unittest.TestCase):
+    """What the Spatial Futures workshop of 18 December 2026 taught: a check is everyone's yes, the assistant
+    talks to the host on the page, and a slide never shows a document the room has already changed."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.page = self.dir / "workshop.html"
+        self.page.write_text(page_with(SLIDE), encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+
+    def test_checking_off_a_proposal_means_everyone_agreed(self):
+        live.propose(self.page, "One client renews in June.", step=2, slide="q1")
+        live.click(self.page, "done", "q1", step=2, done=True)
+        step = live.load(self.page)["slides"]["q1"]["steps"]["2"]
+        self.assertEqual((step["status"], sorted(step["by"]), step["via"]), ("agreed", ["ana", "ben"], "check"))
+        self.assertIn("agreed", [e["kind"] for e in live.read_log(self.page)])
+        live.click(self.page, "done", "q1", step=2, done=False)
+        step = live.load(self.page)["slides"]["q1"]["steps"]["2"]
+        self.assertEqual((step["status"], step["by"], step["done"]), ("proposed", [], False))
+
+    def test_checking_off_a_step_with_nothing_proposed_only_marks_it_done(self):
+        live.click(self.page, "done", "q1", step=1, done=True)
+        step = live.load(self.page)["slides"]["q1"]["steps"]["1"]
+        self.assertTrue(step["done"])
+        self.assertNotIn("status", step)
+
+    def test_the_assistant_s_notice_is_on_the_page_and_the_host_clicks_it_away(self):
+        live.notice(self.page, "Who said the last part: Ana or Ben?")
+        self.assertEqual(live.load(self.page)["notice"]["text"], "Who said the last part: Ana or Ben?")
+        live.click(self.page, "dismiss", "q1")
+        self.assertIsNone(live.load(self.page)["notice"])
+        live.notice(self.page, "Again.")
+        live.notice(self.page, None)
+        self.assertIsNone(live.load(self.page)["notice"])
+
+    def test_a_document_older_than_an_answer_agreed_for_it_is_shown_as_behind(self):
+        feeding = SLIDE.replace('data-kind="decide"', 'data-kind="decide" data-feeds="plan"')
+        doc_slide = ('<section class="section workshop-slide" id="plan" data-title="Plan"><h2 id="plan-title">Plan</h2>'
+                     '<div class="ws-grid ws-review"><div class="ws-doc"><iframe src="plan.html#s2"></iframe></div>'
+                     '<div class="ws-steps"><ol class="ws-list"><li class="ws-step" data-kind="decide"></li></ol></div></div></section>')
+        self.page.write_text(page_with(feeding + doc_slide), encoding="utf-8")
+        doc = self.dir / "plan.html"
+        doc.write_text("<p>Five personas.</p>", encoding="utf-8")
+        old = time.time() - 3600
+        os.utime(doc, (old, old))
+        self.assertEqual(live.view(self.page)["stale"], {})
+        live.propose(self.page, "Three personas.", step=2, slide="q1")
+        self.assertEqual(live.view(self.page)["stale"], {}, "a proposal alone changes no document")
+        live.agree(self.page, step=2, by=["ana", "ben"], slide="q1")
+        self.assertEqual(live.view(self.page)["stale"], {"plan": [{"from": "q1", "step": 2, "title": "q1"}]})
+        doc.write_text("<p>Three personas.</p>", encoding="utf-8")
+        later = time.time() + 5
+        os.utime(doc, (later, later))
+        self.assertEqual(live.view(self.page)["stale"], {})
+
+    def test_the_page_draws_the_notice_and_the_documents_behind(self):
+        script = (PLUGIN / "pages" / "workshop-live.js").read_text(encoding="utf-8")
+        for needed in ("drawNotice", "drawStale", "action: 'dismiss'", "Updating from: "):
+            self.assertIn(needed, script)
+        css = (PLUGIN / "pages" / "workshop.css").read_text(encoding="utf-8")
+        for needed in ("#ws-notice", ".ws-stale", ".ws-carried-item.is-open"):
+            self.assertIn(needed, css)
 
 
 if __name__ == "__main__":

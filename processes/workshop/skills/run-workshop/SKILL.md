@@ -55,13 +55,26 @@ that way. **Everything the room reads and reacts to is on the screen**, and the 
   | a question you put to the room | `workshop ask <run id> "<question>"`, then `workshop answer <run id> "<answer>" --question q1` |
   | off the topic or out of scope | `workshop park <run id> "<the point>"` |
   | the readback | `workshop readback <run id> "<item>" --card agreed\|decisions\|todos` |
+  | you need the host (who said that? which slide?) | `workshop notice <run id> "<one line>"`; with no text it goes |
 
   They act on the slide on screen unless you give `--slide`. `agree` is refused while anyone's yes is
   missing: ask them by name.
 - **For each discussion, the host presses record in Claude.** When the talk ends, the recording arrives in
   the chat as the host's message: what everyone said, in one transcript. That is your material.
-- **The host checks the steps off** on screen, with the round button on each step; an agreed step or one
-  left open is checked off by itself. The first step not done is highlighted as the current one; the page
+- **The host checks the steps off** on screen, with the round button on each step, and **a check means
+  everyone has agreed**: a proposal checked off is recorded as agreed by everyone on the slide, and checked
+  back it is proposed again. An agreed step or one left open is checked off by itself.
+- **The chat is silent during the workshop.** The host looks at one place, the page (Victor, 18 December
+  2026). Every question for the room is a `workshop ask` on the slide; anything you need from the host is a
+  `workshop notice`, which shows on the page until the host clicks it away. Your chat reply to each recording
+  is one line ("On screen."): never a question, a reading back, a choice or a suggestion the host has to find
+  in the chat.
+- **A slide whose document is behind says so.** When an answer is agreed, every later slide its `data-feeds`
+  names whose frame shows a document older than that agreement shows "Updating from: ..." on screen, and
+  `workshop state` lists it under `stale`. Rewrite that document's `.md` and rerun `doc-page` **before the
+  room reaches the slide**: the strip goes when the document is newer than the answer. Never let the room
+  read a document it has already changed (on 18 December the outreach plan still had five personas after the
+  room chose three). The first step not done is highlighted as the current one; the page
   does that itself, so never set `is-current` or `is-done` in the file.
 - **Nothing on screen is for the facilitator alone.** Your notes stay in the page's comments and in chat.
 - **Speaking order is on each step.** Whoever hasn't answered in writing speaks first, and the others'
