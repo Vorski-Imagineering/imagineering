@@ -9,7 +9,9 @@ from that research it says so. Everything else is design: the writer's proposal,
 source said.
 
 It builds on the [agreement methods](2026-12-07-agreement-methods.md) proposal, and can be built
-without it.
+without it. [Guided conversations and the person's own picture](2026-12-18-guided-conversations.md)
+treats a dialogue as one kind of guided conversation, and says what of it may reach a person's own
+picture (only what they choose to keep, in their words).
 
 ## Why
 
