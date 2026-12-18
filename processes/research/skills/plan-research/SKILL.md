@@ -17,7 +17,7 @@ If no research run exists yet, offer one through `start-run` (process `research`
 2. **Ask only what changes the plan:** who the research is for and what they will do with it, if that isn't clear. Everything else, propose.
 3. **Write the plan** from its template (`python3 .imagineering/holon template research/research-plan.md <file>` copies it) into the project's research folder (for example `research/<topic>-plan.md`):
    - the questions, in plain words;
-   - the outputs and their formats: `case-study.md` for a place, `organisation-profile.md` for an organisation the team might talk to, or a briefing; say which folder each goes in;
+   - the outputs and their formats: `case-study.md` for a place, `organisation-profile.md` for an organisation the team might talk to, `framework-profile.md` for a governance system or method, `practice-case.md` for what a team tried, or a briefing; first check the plugin's `docs/library/README.md` for what is already known; say which folder each goes in;
    - the searches: keywords in every language that matters (the local language of each country, not only English), sources to try (registers, public banks, trade press, the organisations' own sites), and a prompt for each deeper search;
    - phases small enough for one session each, with an estimate;
    - the project's own rules (from AGENTS.md: claims to keep out of investor material, what must be marked);

@@ -21,12 +21,14 @@ The flow's **outline** holds the phases: one heading per phase, set when the pla
 ## What it makes
 
 - a **research plan** (`plan-document`)
-- **documents**: case studies, organisation profiles, briefings, each in its template
+- **documents**: case studies, organisation profiles, framework profiles, briefings; profiles and case studies each in their template
 - a **summary** of what the research shows
 
 ## Templates
 
-`research-plan.md`, `case-study.md` (about a place), `organisation-profile.md` (about an organisation we might talk to).
+`research-plan.md`, `case-study.md` (about a place), `organisation-profile.md` (about an organisation we might talk to), `framework-profile.md` (about a governance system or method, with the same headings for each so they can be compared), `practice-case.md` (what a team tried and what happened).
+
+The plugin's own library of frameworks and cases is in `docs/library/`; look there before searching.
 
 ## Skills
 
