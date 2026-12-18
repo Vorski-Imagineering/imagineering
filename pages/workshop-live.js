@@ -83,7 +83,7 @@
     var seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
     if (byId('speaker-name')) byId('speaker-name').textContent = 'On this slide';
     if (byId('speaker-elapsed')) byId('speaker-elapsed').textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
-    // Past the slide's planned minutes (its round line starts "4 min"), the timer says so, while time can still be saved.
+    // Past the slide's planned minutes (its ws-round instruction starts "4 min"), the timer says so, while time can still be saved.
     var round = slides[index] && slides[index].querySelector('.ws-round');
     var planned = round && /^\s*(\d+)\s*min\b/.exec(round.textContent);
     timer.classList.toggle('ws-over', !!planned && seconds > planned[1] * 60);

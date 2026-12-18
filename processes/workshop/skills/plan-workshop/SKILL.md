@@ -109,7 +109,11 @@ say back what you heard, then the next. Start from what the kind says; the lead 
    decides.
 3. **Who is in the room**, and what each brings.
 4. **If we don't get there:** what happens if the workshop falls short.
-5. **Constraints:** time, and what is already settled.
+5. **Length and constraints:** **30, 45, 60 or 90 minutes**, never more (on 18 December 2026 a 90-minute
+   plan of eight subjects ran to two hours, and the room asked for one hour at most). Choose the length from
+   what the outcome needs; more subjects than fit is two workshops, on different days if it can be. Each
+   slide gets a share of it, and the readback 10 minutes; a 30-minute workshop has two or three subjects,
+   a 45-minute one three or four, a 60-minute one four or five. Then what is already settled.
 6. **What is out of scope today?** It becomes the page's scope line and its parking spot: when talk drifts
    there, the facilitator points at it.
 7. **Roles:** who facilitates, who takes notes (often the assistant), who keeps time.
@@ -182,6 +186,9 @@ The rules for those questions, Victor's from the State of the Nation of 16 Decem
 - **Short and pointed.** Don't give people room to ramble.
 - **One thing each.** Split "X and Y" into two steps.
 - **No ranking or superlatives**: no "proudest", "most important", "#1", "first".
+- **Answerable by these members.** Where they are not experts in the subject, ask what they can answer:
+  "Does this say what you said?", "A or B?", "Which of these three is closest?", never "Is this the right
+  marketing strategy?" of founders who are not marketers (18 December 2026).
 - **Never re-ask a written question word for word.** Ask them to choose from what they wrote: "Which bigger
   stories are we part of?" became "Which story do we tell in the report?".
 - **The open prompt only where it adds something**: where the short questions differ from the written
@@ -197,6 +204,15 @@ Where a choice can't be settled without evidence from outside the room (which cu
 two or three options to test rather than picking one, and name how and when the test decides.
 
 ### 4. Page
+
+**Name each slide for what it is**, in the members' words, not a specialist's: on 18 December 2026 slides
+titled "Promise" meant what we say to a persona, a member heard a legal obligation, and the talk went to
+liability. "What we say to them" says it. Where a word can be heard two ways, say on the slide which is meant.
+
+**Set the length on the page**: `<main class="page" id="main" data-minutes="45">`, and give each slide's
+`ws-round` line its minutes first ("4 min · Read it, then choose..."). `workshop-ready` adds them up (with 10
+for the readback) and refuses a plan longer than the workshop; in the room, the timer turns red once a slide
+passes its minutes.
 
 **Say what you'll build, then wait for a yes.** Before writing the page, tell the lead in three to five lines:
 the kind, the slides in order, what each draws on, and where the file goes. Build nothing until they say yes.
@@ -297,12 +313,14 @@ raw `.md`: make it a page with `holon doc-page` first.
 records with source links, name it in the slide's comment, and add it to the record's `files` with
 `holon.py set`.
 
-**Build the ending in.** The agenda's **last 10 minutes** are the readback: decisions, to-dos and open
-questions typed onto their cards in the room, each read back and confirmed. The open-questions slide
+**Build the ending in.** The agenda's **last 10 minutes** are the readback, the **Key points** slide: three
+things clearly agreed and three important open questions, then the to-dos, and under Also noted the rest,
+each item with its type (decision, direction, announcement, wording, question, to-do). It is built during the
+workshop, slide by slide (`run-workshop` says how), and read back and confirmed at the end. The open-questions slide
 starts **empty**: nothing goes on it before the room puts it there. **A closing or celebratory workshop** (the State
 of the Nation's) **ends on celebration, never planning**: its last slide is the template's celebration
 ("Congratulations", one line on what was achieved, one of the team's own framing, What we built, and one
-no step and no checkbox: pure celebration); delete What we agreed and Open questions. The question
+no step and no checkbox: pure celebration); delete Key points and Open questions. The question
 of publishing is the review slide's last step, "Ready to publish?". Its points parked during the day go in the review
 slide's Parked points, which start empty ("Nothing parked yet.") and are settled in the feedback round.
 

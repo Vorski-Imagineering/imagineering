@@ -10,6 +10,30 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 18 December 2026: key points, not every yes; workshops of 30, 45, 60 or 90 minutes; and a review of each workshop
+
+Learned from the Spatial Futures marketing workshop and Victor's review of it: the readback's "Agreed" card
+was every step both members said yes to, so a tagline one person announced, bundled into one proposal with
+the promise line, came out as a key decision and led the email; it was built in three minutes at the end; a
+90-minute plan of eight subjects ran to two hours; slides called "Promise" were heard as a legal obligation.
+
+- **Key points:** the readback slide (now "Key points") leads with three things clearly agreed and three
+  important open questions, then the to-dos, and under "Also noted" the rest. `workshop readback` takes
+  `--card agreed|open|todos|more` and `--type decision|direction|announcement|wording|question|todo`; it
+  refuses a fourth key point, and an announcement or wording as a clearly agreed one. `run-workshop` builds
+  it slide by slide, one claim per proposal, choosing key points from impact and from how much the members
+  talked (`workshop summary` now gives words and turns per slide), and names a revision of the options as
+  the decision. `write-up-workshop` leads with the key points. Replaces "each direction agreed, decision and
+  to-do on its card" (17 December and before).
+- **Lengths:** a workshop is 30, 45, 60 or 90 minutes (`<main data-minutes>`); each `ws-round` line starts
+  with its minutes; `workshop-ready` refuses slides that add up to more; the timer turns red past a slide's
+  minutes.
+- **Questions members can answer:** "Does this say what you said?", "A or B?" where they aren't experts;
+  slides named for what they are, in the members' words.
+- **New skill `review-workshop`:** how a workshop ran, from its record (timing against plan, talk per slide,
+  the key points against the two signals, documents left behind), as a review document, with each fix
+  made on the person's yes, in the next design or the plugin.
+
 ## 18 December 2026: a check is everyone's yes, the assistant talks to the host on the page, and no slide shows a document the room has changed
 
 Learned holding the Spatial Futures marketing workshop: 12 of 17 answered steps stayed "Proposed" though the

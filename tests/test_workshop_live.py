@@ -238,6 +238,41 @@ class WorkshopLessonsTest(unittest.TestCase):
         live.notice(self.page, None)
         self.assertIsNone(live.load(self.page)["notice"])
 
+    def test_the_readback_leads_with_three_agreed_and_three_open_each_with_its_type(self):
+        """Victor, after the workshop: key points, not every yes; an announcement is not a decision."""
+        for n in range(3):
+            live.note(self.page, "agreed", f"Decision {n}", "decision")
+            live.note(self.page, "open", f"Question {n}")
+        with self.assertRaises(live.Refused):
+            live.note(self.page, "agreed", "A fourth", "direction")
+        with self.assertRaises(live.Refused):
+            live.note(self.page, "open", "A fifth")
+        with self.assertRaises(live.Refused):
+            live.note(self.page, "more", "Futures take place.")
+        live.note(self.page, "more", "Futures take place.", "announcement")
+        state = live.load(self.page)["readback"]
+        self.assertEqual([i["type"] for i in state["open"]], ["question"] * 3)
+        self.assertEqual(state["more"][0]["type"], "announcement")
+
+    def test_an_announcement_cannot_be_a_clearly_agreed_key_point(self):
+        with self.assertRaises(live.Refused) as refused:
+            live.note(self.page, "agreed", "Futures take place.", "announcement")
+        self.assertIn("--card more", str(refused.exception))
+
+    def test_the_summary_counts_words_and_turns_on_each_slide(self):
+        live.say(self.page, "ana", "Two lines.", "one two three four", "q1")
+        live.say(self.page, "ben", "Two lines.", "one two", "q1")
+        talk = live.summary(self.page)["talk_per_slide"]["q1"]
+        self.assertEqual((talk["words"], talk["turns"], talk["by"]), (6, 2, {"ana": 4, "ben": 2}))
+        self.assertTrue(any("Talk per slide" in line for line in live.report_lines("summary", live.summary(self.page))))
+
+    def test_the_page_draws_the_readback_by_card_and_warns_past_a_slide_s_minutes(self):
+        script = (PLUGIN / "pages" / "workshop-live.js").read_text(encoding="utf-8")
+        css = (PLUGIN / "pages" / "workshop.css").read_text(encoding="utf-8")
+        for hook in ("data-card", "dataset.card", "ws-type", "ws-over"):
+            self.assertIn(hook, script)
+        self.assertIn(".workshop-timer.ws-over", css)
+
     def test_a_document_older_than_an_answer_agreed_for_it_is_shown_as_behind(self):
         feeding = SLIDE.replace('data-kind="decide"', 'data-kind="decide" data-feeds="plan"')
         doc_slide = ('<section class="section workshop-slide" id="plan" data-title="Plan"><h2 id="plan-title">Plan</h2>'

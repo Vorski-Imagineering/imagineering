@@ -34,7 +34,9 @@ every journey with a workshop step ships one, with every section filled and ever
 4. **`## Questions`**: where the questions come from (word for word, from which record) and how many. A
    rewording needs the lead's yes.
 5. **`## Agenda`**: the slides in order, with their time boxes, and for each slide what it draws on and what
-   the room does there. The last 10 minutes are the readback; a closing or celebratory workshop ends on
+   the room does there. The workshop is 30, 45, 60 or 90 minutes. The last 10 minutes are the readback (Key points: three
+   things clearly agreed and three important open questions, built during the workshop); a closing or
+   celebratory workshop ends on
    the celebration slide instead (see the gates).
 6. **`## Page`**: the page template to copy (`<journey>/<file>.html`, or `workshop/workshop.html`) and the
    file name it gets in the flow's folder.

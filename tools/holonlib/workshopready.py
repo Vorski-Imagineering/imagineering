@@ -318,8 +318,8 @@ ROUND_MINUTES = re.compile(r"""<p\b[^>]*\bclass\s*=\s*["'][^"']*\bws-round\b[^"'
 
 
 def length_check(text):
-    """The workshop's length (data-minutes on <main>: 30, 45, 60 or 90) against what its slides plan (each
-    round line's minutes, and 10 for the readback). Learned on 18 December 2026: a 90-minute plan of eight
+    """The workshop's length (data-minutes on <main>: 30, 45, 60 or 90) against what its slides plan (the minutes
+    each ws-round instruction starts with, and 10 for the readback). Learned on 18 December 2026: a 90-minute plan of eight
     subjects took two hours, and the room was tired long before the end."""
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     main = re.search(r"<main\b[^>]*>", text)

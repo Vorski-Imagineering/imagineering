@@ -22,7 +22,7 @@
   <symbol id="ws-i-decide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
   <symbol id="ws-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
-<main class="page" id="main" data-minutes="{{60}}">
+<main class="page" id="main" data-minutes="{{MINUTES: 30, 45, 60 or 90}}">
   <header class="ws-head">
     <div class="ws-brand">
       <span class="masthead-logo" aria-hidden="true"></span>
@@ -76,7 +76,7 @@
   <section class="section workshop-slide" id="{{slide-id}}" aria-labelledby="{{slide-id}}-title">
     <!-- For the facilitator, never on screen: {{what the answers share and where they differ, the one follow-up to ask}} -->
     <h2 id="{{slide-id}}-title" tabindex="-1" class="ws-asked">We answered: {{Question, word for word}}</h2>
-    <p class="ws-round">{{ROUND_INSTRUCTION: what this round is and what to do, one line, for example "Your own view first, about 2 minutes each, no replies yet"}}</p>
+    <p class="ws-round">{{ROUND_INSTRUCTION: its minutes first, then what this round is and what to do, one line, for example "8 min · Your own view first, about 2 minutes each, no replies yet"}}</p>
     <div class="ws-grid">
       <div class="ws-answers">
         <div class="ws-answer" data-speaker="{{person-a}}" data-after="{{person-b}}"><h3>{{PERSON_A}}</h3><p class="ws-written"><span class="ws-source">Written {{D Mon}}</span>{{Their answer, or a two-line gist of a long one}}</p><details><summary>Full answer</summary>{{Their full written answer, only when the line above is a gist}}</details><div class="ws-said" data-said="{{person-a}}"></div></div>

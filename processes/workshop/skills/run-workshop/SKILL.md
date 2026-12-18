@@ -54,7 +54,7 @@ that way. **Everything the room reads and reacts to is on the screen**, and the 
   | no agreement | `workshop left-open <run id> --step <n> "<where they differ, by name>"` |
   | a question you put to the room | `workshop ask <run id> "<question>"`, then `workshop answer <run id> "<answer>" --question q1` |
   | off the topic or out of scope | `workshop park <run id> "<the point>"` |
-  | the readback | `workshop readback <run id> "<item>" --card agreed\|decisions\|todos` |
+  | the readback, slide by slide | `workshop readback <run id> "<one claim>" --card agreed\|open\|todos\|more --type <type>` |
   | you need the host (who said that? which slide?) | `workshop notice <run id> "<one line>"`; with no text it goes |
 
   They act on the slide on screen unless you give `--slide`. `agree` is refused while anyone's yes is
@@ -109,8 +109,7 @@ For each step:
    December 2026 a new tagline one person announced sat in one proposal with the promise line, and the
    room's single yes counted for both. Two things said, two proposals (the second as a `workshop ask`).
 4. **Ask for the yes, on screen and by name**, in a question the members can answer. Where they are not
-   experts in the subject (on 18 December both said marketing was not their field, and "do we agree?" got "I
-   don't know"), ask **"Does this say what you said?"**, or put the choice as **"A or B?"**; otherwise read it
+   experts in the subject (18 December 2026: a marketing workshop for founders who are not marketers), ask **"Does this say what you said?"**, or put the choice as **"A or B?"**; otherwise read it
    out, "do we agree that ...?", and wait. Agreement is
    theirs to confirm, with a clear yes from each person: "I'm good" is not one. Correct it with another
    `propose` when the room changes it. Then `workshop agree --by` everyone who said yes, and it reads

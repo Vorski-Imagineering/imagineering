@@ -578,6 +578,7 @@ HOLON.data("catalogue", [
   "maturity": "draft",
   "skills": [
     "plan-workshop",
+    "review-workshop",
     "run-workshop",
     "write-up-workshop"
   ],
@@ -1031,6 +1032,13 @@ HOLON.data("catalogue", [
   "id": "plan-workshop",
   "name": "plan-workshop",
   "purpose": "The way into every workshop - read the journey's workshop kind and its worked example, walk the lead through framing, readiness, questions, page, walkthrough and approval, and have the page approved the evening before; on the day, or for an endorsement afterwards, hand on to the skill that holds it.",
+  "process": "workshop"
+},
+{
+  "kind": "skill",
+  "id": "review-workshop",
+  "name": "review-workshop",
+  "purpose": "Review how a workshop ran, after it is held - the time on each slide against its plan, who spoke and how much, what the readback led with and whether it was key, which documents fell behind the room, what worked and what to change - and turn each lesson into a change to the plugin or the next design, on the person's yes.",
   "process": "workshop"
 },
 {
