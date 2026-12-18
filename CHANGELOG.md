@@ -28,6 +28,10 @@ their height on the document's title band and contents.
   footer, keeps its key facts, and takes the slide's sans type. Rerun `doc-page` on a workshop's documents to
   take it. A carried-in line cut short opens in full when clicked.
 
+## 18 December 2026: working with personas
+
+- **New skill `work-with-personas`** for every project: use the chosen personas to plan outreach, communications and advertising, test them in small equal batches with a keep-or-drop rule written in advance, and give AI agents prompts that keep every line's confidence mark and never invent clients, quotes or numbers. Its method (`skills/work-with-personas/method.md`, with a persona template and a test-log template) and research (`docs/research/working-with-personas.md`) come from a visualisation studio's marketing workshop. `customer-persona` now points to it once personas exist.
+
 ## 17 December 2026: a workshop flows, and the room sees its answers come back
 
 Learned the same day, preparing the Fractal marketing workshop: a slide asked "Which gap do we go after?" over
