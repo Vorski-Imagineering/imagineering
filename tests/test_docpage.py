@@ -157,5 +157,12 @@ class BuildTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
 
 
+    def test_a_page_shown_in_a_workshop_frame_is_only_its_text(self):
+        # Victor, 18 December 2026: in a slide's frame the title band and the contents took most of the height.
+        self.assertIn("window.self!==window.top", docpage.PAGE)
+        for rule in ("html.in-frame nav.toc", "html.in-frame .hero h1", "html.in-frame .wrap{display:block"):
+            self.assertIn(rule, docpage.CSS)
+
+
 if __name__ == "__main__":
     unittest.main()

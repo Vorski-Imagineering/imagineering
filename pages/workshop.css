@@ -252,3 +252,16 @@ body:has(.ws-cele-canvas:not([hidden])) .ws-confetti { display: none; }
 .ws-celebrate.ws-cele-intro .ws-cele-hero, .ws-celebrate.ws-cele-intro .ws-cele-built { opacity: 0; transform: translateY(12px); transition: none; }
 .ws-cele-built .ws-carried { text-align: left; background: color-mix(in srgb, var(--ws-surface) 85%, transparent); }
 .ws-cele-built .ws-carried-head { display: none; }
+
+/* The assistant's notice to the host: on the page, never only in the chat (holon workshop notice). */
+#ws-notice { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); top: calc(var(--ws-head, 4rem) + .4rem); max-width: min(46rem, 92vw); display: flex; align-items: center; gap: .75rem; padding: .55rem .6rem .55rem .9rem; background: var(--ws-ink); color: var(--ws-surface); border-radius: 10px; box-shadow: 0 6px 24px rgb(0 0 0 / .18); font: 500 1rem/1.35 var(--ws-sans); }
+.ws-notice-from { font: 700 .7rem/1 var(--ws-sans); letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+.ws-notice-text { flex: 1; }
+#ws-notice button { font: 600 .85rem/1 var(--ws-sans); border: 0; border-radius: 6px; padding: .45rem .7rem; background: var(--ws-surface); color: var(--ws-ink); cursor: pointer; }
+/* A document older than an answer agreed for it. */
+.ws-stale { margin: 0; padding: .45rem .8rem; background: color-mix(in srgb, #f0b429 28%, var(--ws-surface)); border-bottom: 1px solid var(--ws-rule); font: 400 .9rem/1.35 var(--ws-sans); color: var(--ws-ink); }
+.ws-doc:has(> .ws-stale) { display: flex; flex-direction: column; }
+.ws-doc:has(> .ws-stale) > iframe { flex: 1; min-height: 0; height: auto; }
+/* A carried-in line opens in full when clicked. */
+.ws-carried-item { cursor: pointer; }
+.ws-carried-item.is-open { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }

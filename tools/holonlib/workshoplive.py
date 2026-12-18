@@ -30,6 +30,10 @@ CARDS = ("agreed", "decisions", "todos")
 SLIDE = re.compile(r"<section\b([^>]*\bworkshop-slide\b[^>]*)>(.*?)</section>", re.S)
 SLIDE_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
 STEP = re.compile(r"""<li\b[^>]*\bclass\s*=\s*["'][^"']*\bws-step\b""")
+FRAME = re.compile(r"""<iframe\b[^>]*\bsrc\s*=\s*["']([^"'#?]+)""")
+LI = re.compile(r"<li\b[^>]*>")
+FEEDS = re.compile(r"""\bdata-feeds\s*=\s*["']([^"']*)["']""")
+TITLE_ATTR = re.compile(r"""\bdata-title\s*=\s*["']([^"']+)["']""")
 SPEAKER = re.compile(r"""<div\b[^>]*\bclass\s*=\s*["'][^"']*\bws-answer\b[^"']*["'][^>]*\bdata-speaker\s*=\s*["']([^"']+)["'][^>]*>\s*<h3>(.*?)</h3>""", re.S)
 BAKED = re.compile(r"""(<script\b[^>]*\bid\s*=\s*["']ws-state["'][^>]*>)(.*?)(</script>)""", re.S)
 _lock = threading.Lock()
@@ -254,6 +258,22 @@ def click(page, action, slide, step=None, done=None):
             current["done"] = bool(done)
             current["done_at" if done else "undone_at"] = now()
             events.append({"kind": "done" if done else "undone", "slide": info["id"], "step": n})
+            # The host checks a step off when everyone has agreed to what is on it (Victor, 18 December 2026):
+            # a proposal checked off is agreed by everyone on the slide; checked back, it is proposed again.
+            if done and current.get("status") == "proposed" and (current.get("text") or "").strip():
+                current.update({"status": "agreed", "by": list(info["speakers"]), "agreed_at": now(), "via": "check"})
+                events.append({"kind": "agreed", "slide": info["id"], "step": n, "by": current["by"],
+                                "text": current["text"], "via": "check",
+                                "waited": _seconds(current.get("at"), current["agreed_at"])})
+            elif not done and current.get("status") == "agreed":
+                current.update({"status": "proposed", "by": []})
+                current.pop("agreed_at", None)
+                current.pop("via", None)
+                events.append({"kind": "unagreed", "slide": info["id"], "step": n})
+        elif action == "dismiss":
+            if state.get("notice"):
+                state["notice"] = None
+                events.append({"kind": "notice-dismissed", "slide": info["id"]})
         else:
             raise Refused(f"unknown action {action!r}")
     return state
@@ -292,6 +312,74 @@ def write_answers(page):
         step = f", step {entry['step']}" if entry.get("step") else ""
         lines += [f"**{who}** ({entry['at'][11:16]}{step}): {entry['text']}", ""]
     files(page)["answers"].write_text("\n".join(lines), encoding="utf-8")
+
+
+def notice(page, text=None):
+    """A note from the assistant to the host, on the page, never only in the chat: who said that, which slide,
+    a document being updated. The host clicks it away; with no text, it goes."""
+    with changing(page) as (state, events):
+        text = (text or "").strip()
+        slide = (state.get("current") or {}).get("slide")
+        state["notice"] = {"text": text, "at": now(), "slide": slide} if text else None
+        events.append({"kind": "notice" if text else "notice-cleared", "slide": slide, "text": text})
+    return {"notice": text or "cleared"}
+
+
+def flow(page):
+    """Each slide's steps and where their answers go (data-feeds), and the documents its frames show."""
+    text = re.sub(r"<!--.*?-->", " ", Path(page).read_text(encoding="utf-8", errors="replace"), flags=re.S)
+    found = []
+    for attrs, body in SLIDE.findall(text):
+        sid = SLIDE_ID.search(attrs)
+        if not sid:
+            continue
+        feeds = []
+        for tag in LI.findall(body):
+            if re.search(r"""\bclass\s*=\s*["'][^"']*\bws-step\b""", tag):
+                f = FEEDS.search(tag)
+                feeds.append(f.group(1).split() if f else [])
+        short = TITLE_ATTR.search(attrs)
+        found.append({"id": sid.group(1), "title": short.group(1) if short else sid.group(1),
+                      "feeds": feeds, "frames": FRAME.findall(body)})
+    return found
+
+
+def _stamp(iso):
+    try:
+        return dt.datetime.fromisoformat(iso).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def stale(page, state):
+    """Slides whose document is older than an answer agreed for it: {slide: [{from, step, title}]}. The page
+    shows it on the slide ("Updating from: ...") until the document is rebuilt, so a later slide never shows the
+    room a document the room has already changed (the outreach plan of 18 December 2026 kept five personas
+    after the room chose three)."""
+    page = Path(page)
+    slides = flow(page)
+    by_id = {s["id"]: s for s in slides}
+    out = {}
+    for s in slides:
+        for i, targets in enumerate(s["feeds"], 1):
+            step = ((state.get("slides") or {}).get(s["id"]) or {}).get("steps", {}).get(str(i)) or {}
+            when = _stamp(step.get("agreed_at")) if step.get("status") == "agreed" else None
+            if when is None:
+                continue
+            for target in targets:
+                for src in (by_id.get(target) or {}).get("frames", []):
+                    doc = page.parent / src
+                    if doc.is_file() and doc.stat().st_mtime < when:
+                        out.setdefault(target, []).append({"from": s["id"], "step": i, "title": s["title"]})
+                        break
+    return out
+
+
+def view(page):
+    """The state as the page draws it: the state file, and which slides' documents are behind the room."""
+    state = load(page)
+    state["stale"] = stale(page, state)
+    return state
 
 
 def reset(page):
@@ -411,7 +499,7 @@ def handler_for(root):
                     page = _page_from(root, parse_qs(url.query).get("page", [""])[0])
                 except Refused as problem:
                     return self._json(404, {"error": str(problem)})
-                return self._json(200, load(page))
+                return self._json(200, view(page))
             if url.path == "/_ws/events":
                 return self._events(parse_qs(url.query).get("page", [""])[0])
             return super().do_GET()
@@ -433,7 +521,7 @@ def handler_for(root):
                 self.wfile.flush()
 
             try:
-                send("state", load(page))
+                send("state", view(page))
                 while True:
                     time.sleep(0.25)
                     quiet += 0.25
@@ -442,11 +530,13 @@ def handler_for(root):
                     seen = stamps
                     for name in changed:
                         if name == state_name:
-                            send("state", load(page))
-                        elif name == page.name:
+                            continue
+                        if name == page.name:
                             send("page", {})
                         else:
                             send("file", {"name": name})
+                    if changed:  # the state, or a document that may now be up to date
+                        send("state", view(page))
                         quiet = 0
                     if quiet >= 15:
                         self.wfile.write(b": still here\n\n")
@@ -465,7 +555,8 @@ def handler_for(root):
                 state = click(page, data.get("action"), data.get("slide"), data.get("step"), data.get("done"))
             except (Refused, ValueError) as problem:
                 return self._json(400, {"error": str(problem)})
-            return self._json(200, {"ok": True, "current": state.get("current")})
+            return self._json(200, {"ok": True, "current": state.get("current"),
+                                    "step": ((state.get("slides") or {}).get(data.get("slide")) or {}).get("steps", {}).get(str(data.get("step")))})
 
     return Handler
 

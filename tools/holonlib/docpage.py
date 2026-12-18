@@ -581,6 +581,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <style>:root{{{variables}}}{css}</style>
+<script>if(window.self!==window.top)document.documentElement.classList.add('in-frame')</script>
 </head><body>
 <header class="hero">{hero}{motif}
 <div class="hero-inner">
@@ -605,6 +606,17 @@ if('IntersectionObserver' in window){{var io=new IntersectionObserver(function(e
 """
 
 CSS = r"""
+/* Inside a workshop slide's frame: the slide gives the title, so the page is only its text, at once. */
+html.in-frame nav.toc,html.in-frame footer,html.in-frame .hero h1,html.in-frame .hero .eyebrow,html.in-frame .hero svg.motif,html.in-frame .hero-photo,html.in-frame .hero-credit{display:none}
+html.in-frame .hero{background:none;border:0}
+html.in-frame .hero-inner{max-width:none;padding:14px 22px 0}
+html.in-frame .hero-inner:not(:has(> :not(h1):not(.eyebrow))){display:none}
+html.in-frame .wrap{display:block;max-width:none;padding:14px 22px 28px}
+html.in-frame body{font-size:16px;line-height:1.55;background:var(--paper)}
+html.in-frame section.sec{padding:18px 22px;border-radius:12px;margin-bottom:12px}
+html.in-frame section.sec h2{font-size:22px;margin-bottom:10px}
+html.in-frame body,html.in-frame section.sec h2{font-family:var(--sans)}
+html.in-frame section.lead p:first-of-type::first-letter{float:none;font-size:inherit;padding:0;color:inherit}
 :root{--ink:#1f2a24;--muted:#5d6a62;--line:#e3e0d6;--paper:#fffdf8;--bg:#f6f3ea;
 --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
 --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}

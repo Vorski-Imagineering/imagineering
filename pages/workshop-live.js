@@ -1,7 +1,12 @@
 /* The workshop page's behaviour, shared by every project (copied into each project's viewer by holon sync).
 
    - Slides: one on screen at a time, moved with the arrows or the keyboard; the slide is in the address (#id).
-   - Steps: the host checks each off; the first not done is the current one.
+   - Steps: the host checks each off when everyone has agreed: a proposal checked off is agreed; the first not
+     done is the current one.
+   - The assistant's notice: a note to the host on the page (holon workshop notice), never only in the chat;
+     the host clicks it away.
+   - A document behind the room: a slide whose document is older than an answer agreed for it says so on the
+     slide ("Updating from: ...") until the document is rebuilt.
    - Live: served by `holon workshop serve`, the page listens to the server and draws what happens in the room
      from the workshop's state file: each person's Said today, a proposal and its yes, a step left open,
      questions added in the room, parked points, the readback cards, and the carried-in box on later slides
@@ -108,6 +113,7 @@
     if (step.classList.contains('ws-added')) return;
     var n = Array.prototype.indexOf.call(slide.querySelectorAll('.ws-step:not(.ws-added)'), step) + 1;
     var done = !step.classList.contains('is-done');
+    step.classList.toggle('is-done', done);
     post({ action: 'done', slide: slide.id, step: n, done: done }).catch(function () {
       var list = localDone(slide), at = list.indexOf(n - 1);
       if (done && at === -1) list.push(n - 1); else if (!done && at !== -1) list.splice(at, 1);
@@ -275,15 +281,51 @@
         if (status === 'proposed') mark = '<span class="ws-carried-mark">proposed</span>';
         else if (status === 'open') { mark = '<span class="ws-carried-mark">open</span>'; text = text || step.note; }
         if (fit) { text = LONG; status = 'agreed'; }
-        return '<p class="ws-carried-item" data-status="' + esc(text ? status || '' : 'waiting') + '">' +
+        return '<p class="ws-carried-item" data-status="' + esc(text ? status || '' : 'waiting') + '"' +
+               (text && !fit ? ' title="' + esc(String(text).replace(/\s+/g, ' ')) + '"' : '') + '>' +
                '<span class="ws-carried-from">' + esc(label) + '</span>' + mark +
                (text ? esc(String(text).replace(/\s+/g, ' ')) : '<em>' + WAITING + '</em>') + '</p>';
       }).join('');
     });
   }
+  // ---- the assistant's notice to the host, and documents behind the room ------------------------------
+  function drawNotice() {
+    var box = byId('ws-notice');
+    var note = state && !state.closed && state.notice;
+    if (!note || !note.text) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div'); box.id = 'ws-notice'; box.setAttribute('role', 'status');
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) {
+        if (!e.target.closest('button')) return;
+        box.remove();
+        post({ action: 'dismiss', slide: (slides[index] || {}).id }).catch(function () {});
+      });
+    }
+    box.innerHTML = '<span class="ws-notice-from">Claude</span><span class="ws-notice-text">' + esc(note.text) +
+                    '</span><button type="button">Got it</button>';
+  }
+  function drawStale() {
+    var behind = (state && !state.closed && state.stale) || {};
+    slides.forEach(function (slide) {
+      var doc = slide.querySelector('.ws-doc'); if (!doc) return;
+      var strip = doc.querySelector('.ws-stale'), items = behind[slide.id];
+      if (!items || !items.length) { if (strip) strip.remove(); return; }
+      if (!strip) { strip = document.createElement('p'); strip.className = 'ws-stale'; doc.insertBefore(strip, doc.firstChild); }
+      var seen = {}, from = items.map(function (x) { return x.title; }).filter(function (x) { return seen[x] ? false : (seen[x] = true); });
+      strip.innerHTML = '<strong>Updating from: ' + esc(from.join(', ')) + '</strong> · the document below doesn\u2019t show what we agreed yet';
+    });
+  }
+  // A carried-in line cut short opens in full when clicked, and shows in full on hover.
+  document.addEventListener('click', function (e) {
+    var item = e.target.closest('.ws-carried-item'); if (item) item.classList.toggle('is-open');
+  });
+
   function draw() {
     drawFeeds();
     drawCarried();
+    drawNotice();
+    drawStale();
     if (!state) { markSteps(); return; }
     slides.forEach(function (slide) {
       var slot = (state.slides || {})[slide.id] || {}, who = names(slide);
