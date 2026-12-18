@@ -1,6 +1,76 @@
 HOLON.data("catalogue", [
 {
   "kind": "process",
+  "id": "idea",
+  "name": "Idea",
+  "purpose": "Keep an idea someone raised as a thread people add to, until it becomes something (a decision, a to-do, a document, another flow) or is parked",
+  "length": "short",
+  "maturity": "draft",
+  "skills": [
+    "idea"
+  ],
+  "steps": [
+    {
+      "id": "raise",
+      "name": "Raise the idea",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "the idea",
+      "complete": {
+        "when": "any"
+      },
+      "makes": [
+        "document"
+      ],
+      "skill": "idea"
+    },
+    {
+      "id": "build",
+      "name": "Build on it",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "a thought",
+      "complete": {
+        "when": "any"
+      },
+      "uses": [
+        "document"
+      ],
+      "skill": "idea"
+    },
+    {
+      "id": "decide",
+      "name": "Decide what it becomes",
+      "who": {
+        "kind": "any"
+      },
+      "gives": "what it became",
+      "complete": {
+        "when": "any"
+      },
+      "uses": [
+        "document"
+      ],
+      "makes": [
+        "decision",
+        "to-do",
+        "document"
+      ],
+      "skill": "idea"
+    }
+  ],
+  "may_trigger": [
+    "seed",
+    "meeting",
+    "questionnaire",
+    "workshop",
+    "research"
+  ]
+},
+{
+  "kind": "process",
   "id": "meeting",
   "name": "Meeting",
   "purpose": "Meet with an agenda shaped from where the project stands, and keep what was said, decided and promised",
@@ -63,7 +133,8 @@ HOLON.data("catalogue", [
   ],
   "may_trigger": [
     "questionnaire",
-    "meeting"
+    "meeting",
+    "idea"
   ]
 },
 {
@@ -931,9 +1002,16 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "idea",
+  "name": "idea",
+  "purpose": "Open an idea thread in the project (an \"idea\" flow), add a thought to one, list the open ones, or decide what one becomes (a decision, a to-do, a document, another flow, or parked). Made for use in meetings.",
+  "process": "idea"
+},
+{
+  "kind": "skill",
   "id": "log-meeting",
   "name": "log-meeting",
-  "purpose": "Log a meeting from its transcript or notes: a short account, the day it was held, who came, the decisions (agreed or proposed, with where they came from and what they replace) and the to-dos, each confirmed with the person before it is recorded. Works for a meeting in a flow and for a past meeting with no flow, one or a whole folder of transcripts.",
+  "purpose": "Log a meeting from its transcript or notes: a short account, the day it was held, who came, the decisions (agreed or proposed, with where they came from and what they replace), the to-dos and the ideas raised, each confirmed with the person before it is recorded. Works for a meeting in a flow and for a past meeting with no flow, one or a whole folder of transcripts.",
   "process": "meeting"
 },
 {

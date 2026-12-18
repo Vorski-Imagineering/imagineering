@@ -125,4 +125,4 @@ A worked example of a sectioned summary of a 2 h 35 min, ten-topic meeting is
 Offer to hand over to `log-meeting` to record the meeting's notes and its decisions and to-dos. The summary
 is its draft: `log-meeting` still confirms every decision, its state and every owner with the person before
 recording anything. It records nothing from **Asked, not yet taken on** as a to-do, and no idea or view as
-a decision.
+a decision. The ideas it lists are what `log-meeting` offers to keep as idea threads.

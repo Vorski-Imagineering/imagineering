@@ -13,3 +13,7 @@
 ## To do
 
 - <task>: <owner>, by <date>
+
+## Ideas raised
+
+- <idea>: <who raised it> (thread: Ideas/<slug>.md)

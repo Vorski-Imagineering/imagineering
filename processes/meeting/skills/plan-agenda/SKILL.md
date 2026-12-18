@@ -12,6 +12,7 @@ An agenda is shaped each time from the project's state, not from a standing list
    - what is waiting on whom: `python3 .imagineering/holon waiting --json`;
    - what changed since the last meeting: `python3 .imagineering/holon changes --since <date>`;
    - open decisions and to-dos: `python3 .imagineering/holon find --type decision --band active`, `--type to-do --band active`;
+   - open idea threads: `python3 .imagineering/holon find --type run --band active --text "Idea:"` (one with a few thoughts and no decision may be worth an item: "decide what it becomes");
    - suggestions: `python3 .imagineering/holon suggest --json`.
 2. **Propose** four to six items, most important first. Each says what it is about (a run or artifact), and what the meeting should leave with (a decision, owners, a list). Include anything waiting on people who will be in the room. Leave out what can be settled without meeting.
 3. **Shape it** with the person: they add, cut and reorder.

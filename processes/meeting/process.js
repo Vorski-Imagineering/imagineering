@@ -56,7 +56,8 @@ HOLON.data("process", [
   ],
   "may_trigger": [
     "questionnaire",
-    "meeting"
+    "meeting",
+    "idea"
   ]
 },
 ]);

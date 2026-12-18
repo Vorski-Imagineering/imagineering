@@ -10,6 +10,20 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 18 December 2026: idea threads
+
+- A new flow, **Idea** (`processes/idea/`), keeps an idea raised in a meeting as a thread of its own: **Raise the
+  idea** → **Build on it** → **Decide what it becomes**. The thread is a Markdown file, `Ideas/<slug>.md`
+  (template `idea/thread.md`), recorded as a document, with each thought dated and named. An idea becomes a
+  decision, a to-do, a document or another flow started from it (a seed, a questionnaire, a meeting, a
+  workshop, research), or is parked.
+- The `idea` skill (`/idea`) is made for meetings: open a thread, add a thought to one, list the open ones, or
+  decide what one becomes. An idea raised in a meeting flow has the meeting as its parent. An idea that could
+  be a project of its own grows into a **seed**.
+- Meetings know about ideas: `log-meeting` offers to open or add to a thread for each idea worth keeping, the
+  notes template has **Ideas raised**, `plan-agenda` looks at open threads, and a summary's ideas record what
+  others added. A meeting may now lead to an idea flow. No data-format change.
+
 ## 18 December 2026: key points, not every yes; workshops of 30, 45, 60 or 90 minutes; and a review of each workshop
 
 Learned from the Spatial Futures marketing workshop and Victor's review of it: the readback's "Agreed" card
