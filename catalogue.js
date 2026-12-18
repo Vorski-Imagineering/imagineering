@@ -918,6 +918,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "work-with-personas",
+  "name": "work-with-personas",
+  "purpose": "Use personas to plan and carry out marketing - outreach, communications and advertising - and to test them: mark how sure each line is, test personas in small equal batches with a keep-or-drop rule set in advance, plan each channel from the persona, and give AI agents prompts that keep the confidence marks and never invent clients, quotes or numbers."
+},
+{
+  "kind": "skill",
   "id": "wrap-up",
   "name": "wrap-up",
   "purpose": "Close a working session in an Imagineering project so nothing is lost: find what was said or made but not recorded, keep what was learned, commit and push, then check in, and say whether it is safe to close."

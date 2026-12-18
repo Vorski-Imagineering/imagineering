@@ -10,6 +10,10 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 18 December 2026: working with personas
+
+- **New skill `work-with-personas`** for every project: use the chosen personas to plan outreach, communications and advertising, test them in small equal batches with a keep-or-drop rule written in advance, and give AI agents prompts that keep every line's confidence mark and never invent clients, quotes or numbers. Its method (`skills/work-with-personas/method.md`, with a persona template and a test-log template) and research (`docs/research/working-with-personas.md`) come from a visualisation studio's marketing workshop. `customer-persona` now points to it once personas exist.
+
 ## 17 December 2026: a workshop flows, and the room sees its answers come back
 
 Learned the same day, preparing the Fractal marketing workshop: a slide asked "Which gap do we go after?" over

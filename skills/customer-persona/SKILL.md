@@ -48,6 +48,9 @@ In an Imagineering project, save the personas in the project's documents folder 
 documents-folder` prints it), in a folder for the idea, never in `.imagineering/`; the `doc-page` skill makes them a page
 to send. Elsewhere, save `personas.md` in the current folder. Skip the file when the user asked a quick question. End with the validation plan and a one-line note on which persona the team should design for first.
 
+To use the personas in marketing (outreach, communications, advertising) and test them with real
+results, go on with the `work-with-personas` skill.
+
 ## Common traps
 
 - Personas that are just the founder.
