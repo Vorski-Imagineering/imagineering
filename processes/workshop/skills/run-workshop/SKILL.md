@@ -95,18 +95,23 @@ decide), the speaking order, and an answer slot that stays hidden until a propos
 
 For each step:
 
-1. **Open it.** The host moves to the slide. Say the step's question in chat and, if voice is wanted, read
-   it aloud by playing it yourself (on macOS, `say`); stop speaking when asked. Name who speaks first, as
+1. **Open it.** The host moves to the slide; the step's question is on screen. If voice is wanted, read it
+   aloud by playing it yourself (on macOS, `say`); stop speaking when asked. Nothing goes in the chat. Name who speaks first, as
    the screen shows. Then the host records.
 2. **Put what each person said on screen** (on the first step): `workshop say`, once per person, by name and
    in their words: a gist of two lines for the screen, and their full words, which go word for word into the
    answers log beside the page (`<page>-answers.md`) and fold under the gist. Never into the written answer:
-   what was written and what was said stay apart. If you can't tell who said what, ask the host first. When
+   what was written and what was said stay apart. If you can't tell who said what, ask the host with `workshop notice`, on the page. When
    talk drifts into what the scope line puts out of scope, point at it and `workshop park` the point.
 3. **Propose the answer on screen**: `workshop propose`, on the open discussion where they agree and where
    they differ (by name); on a short question, the answer the room gives, in a line or two. It shows in the
-   step, marked **Proposed · do we agree?**
-4. **Ask for the yes, on screen and by name**: read it out, "do we agree that ...?", and wait. Agreement is
+   step, marked **Proposed · do we agree?** **One claim per proposal**, so a yes is a yes to one thing: on 18
+   December 2026 a new tagline one person announced sat in one proposal with the promise line, and the
+   room's single yes counted for both. Two things said, two proposals (the second as a `workshop ask`).
+4. **Ask for the yes, on screen and by name**, in a question the members can answer. Where they are not
+   experts in the subject (on 18 December both said marketing was not their field, and "do we agree?" got "I
+   don't know"), ask **"Does this say what you said?"**, or put the choice as **"A or B?"**; otherwise read it
+   out, "do we agree that ...?", and wait. Agreement is
    theirs to confirm, with a clear yes from each person: "I'm good" is not one. Correct it with another
    `propose` when the room changes it. Then `workshop agree --by` everyone who said yes, and it reads
    **Agreed**; or `workshop left-open`, and it reads **Open**. It is "agreed the direction", never
@@ -118,11 +123,39 @@ For each step:
    open show on the open-questions slide by themselves.
 7. When the slide's steps are done, **wait for "next"**.
 
-**Keep the last 10 minutes** for the readback slide ("What we agreed", or the kind's own ending, such as
-the State of the Nation's review and endorsement): watch the time, and when it comes,
-move there even if a slide is unfinished (`workshop left-open` what wasn't settled). Put each direction
-agreed, decision and to-do on its card with `workshop readback`, read each back, and get the room's yes; say
-who owns each to-do.
+**Build the readback as the workshop goes**, never in the last minutes from memory (Victor, after the
+workshop of 18 December 2026, where it was built in three minutes and every yes became a "key decision").
+After each slide, put what it gave on the readback slide with `workshop readback --card <card> --type <type>`.
+Each item is one claim, with its **type**:
+
+- **decision**: the room weighed options and both (or all) spoke;
+- **direction**: agreed, without options weighed;
+- **announcement**: one person said it, nobody weighed it (a founder's settled "we'll spend €300 on ads");
+- **wording**: to polish later (a tagline, a line on a page);
+- **question**: still open;
+- **todo**: with its owner.
+
+**Key points, not every yes.** The slide leads with **three things clearly agreed** (`--card agreed`, a
+decision or a direction) **and three important open questions** (`--card open`), nothing more; the tool
+refuses a fourth. To-dos go on `--card todos`; everything else on `--card more` ("Also noted"). Choose the key
+points from two signals, never from the yes alone:
+
+- **impact**, your judgement: what changes in the coming weeks if it is wrong (who we sell to, what we
+  promise, money, people's time), and is it costly to reverse or does other work wait on it;
+- **talk**: how much the members spoke about it. `workshop summary` gives words and turns per slide; a topic
+  both spent many words on matters even if nothing was decided, and a line agreed in five seconds rarely does.
+
+**When the room revises the options** (merges two, renames one, widens one), the revision is the key
+decision, and the item says so: on 18 December it was "the three **revised** personas", not "three personas".
+**When the room hears a word differently** from how the slide meant it (the slides said "promise" for what we
+say to a persona; a member heard a legal obligation), put that on screen as an open question
+(`workshop ask`, and `--card open`).
+
+**Keep the last 10 minutes** for the readback slide ("Key points", or the kind's own ending, such as the State
+of the Nation's review and endorsement): watch the time (the timer turns red past a slide's minutes), and when
+it comes, move there even if a slide is unfinished (`workshop left-open` what wasn't settled). Read each key
+point back **with its type** ("a decision: ...", "an open question: ..."), get the room's yes to the list, and
+say who owns each to-do. What leads the readback leads the write-up and any email after it.
 
 Variations, when the group asks or the slide calls for it:
 
@@ -258,8 +291,10 @@ still open is already in the review slide's Parked points, settled there or into
 3. Commit the page, its state, its log (`<page>.log.jsonl`) and the answers log (`<page>-answers.md`), push
    on the host's yes so the absent can see it, say who still owes an endorsement, and go on to the kind's
    **After** (for the Workshop journey, offer `write-up-workshop` now). `workshop summary <run id>` gives the
-   time on each slide, the words each person spoke, who spoke first and what stayed open: the material for
-   the workshop's own evaluation.
+   time on each slide, the words and turns on each slide, who spoke first and what stayed open: the material
+   for the workshop's own evaluation.
+4. Once it is written up, offer `review-workshop`: how the workshop ran against its plan, and what the next
+   one does differently.
 
 ## Endorsing afterwards
 

@@ -22,7 +22,7 @@
   <symbol id="ws-i-decide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
   <symbol id="ws-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
-<main class="page" id="main">
+<main class="page" id="main" data-minutes="{{60}}">
   <header class="ws-head">
     <div class="ws-brand">
       <span class="masthead-logo" aria-hidden="true"></span>
@@ -185,13 +185,17 @@
     </div>
   </section>
 
-  <!-- The agenda's last 10 minutes: typed in the room, each item read back and confirmed. -->
+  <!-- The key points, built as the workshop goes (holon workshop readback, each item with its type) and read
+       back in the last 10 minutes: three things clearly agreed and three important open questions lead,
+       chosen for what changes if they are wrong and for how much the room talked about them, never for a yes
+       alone. Announcements nobody weighed and wording to polish later go under Also noted. -->
   <section class="section workshop-slide" id="readback" aria-labelledby="readback-title">
     <p class="muted">{{Last 10 min}}</p>
-    <h2 id="readback-title" tabindex="-1">What we agreed</h2>
-    <div class="card"><h3>Agreed the direction</h3><ul class="list"></ul></div>
-    <div class="card"><h3>Decisions</h3><ul class="list"></ul></div>
-    <div class="card"><h3>To-dos</h3><ul class="list"></ul></div>
+    <h2 id="readback-title" tabindex="-1">Key points</h2>
+    <div class="card" data-card="agreed"><h3>Clearly agreed</h3><ul class="list"></ul></div>
+    <div class="card" data-card="open"><h3>Important open questions</h3><ul class="list"></ul></div>
+    <div class="card" data-card="todos"><h3>To-dos</h3><ul class="list"></ul></div>
+    <details class="card" data-card="more"><summary>Also noted</summary><ul class="list"></ul></details>
   </section>
 
   <!-- Keep this slide last. It starts empty: only the room puts questions on it. -->

@@ -265,3 +265,11 @@ body:has(.ws-cele-canvas:not([hidden])) .ws-confetti { display: none; }
 /* A carried-in line opens in full when clicked. */
 .ws-carried-item { cursor: pointer; }
 .ws-carried-item.is-open { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+
+/* Past the slide's planned minutes. */
+.workshop-timer.ws-over { color: #b42318; font-weight: 700; }
+.workshop-timer.ws-over::after { content: " · over time"; font-weight: 600; }
+/* A readback item's type: decision, direction, announcement, wording, question, to-do. */
+.ws-type { font: 600 .7rem/1 var(--ws-sans); text-transform: uppercase; letter-spacing: .06em; border: 1px solid var(--ws-rule); border-radius: 999px; padding: .15rem .45rem; color: var(--ws-soft); vertical-align: .1em; }
+.ws-type[data-type="decision"], .ws-type[data-type="direction"] { color: var(--ws-accent); border-color: var(--ws-accent); }
+#readback details.card > summary { cursor: pointer; font: 600 1rem/1.3 var(--ws-sans); }
