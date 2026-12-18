@@ -4,6 +4,8 @@ This is the Imagineering plugin's own repository. Run the tests with `python3 -m
 
 When a larger piece of work is done and its tests pass, commit it and get it onto `main` without asking: push, or open the pull request and squash-merge it. Say in a line what went. If someone else pushed first, pull and merge their changes with care; never force-push or discard someone else's work.
 
+Several sessions share this checkout, its index and its checked-out branch. For a pull request, work in your own worktree (`git worktree add -b <branch> <path> origin/main`). Stage files by name, never `git add -A`. Run `git branch --show-current` and `git diff --cached --stat` right before every commit. Before `gh pr create` and again before `gh pr merge`, check that `git log origin/main..HEAD` shows only your commits.
+
 ## Development process
 
 The process skills (spec, dev, auto-dev, status, wrap-up) come from the `gogogo` plugin. This repo's specifics (tracker board, test lanes, Hard Stops, release shape) are in `.agents/dev-process.md`.
