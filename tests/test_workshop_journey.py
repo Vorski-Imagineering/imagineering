@@ -642,3 +642,60 @@ class WorkshopFlow(unittest.TestCase):
                        'not "Which gap do we go after?" over six findings'):
             self.assertIn(needed, flat)
         self.assertNotIn('"Which gap do we go after?", "What do we carry', flat)
+
+
+class WorkshopLengthAndKeyPoints(unittest.TestCase):
+    """The workshop of 18 December 2026 (the conflict check, AGENTS.md): a workshop is 30, 45, 60 or 90
+    minutes and its slides fit in it; the readback leads with key points, not every yes; questions are on the
+    page, not in the chat; and reviewing how a workshop ran is a skill of its own."""
+
+    @staticmethod
+    def page(minutes, rounds):
+        slides = "".join(f'<section class="section workshop-slide" id="s{i}"><h2>S</h2><p class="ws-round">{m} min · go</p></section>'
+                         for i, m in enumerate(rounds))
+        attr = f' data-minutes="{minutes}"' if minutes else ""
+        return (f'<main class="page"{attr}>{slides}<section class="section workshop-slide" id="readback"><h2>Key points</h2>'
+                '</section></main>')
+
+    def test_the_slides_fit_the_workshop_s_length(self):
+        from holonlib import workshopready
+        self.assertTrue(workshopready.length_check(self.page(45, [10, 10, 10]))["ok"])
+        over = workshopready.length_check(self.page(45, [10, 15, 15]))
+        self.assertFalse(over["ok"])
+        self.assertIn("50 min planned for a 45-minute workshop", over["lines"][0])
+        self.assertFalse(workshopready.length_check(self.page(120, [10]))["ok"])
+        self.assertIn("no length set", workshopready.length_check(self.page(None, [10]))["lines"][0])
+
+    def test_the_template_has_a_length_and_a_key_points_readback(self):
+        page = (PLUGIN / "processes" / "workshop" / "templates" / "workshop.html").read_text(encoding="utf-8")
+        self.assertIn('data-minutes="{{MINUTES: 30, 45, 60 or 90}}"', page)
+        for card in ("agreed", "open", "todos", "more"):
+            self.assertIn(f'data-card="{card}"', page)
+        self.assertIn("Key points", page)
+
+    def test_the_old_readback_and_chat_rules_are_gone(self):
+        old = ("What we agreed</h2>", "agreed|decisions|todos", "agreed\\|decisions\\|todos",
+               "Say the step's question in chat", "**Constraints:** time", "Put each direction\nagreed, decision")
+        places = [p for p in PLUGIN.rglob("*") if p.is_file() and p.suffix in (".md", ".html", ".js", ".py")
+                  and not {".git", ".claude", "docs", "tests"} & set(p.relative_to(PLUGIN).parts)
+                  and p.name != "CHANGELOG.md"]
+        for path in places:
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for rule in old:
+                self.assertNotIn(rule, text, f"{path.relative_to(PLUGIN)} still says {rule!r}")
+
+    def test_every_workshop_skill_says_the_new_rules(self):
+        skills = PLUGIN / "processes" / "workshop" / "skills"
+        run = (skills / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        plan = (skills / "plan-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        write_up = (skills / "write-up-workshop" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("One claim per proposal", "Build the readback as the workshop goes", "three things clearly agreed",
+                       "announcement", "words and turns per slide", "the revision is the key", "Does this say what you said?",
+                       "review-workshop"):
+            self.assertIn(needed, run)
+        for needed in ("30, 45, 60 or 90 minutes", "Name each slide for what it is", "Answerable by these members",
+                       "data-minutes"):
+            self.assertIn(needed, plan)
+        self.assertIn("the key points", write_up)
+        self.assertLess(write_up.index("the key points"), write_up.index("a summary: what was shared"))
+        self.assertTrue((skills / "review-workshop" / "SKILL.md").is_file())

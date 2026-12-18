@@ -14,7 +14,7 @@ CORE = {"start-project", "start-run", "my-part", "run-status", "next-step", "rem
 PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire", "summarise-responses"},
                   "meeting": {"plan-agenda", "log-meeting", "summarise-meeting"},
                   "plan-a-chapter": {"plan-chapter", "look-back"},
-                  "workshop": {"plan-workshop", "run-workshop", "write-up-workshop"},
+                  "workshop": {"plan-workshop", "run-workshop", "write-up-workshop", "review-workshop"},
                   "research": {"plan-research", "do-research"},
                   "state-of-the-nation": {"state-of-the-nation"},
                   "seed": {"capture-seed", "develop-seed", "grow-seed"}}

@@ -83,6 +83,11 @@
     var seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
     if (byId('speaker-name')) byId('speaker-name').textContent = 'On this slide';
     if (byId('speaker-elapsed')) byId('speaker-elapsed').textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
+    // Past the slide's planned minutes (its ws-round instruction starts "4 min"), the timer says so, while time can still be saved.
+    var round = slides[index] && slides[index].querySelector('.ws-round');
+    var planned = round && /^\s*(\d+)\s*min\b/.exec(round.textContent);
+    timer.classList.toggle('ws-over', !!planned && seconds > planned[1] * 60);
+    timer.title = planned ? 'Planned: ' + planned[1] + ' min' : '';
   }
 
   // ---- steps checked off ----------------------------------------------------------------------------
@@ -231,10 +236,15 @@
     }
     var readback = byId('readback');
     if (readback) {
+      // Cards name themselves (data-card); a page made before 18 December 2026 has three in this order.
       var cards = readback.querySelectorAll('.card .list'), keys = ['agreed', 'decisions', 'todos'];
       cards.forEach(function (ul, i) {
-        var items = (state.readback || {})[keys[i]] || [];
-        ul.innerHTML = items.map(function (item) { return '<li>' + esc(item.text) + '</li>'; }).join('');
+        var card = ul.closest('[data-card]'), key = card ? card.dataset.card : keys[i];
+        var items = (state.readback || {})[key] || [];
+        ul.innerHTML = items.map(function (item) {
+          return '<li>' + (item.type ? '<span class="ws-type" data-type="' + esc(item.type) + '">' + esc(item.type) + '</span> ' : '') +
+                 esc(item.text) + '</li>';
+        }).join('');
       });
     }
   }

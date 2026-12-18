@@ -26,7 +26,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 STATUSES = ("proposed", "agreed", "open")
-CARDS = ("agreed", "decisions", "todos")
+CARDS = ("agreed", "open", "todos", "more", "decisions")  # decisions: pages made before 18 December 2026
+TYPES = ("decision", "direction", "announcement", "wording", "question", "todo")
+KEY_CARDS = {"agreed": ("decision", "direction"), "open": ("question",)}  # three at most each
 SLIDE = re.compile(r"<section\b([^>]*\bworkshop-slide\b[^>]*)>(.*?)</section>", re.S)
 SLIDE_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
 STEP = re.compile(r"""<li\b[^>]*\bclass\s*=\s*["'][^"']*\bws-step\b""")
@@ -234,14 +236,29 @@ def park(page, text, slide=None):
     return {"parked": len(state["parked"])}
 
 
-def note(page, card, text):
-    """An item on the readback slide's cards: agreed the direction, decisions, to-dos."""
+def note(page, card, text, kind=None):
+    """An item on the readback slide, built as the workshop goes, each with its type. The key points lead:
+    at most three clearly agreed (a decision the room weighed, or a direction) and three important open
+    questions; to-dos; and everything else under "Also noted" (an announcement nobody weighed, wording to
+    polish later). Victor, after the workshop of 18 December 2026: a yes measures agreement, not importance."""
     if card not in CARDS:
         raise Refused(f"the card is one of: {', '.join(CARDS)}")
+    kind = kind or {"open": "question", "todos": "todo", "decisions": "decision"}.get(card)
+    if kind not in TYPES:
+        raise Refused(f"say what kind of item it is (--type): {', '.join(TYPES)}")
+    if card in KEY_CARDS and kind not in KEY_CARDS[card]:
+        raise Refused(f"a key point on the {card} card is a {' or a '.join(KEY_CARDS[card])}, not this "
+                      f"{kind}: put it on --card more")
+    if not (text or "").strip():
+        raise Refused("give the item as text")
     with changing(page) as (state, events):
-        state["readback"].setdefault(card, []).append({"text": text.strip(), "at": now()})
-        events.append({"kind": "readback", "card": card, "text": text.strip()})
-    return {"card": card}
+        items = state["readback"].setdefault(card, [])
+        if card in KEY_CARDS and len(items) >= 3:
+            raise Refused(f"the {card} card holds three at most, the ones that change the most: "
+                          f"move the least of them to --card more first")
+        items.append({"text": text.strip(), "type": kind, "at": now()})
+        events.append({"kind": "readback", "card": card, "type": kind, "text": text.strip()})
+    return {"card": card, "type": kind}
 
 
 def click(page, action, slide, step=None, done=None):
@@ -419,7 +436,7 @@ def close(page):
 def summary(page):
     """What happened, from the log: time per slide, words and first speakers, proposals agreed and open."""
     log = read_log(page)
-    slides, words, firsts, last_slide = {}, {}, {}, None
+    slides, words, firsts, last_slide, talk = {}, {}, {}, None, {}
     for entry in log:
         if entry["kind"] == "slide":
             if last_slide:
@@ -427,6 +444,10 @@ def summary(page):
             last_slide = (entry["slide"], entry["at"])
         if entry["kind"] == "said":
             words[entry["person"]] = words.get(entry["person"], 0) + entry.get("words", 0)
+            here = talk.setdefault(entry["slide"], {"words": 0, "turns": 0, "by": {}})
+            here["words"] += entry.get("words", 0)
+            here["turns"] += 1
+            here["by"][entry["person"]] = here["by"].get(entry["person"], 0) + entry.get("words", 0)
             key = (entry["slide"], entry.get("step"))
             firsts.setdefault(key, entry["person"])
     if last_slide and log:
@@ -443,7 +464,9 @@ def summary(page):
     first_count = {}
     for person in firsts.values():
         first_count[person] = first_count.get(person, 0) + 1
+    talk = dict(sorted(talk.items(), key=lambda kv: -kv[1]["words"]))
     return {"seconds_per_slide": slides, "words": words, "spoke_first": first_count, "steps": statuses,
+            "talk_per_slide": talk,
             "parked": len(state.get("parked", [])), "events": len(log)}
 
 
@@ -585,6 +608,10 @@ def report_lines(action, result):
         lines += [f"  {s}: {round(v / 60, 1)}" for s, v in result["seconds_per_slide"].items()]
         lines.append("Words spoken: " + ", ".join(f"{p} {n}" for p, n in result["words"].items()))
         lines.append("Spoke first: " + ", ".join(f"{p} {n}" for p, n in result["spoke_first"].items()))
+        lines.append("Talk per slide, most first (a topic talked about at length matters, decided or not):")
+        lines += [f"  {s}: {v['words']} words, {v['turns']} turns ("
+                  + ", ".join(f"{p} {n}" for p, n in v["by"].items()) + ")"
+                  for s, v in result.get("talk_per_slide", {}).items()]
         for status, steps in result["steps"].items():
             lines.append(f"{status}: {', '.join(steps)}")
         lines.append(f"Parked: {result['parked']}; events logged: {result['events']}")

@@ -1431,7 +1431,7 @@ def cmd_workshop(args):
             "ask": lambda: live.ask(page, args.text, args.slide),
             "answer": lambda: live.answer(page, args.question, args.text, args.slide),
             "park": lambda: live.park(page, args.text, args.slide),
-            "readback": lambda: live.note(page, args.card, args.text),
+            "readback": lambda: live.note(page, args.card, args.text, args.item_type),
             "notice": lambda: live.notice(page, args.text),
             "close": lambda: live.close(page),
             "reset": lambda: live.reset(page),
@@ -1463,7 +1463,13 @@ def register_workshop(sub, common):
     p.add_argument("--full", help="say: the full words (- reads them from standard input)")
     p.add_argument("--by", help="agree: everyone who said yes, comma separated ids")
     p.add_argument("--question", help="answer: the added question's id (q1, q2 ...)")
-    p.add_argument("--card", choices=["agreed", "decisions", "todos"], help="readback: which card")
+    p.add_argument("--card", choices=["agreed", "open", "todos", "more", "decisions"],
+                   help="readback: which card: agreed and open hold the three key points each; todos; more for "
+                        "everything else")
+    p.add_argument("--type", dest="item_type",
+                   choices=["decision", "direction", "announcement", "wording", "question", "todo"],
+                   help="readback: what kind of item: a decision the room weighed, a direction, an announcement "
+                        "nobody weighed, wording to polish later, a question, a to-do")
     p.add_argument("--port", type=int, default=8765, help="serve: the port (default 8765)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_workshop)

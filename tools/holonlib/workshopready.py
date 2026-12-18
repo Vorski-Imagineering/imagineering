@@ -154,6 +154,7 @@ def page_checks(project, page, wanted_questions=()):
     else:
         results["design"] = {"ok": True, "lines": ["the shared workshop design, coloured by the project's theme"]}
 
+    results["length"] = length_check(text)
     results["flow"] = flow_check(text)
     results["order"] = order_check(text)
 
@@ -310,6 +311,31 @@ def flow_check(text):
 
 ORDER = re.compile(r"""class\s*=\s*["'][^"']*\bws-order\b[^>]*>\s*Speaking order:\s*(.*?)</""", re.S)
 ANSWER = re.compile(r"""<div\b([^>]*\bws-answer\b[^>]*)>\s*<h3>(.*?)</h3>(.*?)(?=<div\b[^>]*\bws-answer\b|</div>\s*</div>\s*<div\b[^>]*\bws-steps)""", re.S)
+
+
+LENGTHS = (30, 45, 60, 90)
+ROUND_MINUTES = re.compile(r"""<p\b[^>]*\bclass\s*=\s*["'][^"']*\bws-round\b[^"']*["'][^>]*>\s*(\d+)\s*min\b""")
+
+
+def length_check(text):
+    """The workshop's length (data-minutes on <main>: 30, 45, 60 or 90) against what its slides plan (the minutes
+    each ws-round instruction starts with, and 10 for the readback). Learned on 18 December 2026: a 90-minute plan of eight
+    subjects took two hours, and the room was tired long before the end."""
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    main = re.search(r"<main\b[^>]*>", text)
+    length = re.search(r"""\bdata-minutes\s*=\s*["'](\d+)["']""", main.group(0)) if main else None
+    planned = sum(int(m) for m in ROUND_MINUTES.findall(text)) + (10 if re.search(r"""\bid\s*=\s*["']readback["']""", text) else 0)
+    if not length:
+        return {"ok": True, "lines": [f"no length set ({planned} min planned): give <main data-minutes=\"60\"> "
+                                      f"(30, 45, 60 or 90), and the check holds the slides to it"]}
+    minutes = int(length.group(1))
+    if minutes not in LENGTHS:
+        return {"ok": False, "lines": [f"a workshop is 30, 45, 60 or 90 minutes, not {minutes}: longer is two "
+                                       f"sessions, on different days if it can be"]}
+    if planned > minutes:
+        return {"ok": False, "lines": [f"{planned} min planned for a {minutes}-minute workshop: cut slides, or "
+                                       f"split the subject into two sessions"]}
+    return {"ok": True, "lines": [f"{planned} of {minutes} min planned"]}
 
 
 def order_check(text):
