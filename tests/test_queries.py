@@ -43,6 +43,13 @@ class WaitingTest(QueryCase, unittest.TestCase):
         self.assertEqual([i["person"] for i in items], ["ana", "ben"])
         self.assertTrue(all(i["overdue"] for i in items))
 
+    def test_owed_from_run_records_matches_waiting(self):
+        with at("2026-12-12T09:00:00+00:00"):
+            project = self.project()
+            for person in ("ben", None):
+                self.assertEqual(queries.owed(project.runs, person), queries.waiting(project, person))
+            self.assertTrue(queries.owed(project.runs))
+
     def test_open_to_dos_owned_by_the_person_are_waiting_too(self):
         self.ok("add", "artifact", "--type", "to-do", "--title", "Book the venue", "--set", "owner=ana",
                 "--set", "due=2026-12-20", "--why", "agreed at the call")

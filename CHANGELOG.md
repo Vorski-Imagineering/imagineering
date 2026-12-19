@@ -26,6 +26,33 @@ change it makes, and `migrations.json` lists them in order.
   commits it with the page. It is the team's material and is never published.
 - No data-format change and no sync needed: prompts, skills and templates are read from the installed plugin.
 
+## 19 December 2026: assistants are told how to write time reports
+
+- **Project instructions (`AGENTS.md`):** a new **Time and activities** paragraph says activities are evidence,
+  never hours; a time report is one person's whole day; every write names who and what wrote it (`--by`, `--via`,
+  `--by-what`, `--asked-by`, `--writer-version`); never add up `hours` from the files, since a corrected day holds
+  two reports, but take every figure from `holon time current`, `time totals` or `time export`; and commit and
+  push a time report as soon as it is written. **Committing** now names time reports as the exception to pushing
+  after a larger piece of work. Projects get it in their `AGENTS.md` on their next `sync` (or `upgrade`); no
+  data-format change.
+
+## 19 December 2026: what waits on you in sub-projects shows on the parent's pages
+
+- A parent project's Home now lists, under "Waiting on you", an "In sub-projects" part: each open flow step
+  owed by you in a sub-project checked out on this computer, with the sub-project's name linking to its own
+  dashboard, and a line saying when the sub-projects were last looked at. The count includes them. The
+  Sub-projects page's card says "<n> waiting on you". You are matched in each sub-project the way
+  `holon.py waiting --sub-projects` does it (GitHub username, then id, then name).
+- The viewer's `sub-projects.js` (never committed) carries each Imagineering sub-project's people and what
+  waits in it. It is rewritten when the parent changes, not when a sub-project does.
+- Projects need to sync to get the new pages.
+
+## 19 December 2026: a change of lead moves the lead's own steps
+
+- `holon set <run id> responsible=<person>` now moves the lead's own steps that are not yet given (those the journey gives to the starter, such as research's "Approve the plan") to the new lead, in the same save and log entry, and says so: `Moved to Ana: Approve the plan.` Parts already given stay as they were, and a new lead who was already asked keeps one part, not two. A step the old lead still owes because someone asked them by name is listed, not moved: `Still owed by Victor: …`. An unknown new lead is refused.
+- `plan-research` gives the approval for the person the step is owed to, read from the flow's status, not for the starter.
+- No data-format change; projects get this with their next plugin update.
+
 ## 19 December 2026: research hands in its summary without a refusal; the guard check shows its input
 
 - **`do-research`:** "Bring it together" now closes the research step, opens "Bring it together", records the

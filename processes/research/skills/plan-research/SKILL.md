@@ -42,7 +42,7 @@ Show the plan in a short message: the questions, the outputs, the phases with es
 
 ```bash
 python3 .imagineering/holon set <plan id> state="approved" --why "approved by <person> on <date>"
-python3 .imagineering/holon give <run id> approve --person <starter id> --why "plan approved"
+python3 .imagineering/holon give <run id> approve --person <the id the step is owed to, from holon.py status <run id>> --why "plan approved"
 python3 .imagineering/holon set <run id> outline=- --why "phases from the approved plan" <<'JSON'
 [{"id": "phase-1", "heading": "<phase 1>", "points": ["<what comes out>"], "step": "research"}]
 JSON
