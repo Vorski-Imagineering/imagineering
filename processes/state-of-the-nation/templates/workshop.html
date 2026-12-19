@@ -311,8 +311,9 @@
 
   <!-- The last slide of a closing or celebratory workshop: pure celebration, never planning, and no step to
        check. One line on what was achieved, one line of the team's own framing in their words, What we built
-       (filled from the day, hidden while empty). Arriving on it fires a short burst of confetti; a project may
-       add its own animation. -->
+       (filled from the day, hidden while empty). The celebration is made for this workshop: its logo, its
+       colours and a motif from its subject, in celebrate.js beside the page, drawn by celebrate-engine.js beside
+       it (the two script lines at the end of the page). With neither, arriving on the slide fires the default confetti. -->
   <section class="section workshop-slide ws-celebrate" id="celebrate" aria-labelledby="celebrate-title">
     <div class="ws-cele-hero">
       <span class="masthead-logo" aria-hidden="true"></span>
@@ -331,5 +332,10 @@
 <!-- The page's behaviour, shared: slides, steps, and live with `holon workshop serve`. What happens in the
      room is drawn from the workshop's state, which only holon workshop writes. -->
 <script src="../../.imagineering/viewer/workshop-live.js" data-workshop-live></script>
+<!-- The celebration made for this workshop, uncomment both lines once
+     celebrate-engine.js and celebrate.js are beside the page.
+<script src="celebrate-engine.js"></script>
+<script src="celebrate.js"></script>
+-->
 </body>
 </html>

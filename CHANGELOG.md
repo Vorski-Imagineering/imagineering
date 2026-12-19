@@ -10,6 +10,25 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: each closing workshop gets a celebration made for it
+
+- A closing or celebratory workshop's last slide now plays a celebration made for that workshop: points
+  gather into its logo, turn once, then burst into a motif from its subject behind "Congratulations", with
+  the words held back until the burst. `plan-workshop` builds it at the page stage from two new workshop
+  templates: `celebrate-engine.js`, the shared engine (a plain 2D canvas, no library, nothing from the
+  network, so it works opened as a file), copied beside the page unchanged, and `celebrate.js`, a few lines
+  of choices (the logo, the colours, the motif: `spiral`, `orbits` or a settle function of its own). It says
+  in one line what it chose.
+- Reduced motion shows one still picture of the settled motif and the words at once. A logo the browser
+  will not let the page read gives a ring of points, never a blank slide. `?cele-t=<seconds>` freezes it for
+  screenshots.
+- The walkthrough now checks the celebration playing live, arriving by the right arrow from the slide
+  before, and again after going back; frozen `?cele-t` frames are for screenshots only.
+- This replaces "a short burst of confetti; a project may add its own animation" in `run-workshop`, the
+  workshop kinds and both workshop templates. A page with no celebration of its own still fires the default
+  confetti. Nothing in `pages/` changed and projects need no sync; existing workshop pages keep their own
+  scripts.
+
 ## 19 December 2026: activities can say how each person answered the invitation
 
 - An activity may now carry `attendees`, a list of `{"id": <person>, "response": <word>}` saying how some or
