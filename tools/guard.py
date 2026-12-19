@@ -283,6 +283,11 @@ def main(argv=None):
                 print(describe(finding), file=sys.stderr)
             print("Remove it, or if it isn't sensitive add a pattern to .imagineering/guard-allow.txt.",
                   file=sys.stderr)
+            names = [_diff_path(f.path.rstrip("\t")) if f.path.startswith('"') else f.path.rstrip("\t")
+                     for f in findings]
+            if any(name.lower().endswith((".html", ".htm")) for name in names):
+                print("A saved web page? Keep a text copy with the contact details taken out, and the original in "
+                      "a folder Git ignores (the do-research skill says how).", file=sys.stderr)
             # A content finding's path is the one the guard matches: with the tab Git puts after a name with a
             # space, and still quoted when Git quoted it with a space. Its name is judged without either.
             # Never offered for a file whose name marks it as holding secrets or settings.

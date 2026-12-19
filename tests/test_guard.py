@@ -222,6 +222,19 @@ class StagedTest(unittest.TestCase):
             self.assertNotIn("looks like a vendored", result.stderr, name)
             git(self.repo, "rm", "-q", "--cached", name)
 
+    def test_a_saved_web_page_gets_the_text_copy_line(self):
+        # #65: saved research pages were refused with only the allow-list hint.
+        self.stage("research/source.html", "<p>Call " + PHONE + "</p>\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("A saved web page?", result.stderr)
+        self.assertIn("guard-allow.txt", result.stderr)
+        self.stage("notes.md", "mail " + EMAIL + "\n")
+        git(self.repo, "rm", "-q", "--cached", "research/source.html")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("A saved web page?", result.stderr)
+
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
                                 capture_output=True, text=True)
