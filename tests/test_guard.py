@@ -23,6 +23,7 @@ ANTHROPIC = "sk-ant-" + "api03-" + "x" * 30
 SLACK = "xoxb-" + "1234567890-abcdefghij"
 GOOGLE = "AIza" + "S" * 35
 ASSIGNED = "pass" + "word: hunter2024"
+VENDORED_SECRET = 'var a={tok' + 'en:"Zq8vB3xK9mPwL2"}'
 
 
 def kinds(text):
@@ -66,6 +67,13 @@ class DetectorTest(unittest.TestCase):
             self.assertTrue(guard.sensitive_name(name), name)
         for name in ("settings/README.md", ".env.example", "docs/settings.md", "src/environment.py"):
             self.assertFalse(guard.sensitive_name(name), name)
+
+    def test_looks_vendored_paths(self):
+        for path in ("a/b.min.js", "x.min.css", "vendor/ol.js", "third-party/x.js", "maps_assets/ol.js",
+                     "node_modules/a/b.js"):
+            self.assertTrue(guard.looks_vendored(path), path)
+        for path in ("notes.md", "src/app.js", "vendors.md", "min.js"):
+            self.assertFalse(guard.looks_vendored(path), path)
 
 
 def git(cwd, *args):
@@ -133,6 +141,86 @@ class StagedTest(unittest.TestCase):
         (self.repo / "notes.md").write_text(EMAIL + "\n", encoding="utf-8")
         git(self.repo, "add", "notes.md")
         self.assertEqual(self.scan().returncode, 0)
+
+    def stage(self, name, text):
+        target = self.repo / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        git(self.repo, "add", "-f", name)
+
+    def test_vendored_file_refusal_gives_the_allow_line(self):
+        self.stage("vendor/ol.min.js", VENDORED_SECRET + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Commit refused", result.stderr)
+        self.assertIn("vendor/ol.min.js looks like a vendored or minified library", result.stderr)
+        self.assertIn("\n  ^vendor/ol\\.min\\.js$", result.stderr)
+
+    def test_the_suggested_line_lets_only_that_file_through(self):
+        self.stage("vendor/ol.min.js", VENDORED_SECRET + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        hints = [line[2:] for line in result.stderr.splitlines() if line.startswith("  ^")]
+        self.assertEqual(len(hints), 1, result.stderr)
+        self.stage(".imagineering/guard-allow.txt", hints[0] + "\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.stage("vendor/other.min.js", VENDORED_SECRET + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("vendor/other.min.js", result.stderr)
+
+    def test_long_single_line_gets_the_hint(self):
+        self.stage("maps/ol.js", "a" * 700 + ";" + VENDORED_SECRET + ";" + "b" * (1500 - 702 - len(VENDORED_SECRET))
+                   + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("maps/ol.js looks like a vendored or minified library", result.stderr)
+        self.assertIn("\n  ^maps/ol\\.js$", result.stderr)
+
+    def test_ordinary_file_gets_no_hint(self):
+        self.stage("notes.md", "plain line\nmail " + EMAIL + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("looks like a vendored", result.stderr)
+
+    def test_settings_file_never_gets_the_hint(self):
+        self.stage("vendor/.env", "A=1\n" + VENDORED_SECRET + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("vendor/.env", result.stderr)
+        self.assertNotIn("looks like a vendored", result.stderr)
+        self.assertNotIn("  ^", result.stderr)
+
+    def test_hint_for_a_path_with_a_space_and_an_accent_works_when_pasted(self):
+        # Git ends a '+++ b/<name>' header with a tab when the name has a space.
+        self.stage("vendor/mapa ação.min.js", VENDORED_SECRET + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("vendor/mapa ação.min.js looks like a vendored or minified library", result.stderr)
+        hints = [line[2:] for line in result.stderr.splitlines() if line.startswith("  ^")]
+        self.assertEqual(len(hints), 1, result.stderr)
+        self.assertNotIn("\t", hints[0])
+        self.stage(".imagineering/guard-allow.txt", hints[0] + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_quoted_vendored_name_still_gets_a_working_hint(self):
+        self.stage('vendor/my "lib".min.js', VENDORED_SECRET + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        hints = [line[2:] for line in result.stderr.splitlines() if line.startswith("  ^")]
+        self.assertEqual(len(hints), 1, result.stderr)
+        self.stage(".imagineering/guard-allow.txt", hints[0] + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_key_file_with_a_space_never_gets_the_hint(self):
+        for name in ("vendor/certs/server key.pem", 'vendor/my "x".pem', 'vendor/my "x" é.pem', 'vendor/a"b"é.pem'):
+            self.stage(name, PEM + "\n")
+            result = self.scan()
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn("looks like a vendored", result.stderr, name)
+            git(self.repo, "rm", "-q", "--cached", name)
 
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
