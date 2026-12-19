@@ -34,7 +34,7 @@ ORDER = {
     "person": ["id", "name", "organisation", "role", "bio"],
     "action": ["when", "who", "did", "on", "why", "via", "change", "checkin"],
     # Activities and time reports (timelog.py): one record a line in data/activities/ and data/time/.
-    "activity": ["id", "who", "start", "end", "kind", "what", "source", "ref", "evidence", "retracted", "written"],
+    "activity": ["id", "who", "attendees", "start", "end", "kind", "what", "source", "ref", "evidence", "retracted", "written"],
     "time": ["id", "who", "day", "tz", "hours", "lines", "replaces", "withdrawn", "suggested", "confirmed",
              "reported_late", "written"],
 }
