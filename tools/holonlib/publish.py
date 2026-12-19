@@ -4,7 +4,9 @@
 
 - **guard**: the sensitive-information scan (tools/guard.py) over the document's text files;
 - **word for word**: no sentence from a response in the flow, or from the flow's exploration notes, appears in
-  the document word for word (internal words stay internal);
+  the document word for word (internal words stay internal). One exception: a member's own sentence inside a
+  quote marked with them, `<q data-by="<person id>">…</q>`, which is how report v1 quotes people by name;
+  someone else's words under their name, and the exploration notes, are never let through;
 - **endorsements**: every member of the flow's endorsement step (`workshop`) has given their part with a note
   that starts "endorsed";
 - **workshop parts**: nothing for the workshop is left on the page (`workshop-only` parts, `changed`
@@ -27,42 +29,68 @@ NOTES_NAME = "exploration-notes.md"
 SKIP_NOTES_HEADINGS = ("workshop change log",)  # the editor's log describes changes to the public text
 ENDORSED = re.compile(r"^\s*endorsed\b", re.I)
 LEFTOVER_CLASSES = ("workshop-only", "changed")
+BLOCKS = ("p", "li", "div", "section", "h1", "h2", "h3", "h4", "td", "th", "br", "aside", "blockquote")
 RELOAD = re.compile(r"location\.reload\s*\(")
 LIVE = re.compile(r"<script\b[^>]*\bdata-workshop-live\b")
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,80}\}\}")
 
 
 class _Text(HTMLParser):
-    """The visible text of a page, and the workshop classes it still uses."""
+    """The visible text of a page, the workshop classes it still uses, and who each piece of text is quoted as:
+    `quoted[i]` is the set of people whose `<q data-by>` quotes hold `parts[i]`."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.parts, self.classes, self._skip = [], [], 0
+        self.parts, self.quoted, self.classes, self._skip, self._quotes = [], [], [], 0, []
+
+    def _add(self, text):
+        self.parts.append(text)
+        self.quoted.append(frozenset(q for q in self._quotes if q))
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"):
             self._skip += 1
+        if tag == "q":
+            self._quotes.append((dict(attrs).get("data-by") or "").strip())
         for name, value in attrs:
             if name == "class" and value:
                 self.classes += [c for c in value.split() if c in LEFTOVER_CLASSES]
-        if tag in ("p", "li", "div", "section", "h1", "h2", "h3", "h4", "td", "th", "br", "aside", "blockquote"):
-            self.parts.append("\n")
+        if tag in BLOCKS:
+            if tag != "br":
+                self._quotes.clear()  # a quote never spans blocks: an unclosed <q> ends with its paragraph
+            self._add("\n")
 
     def handle_endtag(self, tag):
         if tag in ("script", "style") and self._skip:
             self._skip -= 1
+        if tag == "q" and self._quotes:
+            self._quotes.pop()
+        if tag in BLOCKS and tag != "br":
+            self._quotes.clear()
 
     def handle_data(self, data):
         if not self._skip:
-            self.parts.append(data)
+            self._add(data)
+
+
+def _parse(text, html=True):
+    if not html:
+        return [text], [frozenset()], []
+    parser = _Text()
+    parser.feed(text)
+    return parser.parts, parser.quoted, parser.classes
 
 
 def page_text(text, html=True):
-    if not html:
-        return text, []
-    parser = _Text()
-    parser.feed(text)
-    return "".join(parser.parts), parser.classes
+    parts, _, classes = _parse(text, html)
+    return "".join(parts), classes
+
+
+def _split_by_quotes_of(parts, quoted, person):
+    """The text inside this person's quotes, and the text outside them (a line break where the other was)."""
+    inside = "".join(part if person in by else "\n" for part, by in zip(parts, quoted))
+    outside = "".join("\n" if person in by else part for part, by in zip(parts, quoted))
+    return " " + normalise(inside) + " ", " " + normalise(outside) + " "
 
 
 def normalise(text):
@@ -154,10 +182,13 @@ def check(project, record_id, run_id=None, step_id="workshop", without=(), draft
     results["guard"] = {"ok": not findings, "lines": findings or [f"nothing sensitive in {', '.join(scanned)}"]}
 
     # Word for word: internal sentences that reached the page.
-    public, leftovers = "", []
+    public, leftovers, parts, quoted = "", [], [], []
     for rel, text in pages:
-        visible, classes = page_text(text, html=rel.lower().endswith((".html", ".htm")))
+        page_parts, page_quoted, classes = _parse(text, html=rel.lower().endswith((".html", ".htm")))
+        visible = "".join(page_parts)
         public += "\n" + visible
+        parts += ["\n"] + page_parts
+        quoted += [frozenset()] + page_quoted
         leftovers += [f"{rel}: class \"{c}\"" for c in sorted(set(classes))]
         if RELOAD.search(text):
             leftovers.append(f"{rel}: the workshop's reload line")
@@ -175,20 +206,29 @@ def check(project, record_id, run_id=None, step_id="workshop", without=(), draft
         if other.get("type") == "response":
             responses += 1
             text = "\n".join(str(a.get("text") or "") for a in other.get("answers") or [] if isinstance(a, dict))
-            sources.append((other["id"], text))
+            sources.append((other["id"], text, str(other.get("by") or "").strip()))
         for rel in _paths(other):
             if Path(rel).name == NOTES_NAME and (root / rel).is_file():
                 notes_files += 1
                 kept = (root / rel).read_text(encoding="utf-8", errors="replace")
-                sources.append((rel, _without_sections(kept, SKIP_NOTES_HEADINGS)))
-    copied, counted = [], 0
-    for source, text in sources:
+                sources.append((rel, _without_sections(kept, SKIP_NOTES_HEADINGS), None))
+    copied, counted, quoted_ok, split = [], 0, 0, {}
+    for source, text, person in sources:
+        if person and person not in split:
+            split[person] = _split_by_quotes_of(parts, quoted, person)
         for sentence in sentences(text):
             counted += 1
-            if " " + normalise(sentence) + " " in haystack:
-                copied.append(f"from {source}: \"{sentence}\"")
+            needle = " " + normalise(sentence) + " "
+            if needle not in haystack:
+                continue
+            # A member's own sentence may stand whole inside a quote marked with them; anywhere else it counts.
+            if person and needle in split[person][0] and needle not in split[person][1]:
+                quoted_ok += 1
+                continue
+            copied.append(f"from {source}: \"{sentence}\"")
     said = (f"{counted} sentences from {responses} response{'s' if responses != 1 else ''} and "
-            f"{notes_files} exploration notes file{'s' if notes_files != 1 else ''}; none on the page")
+            f"{notes_files} exploration notes file{'s' if notes_files != 1 else ''}; none on the page"
+            + (f" outside a quote marked with who said it ({quoted_ok} quoted)" if quoted_ok else ""))
     if not notes_files:
         notes.append(f"the flow has no {NOTES_NAME} among its documents' files, so only responses were compared")
     results["word for word"] = {"ok": not copied, "lines": copied or [said]}

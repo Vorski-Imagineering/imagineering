@@ -1,6 +1,8 @@
 <!--
-  The theme map: the synthesiser's passes 1 and 2 (prompts.md), what report v1 is written from.
-  Internal: the team's eyes only, never published. The "Best line" may quote a member; the report never does.
+  The theme map: the synthesiser's passes 1 and 2 (prompts.md), report v1's checklist: what it must cover
+  and how much weight each part gets. The report itself is written from the members' own answers.
+  Internal: the team's eyes only, never published. The "Best line" may quote a member; the report quotes two
+  to five members by name, from their own answers, never from this map.
   Sorted by the rule, not by judgement:
     shared = two or more people, nobody against; emerging = one person or only the record, nobody against;
     explore = people pull in different directions; gap = a question the answers barely touched.

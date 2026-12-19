@@ -102,6 +102,19 @@ class SkillsTest(unittest.TestCase):
         for needed in ("CLASSES.md", "theme-preview.html", "theme/SOURCES.md", "4.5:1", "licence"):
             self.assertIn(needed, text)
 
+    def test_create_theme_previews_from_disk(self):
+        # #24: the theme is checked in the single-file Dashboard in the app's pane, at three widths, and the
+        # preview page opens in the person's own browser from disk, never through a web server.
+        text = (PLUGIN / "skills" / "create-theme" / "SKILL.md").read_text(encoding="utf-8")
+        step = re.search(r"^## 5\. Show it\n(.*?)(?=^## )", text, re.M | re.S)
+        self.assertIsNotNone(step, "create-theme has no step 5, Show it")
+        step = step.group(1)
+        for needed in ("Dashboard (single file).html", "build-pages", "phone", "pane", "wide", "50 KB"):
+            self.assertIn(needed, step)
+        for line in text.splitlines():
+            if "http.server" in line:
+                self.assertIn("never", line.lower(), line)
+
     def test_create_voice_covers_the_brief(self):
         text = (PLUGIN / "skills" / "create-voice" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ("status: template", "prompt voice --plugin", "Who we serve", "Our story in time",
