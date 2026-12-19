@@ -390,5 +390,33 @@ class HandOverTest(RunCase, unittest.TestCase):
         self.assertEqual([p["person"] for p in self.step("draft")["people"]], ["victor"])
 
 
+class ResearchBringTogetherTest(RunCase, unittest.TestCase):
+    """#72: do-research's "Bring it together" must open the step before giving it; give refuses a step not started."""
+
+    RUN = "demo:run/comparables"
+
+    def setUp(self):
+        super().setUp()
+        shutil.copy(PLUGIN / "catalogue.js", self.root / ".imagineering" / "catalogue.js")
+        self.ok("start-run", "research", "--title", "Comparables", "--participants", "victor", "--why", "x")
+        self.ok("give", self.RUN, "plan", "--why", "planned")
+        self.ok("give", self.RUN, "approve", "--why", "approved")
+        self.assertEqual(self.step("research", self.RUN)["band"], "active")
+        self.ok("step", self.RUN, "research", "--band", "finished", "--state", "phases done", "--why", "done")
+        self.summary = "demo:summary/what-the-comparables-show"
+
+    def test_research_bring_together_in_the_skill_order_is_accepted(self):
+        # without opening the step first, the give is refused: closing research does not open the next step
+        code, _, err = cli(self.root, "give", self.RUN, "bring-together", "--artifact", self.summary, "--why", "x",
+                           who="victor")
+        self.assertEqual(code, 1)
+        self.assertIn("hasn't started", err)
+        self.ok("step", self.RUN, "bring-together", "--why", "x")
+        self.ok("add", "artifact", "--type", "summary", "--title", "What the comparables show",
+                "--run", self.RUN, "--step", "bring-together", "--why", "summary")
+        self.ok("give", self.RUN, "bring-together", "--artifact", self.summary, "--why", "summary")
+        self.assertEqual(self.step("bring-together", self.RUN)["band"], "finished")
+
+
 if __name__ == "__main__":
     unittest.main()
