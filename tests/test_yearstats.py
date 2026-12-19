@@ -112,6 +112,13 @@ class StatsTest(YearStatsCase, unittest.TestCase):
         self.assertEqual([(s["name"], s["total"]) for s in result["sources"]], [("inner", 1)])
         self.assertEqual(result["not counted"], [])
 
+    def test_a_named_folder_inside_the_project_is_not_counted_twice(self):
+        (self.root / "website").mkdir()
+        commit(self.root / "website", "2026-02-02")
+        result = yearstats.stats(Project(self.root), 2026, repos=[".", "website"])
+        self.assertEqual([(s["name"], s["total"]) for s in result["sources"]], [("demo", 1)])
+        self.assertEqual(result["not counted"], ["website"])
+
 
 def two_sources():
     weeks = yearstats.weeks_of(2026)

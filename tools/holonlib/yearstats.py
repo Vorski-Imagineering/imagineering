@@ -130,7 +130,9 @@ def stats(project, year, repos=None, milestones=()):
             named.append((project.short if folder == project.root else folder.name, folder))
     sources = []
     for name, folder in named:
-        if not _in_work_tree(folder):
+        # The project's own folder may sit inside a larger repository; any other folder counts only as a
+        # repository of its own, so no commit is counted twice.
+        if not (_in_work_tree(folder) if Path(folder).resolve() == project.root else _is_own_repo(folder)):
             missing.append(name)
             continue
         per_week = commits_per_week(folder, year)
