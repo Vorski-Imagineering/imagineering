@@ -70,12 +70,12 @@ def _refresh_step(project, step, state=None):
     step["state"] = state or derived_state(project, step)
 
 
-def _sync_run(run):
+def _sync_run(run, reopen=False):
+    if run.get("band") == "finished" and not reopen:
+        return  # a finished run keeps its outcome ("parked: …", "grew into …"); only step --band active|waiting reopens it
     current = next((s for s in run["steps"] if s["id"] == run.get("step")), None)
     if current is None or current["band"] == "finished":
         if all(s["band"] == "finished" for s in run["steps"]):
-            if run.get("band") == "finished":
-                return  # a finished run keeps its outcome ("grew into …"); a later give doesn't reopen it
             run["state"] = "all steps done"
             run["band"] = "active"
         return
@@ -161,7 +161,7 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
         _refresh_step(project, step, state)
     if step["band"] in ("active", "waiting"):
         run["step"] = step_id
-    _sync_run(run)
+    _sync_run(run, reopen=band in ("active", "waiting"))
     project.save()
     project.log(who, "opened step " + step_id, [run_id], why)
     return run
