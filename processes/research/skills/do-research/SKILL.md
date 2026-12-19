@@ -11,6 +11,7 @@ Each session does one phase, leaves it finished and pushed, and says what comes 
 
 1. **Where it stands.** `python3 .imagineering/holon status <run id> --json` and read the approved plan. Say in two lines which phases are done and which one is next. Do the next one unless the person picks another.
 2. **Search** with the plan's keywords, sources and prompts. Search in every language the plan names. Open the pages you use. When a fact comes only from a search summary, say so in the source line.
+   - **Keeping a page as a source.** Save it as text in the research folder (Markdown, with the URL and the date it was read at the top), with phone numbers, email addresses and embedded keys taken out, and check it with `python3 .imagineering/holon guard scan-text < <file>`. When the original page is worth keeping, put it in `<research folder>/originals/` and add that folder to the project's own `.gitignore`, above the Imagineering block, so it is never committed. The commit check refuses a saved page with contact details in it; this is the way through, not the allow-list.
 3. **Write** each item in its template (`python3 .imagineering/holon template research/case-study.md <file>`, `research/organisation-profile.md`, `research/framework-profile.md`, or `research/practice-case.md`), one file per place, organisation, framework or case, in the folder the plan names:
    - mark every claim: *stated* (with the source), *self-reported*, *unverified*, *proposed*;
    - label money: announced, committed, raised, deployed or realised;

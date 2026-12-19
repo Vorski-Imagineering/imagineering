@@ -15,6 +15,10 @@ Everything else is optional and lives in `<document>.page.json` beside it (see `
 colours, a line above the title, fact cards from a key-value table, a hero photo, and a place block with
 maps from OpenStreetMap and photos from Wikimedia Commons. `--fetch` downloads those once into the media
 folder, with the credits each needs; later builds use the copies and need no network.
+`place` may also be a list of place blocks, each with its own `section`, and an optional `slot` that puts it at a
+`<!-- place: name -->` line in that section instead of at its top.
+A line `<!-- figure: name -->` in the Markdown is filled from `<document>.figures/name.html` (or `.svg`) beside
+it, so a hand-made diagram or gallery is a source the build reads and survives every rebuild.
 
 Python standard library only, like the rest of the tools.
 """
@@ -100,13 +104,32 @@ def _cells(row):
     return [c.strip() for c in row.strip().strip("|").split("|")]
 
 
-def markdown(text):
-    """Block Markdown: paragraphs, ### headings, lists, tables, quotes and rules."""
+FIGURE_SLOT = re.compile(r"^<!--\s*figure:\s*([a-z0-9][a-z0-9-]*)\s*-->$")
+PLACE_SLOT = re.compile(r"^<!--\s*place:\s*([a-z0-9][a-z0-9-]*)\s*-->$")
+
+
+def place_marker(name):
+    """What a `<!-- place: name -->` line becomes in doc-page's build, for the build to replace."""
+    return f"<!--place-slot:{name}-->"
+
+
+def markdown(text, figure=None):
+    """Block Markdown: paragraphs, ### headings, lists, tables, quotes and rules.
+
+    With `figure` (doc-page's build), a line `<!-- figure: name -->` becomes a block holding `figure(name)`, and a
+    line `<!-- place: name -->` a marker the build replaces with that place block. Without it, both lines are
+    plain text, as for every other caller."""
     out, lines, i = [], text.splitlines(), 0
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
         if not stripped:
+            i += 1
+        elif figure is not None and (m := FIGURE_SLOT.match(stripped)):
+            out.append(f'<div class="figure" data-figure="{m.group(1)}">{figure(m.group(1))}</div>')
+            i += 1
+        elif figure is not None and (m := PLACE_SLOT.match(stripped)):
+            out.append(place_marker(m.group(1)))
             i += 1
         elif stripped.startswith("```"):
             kind = stripped[3:].strip().split(" ")[0]
@@ -134,18 +157,18 @@ def markdown(text):
                 i += 1
             out.append(_table(head, rows))
         elif LIST_ITEM.match(stripped):
-            block, i = _list(lines, i)
+            block, i = _list(lines, i, figure is not None)
             out.append(block)
         elif stripped.startswith(">"):
             quote = []
             while i < len(lines) and lines[i].strip().startswith(">"):
                 quote.append(lines[i].strip()[1:].strip())
                 i += 1
-            out.append(f"<blockquote>{markdown(chr(10).join(quote))}</blockquote>")
+            out.append(f"<blockquote>{markdown(chr(10).join(quote), figure)}</blockquote>")
         else:
             para = [stripped]  # always take this line, so a line that only looks like a block can't stall
             i += 1
-            while i < len(lines) and lines[i].strip() and not _starts_block(lines, i):
+            while i < len(lines) and lines[i].strip() and not _starts_block(lines, i, figure is not None):
                 para.append(lines[i].strip())
                 i += 1
             out.append(f"<p>{inline(' '.join(para))}</p>")
@@ -160,7 +183,7 @@ def _indent(line):
     return len(line) - len(line.lstrip(" "))
 
 
-def _list(lines, i):
+def _list(lines, i, slots=False):
     """One list from lines[i], with the lists nested under its items: an item indented two or more spaces past
     this list's own is a sub-item (any depth, ordered and unordered mixed); an indented line that isn't an item
     carries on the item above. A blank line, or an item of the other kind at this level, ends the list."""
@@ -178,9 +201,9 @@ def _list(lines, i):
             items.append([m.group(2), []])
             i += 1
         elif m and items:
-            nested, i = _list(lines, i)
+            nested, i = _list(lines, i, slots)
             items[-1][1].append(nested)
-        elif items and indent > level:
+        elif items and indent > level and not (slots and (FIGURE_SLOT.match(s) or PLACE_SLOT.match(s))):
             items[-1][0] += " " + s
             i += 1
         else:
@@ -189,8 +212,10 @@ def _list(lines, i):
     return f"<{tag}>" + "".join(f"<li>{inline(text)}{''.join(nested)}</li>" for text, nested in items) + f"</{tag}>", i
 
 
-def _starts_block(lines, i):
+def _starts_block(lines, i, slots=False):
     s = lines[i].strip()
+    if slots and (FIGURE_SLOT.match(s) or PLACE_SLOT.match(s)):
+        return True
     return bool(re.match(r"^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||-{3,}$|```)", s))
 
 
@@ -476,17 +501,20 @@ def build(source, fetch=False, sibling_pages=(), force=False):
     credits_file = media / "credits.json"
     credits = json.loads(credits_file.read_text(encoding="utf-8")) if credits_file.exists() else {}
 
-    place = settings.get("place")
-    wanted_photos = ([settings["hero"]] if settings.get("hero") else []) + list((place or {}).get("photos", []))
+    places = settings.get("place") or []
+    if isinstance(places, dict):
+        places = [places]
+    wanted_photos = ([settings["hero"]] if settings.get("hero") else []) + [t for p in places for t in p.get("photos", [])]
+    wanted_maps = [spec for p in places for spec in p.get("maps", [])]
     if fetch:
         for title in wanted_photos:
             fetch_photo(title, media, credits)
-        for spec in (place or {}).get("maps", []):
+        for spec in wanted_maps:
             fetch_tiles(spec, media)
         if credits:
             credits_file.write_text(json.dumps(credits, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     missing = [t for t in wanted_photos if not (media / photo_name(t)).exists()]
-    for spec in (place or {}).get("maps", []):
+    for spec in wanted_maps:
         tiles, _ = map_tiles(spec["lat"], spec["lon"], spec["zoom"])
         missing += [tile_name(z, x, y) for z, x, y, _, _ in tiles if not (media / tile_name(z, x, y)).exists()]
     if missing:
@@ -498,15 +526,48 @@ def build(source, fetch=False, sibling_pages=(), force=False):
     title = title[:1].upper() + title[1:]
     folder = source.parent
 
+    figures_dir = folder / (source.stem + ".figures")
+    figures = []
+
+    def figure(name):
+        """A figure file's markup, inserted as it is: a token now, swapped in after the text is tagged."""
+        found = [f for f in (figures_dir / f"{name}.html", figures_dir / f"{name}.svg") if f.is_file()]
+        if not found:
+            raise FileNotFoundError(f"The figure slot '{name}' in {source.name} has no file: put it in "
+                                    f"{figures_dir.name}/{name}.html or {figures_dir.name}/{name}.svg beside it "
+                                    f"(looked in {figures_dir}).")
+        if len(found) > 1:
+            raise FileNotFoundError(f"The figure slot '{name}' has two files, {found[0]} and {found[1]}: keep one.")
+        figures.append(found[0].read_text(encoding="utf-8"))
+        return f"\x02{len(figures) - 1}\x02"
+
     def fix(fragment):
         return _sibling_links(tags(fragment), folder)
+
+    def unfold(fragment):
+        """Drop the place slots no item filled, then swap the figures in."""
+        fragment = re.sub(r"\n?<!--place-slot:[a-z0-9-]+-->", "", fragment)
+        return re.sub("\x02(\\d+)\x02", lambda m: figures[int(m.group(1))], fragment)
 
     cards, toc = [], []
     for n, section in enumerate(doc["sections"]):
         sid = f"s{section['number']}" if section["number"] else f"x{n}-{slug(section['name'])}"
-        body = fix(markdown(section["markdown"]))
-        if place and str(place.get("section", "")) in (section["number"], section["name"]):
-            body = place_block(place, media_href, credits) + body
+        body = fix(markdown(section["markdown"], figure))
+        top = ""
+        for place in places:
+            if str(place.get("section", "")) not in (section["number"], section["name"]):
+                continue
+            block = place_block(place, media_href, credits)
+            if not place.get("slot"):
+                top += block
+                continue
+            marker = place_marker(place["slot"])
+            if marker not in body:
+                raise FileNotFoundError(f"The place block '{place.get('name', place['slot'])}' goes in the slot "
+                                        f"'{place['slot']}', but section {section['number'] or section['name']} "
+                                        f"has no line <!-- place: {place['slot']} -->.")
+            body = body.replace(marker, block + marker, 1)
+        body = unfold(top + body)
         css = "sec"
         if n == 0:
             css += " lead"
@@ -516,7 +577,7 @@ def build(source, fetch=False, sibling_pages=(), force=False):
         cards.append(f'<section class="{css}" id="{sid}"><h2>{num}{inline(section["name"])}</h2>{body}</section>')
         toc.append(f'<li><a href="#{sid}"><span class="n">{section["number"]}</span><span>{inline(section["name"])}</span></a></li>')
     if doc["intro"].strip():
-        cards.insert(0, f'<section class="sec">{fix(markdown(doc["intro"]))}</section>')
+        cards.insert(0, f'<section class="sec">{unfold(fix(markdown(doc["intro"], figure)))}</section>')
 
     details = "".join(f"<div><b>{html.escape(k)}</b>{fix(inline(v))}</div>" for k, v in doc["details"]
                       if k.lower() != "status key")
@@ -646,6 +707,8 @@ h1{font-weight:500;font-size:clamp(34px,4.6vw,56px);line-height:1.08;margin:18px
 .history{margin-top:26px;max-width:600px;font-style:italic;color:var(--muted);border-left:3px solid var(--accent2);padding:4px 0 4px 16px}
 .history p{margin:0}
 .place{margin:4px 0 26px}
+.figure{margin:18px 0}
+.figure svg{max-width:100%;height:auto}
 .maps{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
 figure{margin:0}
 .map-box{position:relative;aspect-ratio:5/3;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e8e6df}
