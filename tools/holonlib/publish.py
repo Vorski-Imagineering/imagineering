@@ -9,10 +9,13 @@
   someone else's words under their name, and the exploration notes, are never let through;
 - **endorsements**: every member of the flow's endorsement step (`workshop`) has given their part with a note
   that starts "endorsed";
+- **stats**: every number tile on a page (`class="stat"`, keyed by `data-stat`) has a line `key: source` in a
+  `<!-- stats: ... -->` comment of the same page, so no number goes public without where it came from;
 - **workshop parts**: nothing for the workshop is left on the page (`workshop-only` parts, `changed`
   highlights, the reload line), and nothing unfilled from the template (`{{...}}`).
 
-With `--draft`, only the guard and the word-for-word check: what must already hold while report v1 is written.
+With `--draft`, only the guard, the word-for-word check and the stats: what must already hold while report v1
+is written.
 
 Used by the State of the Nation journey before publishing; any flow with those parts can use it.
 """
@@ -33,6 +36,40 @@ BLOCKS = ("p", "li", "div", "section", "h1", "h2", "h3", "h4", "td", "th", "br",
 RELOAD = re.compile(r"location\.reload\s*\(")
 LIVE = re.compile(r"<script\b[^>]*\bdata-workshop-live\b")
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,80}\}\}")
+STATS_COMMENT = re.compile(r"<!--\s*stats:(.*?)-->", re.S)
+STAT_LINE = re.compile(r"^\s*([^:\s][^:]*?)\s*:\s*(\S.*)$")
+
+
+class _Stats(HTMLParser):
+    """The data-stat keys of a page's number tiles (elements with class "stat"), in order."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.keys = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "stat" in (attrs.get("class") or "").split():
+            self.keys.append((attrs.get("data-stat") or "").strip())
+
+
+def stats_problems(rel, text):
+    """(tiles found, what is wrong): each tile needs a non-empty `key: source` line in a stats comment."""
+    parser = _Stats()
+    parser.feed(text)
+    named = {}
+    for block in STATS_COMMENT.findall(text):
+        for line in block.splitlines():
+            match = STAT_LINE.match(line)
+            if match:
+                named[match.group(1).strip()] = match.group(2).strip()
+    problems = []
+    for key in parser.keys:
+        if not key:
+            problems.append(f"{rel}: a number tile with no data-stat key, so its source can't be named")
+        elif not named.get(key):
+            problems.append(f"{rel}: the tile \"{key}\" has no source in the page's stats: comment")
+    return len(parser.keys), problems
 
 
 class _Text(HTMLParser):
@@ -232,6 +269,17 @@ def check(project, record_id, run_id=None, step_id="workshop", without=(), draft
     if not notes_files:
         notes.append(f"the flow has no {NOTES_NAME} among its documents' files, so only responses were compared")
     results["word for word"] = {"ok": not copied, "lines": copied or [said]}
+
+    # Stats: every number tile names its source.
+    tiles, missing_sources = 0, []
+    for rel, text in pages:
+        if rel.lower().endswith((".html", ".htm")):
+            found, wrong = stats_problems(rel, text)
+            tiles += found
+            missing_sources += wrong
+    results["stats"] = {"ok": not missing_sources,
+                        "lines": missing_sources or ([f"{tiles} number tile{'s' if tiles != 1 else ''}, each with "
+                                                      "its source"] if tiles else ["no stats on the page"])}
 
     if draft:
         return {"document": record["id"], "run": run["id"], "checks": results,

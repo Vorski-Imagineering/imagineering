@@ -61,6 +61,12 @@ so people spend their time on meaning and direction, not on retelling facts.
   plan that changed shape, a workshop's "what we'd do differently". Write each as what we now know or do
   differently, never as what went wrong.
 - **Who we worked with:** organisations, communities and kinds of people, without contact details.
+- **Year in numbers:** run `python3 .imagineering/holon year-stats --year <year> --milestone
+  <YYYY-MM-DD>:<turning point> ...`, with the arc's turning points as milestones. It counts changes per week
+  from the Git history of the project and each checked-out sub-project, and the year's documents, meeting
+  notes and finished flows, each with its source. Add public output (articles or posts listed on the
+  project's site) and the team agent's own counts by hand, each with where it comes from. Keep counts that
+  read as unfinished business in public, such as proposed against agreed decisions, in the baseline only.
 - **What was already said about next year:** intentions, hopes and plans voiced in the record, with who
   said them and when.
 
@@ -70,12 +76,13 @@ so people spend their time on meaning and direction, not on retelling facts.
   where and when ("team channel, March"), never by link, and never quote it.
 - Where the record is silent, write the gap as a question. Never fill it with a plausible guess.
 - Notes taken from messages and email stay out of the project's repository. Only the baseline is kept.
-- Celebrate: this is a year of hard work being seen. Plain words, no jargon, no KPIs.
+- Celebrate: this is a year of hard work being seen. Plain words, no jargon, no KPIs. Counts of what was done,
+  each with its source, are not KPIs; targets are.
 
 **What you make:**
 
 - **The baseline**, for everyone, sent with the invitation: the arc, what we built, where we stand, what we
-  learned and who we worked with, each cited, with its gaps as questions. It holds **no statements about
+  learned, who we worked with and the year in numbers, each cited, with its gaps as questions. It holds **no statements about
   next year**, so nobody's answers are steered by what was said before.
 - **The record's points**, for the synthesiser only, written straight into the theme map for all five
   questions: what was already said about next year, and every other point the questions will ask about,
@@ -94,7 +101,9 @@ The lead sends it; its answer is leads for the researcher, checked against the r
 > we're heading. From what you've seen this year, give a synthesis under these five headings: where we
 > started the year and where we are now; what we're focused on for the next three to six months and the
 > bigger goals; what we learned; who we need to join us and why it would be exciting for them; how
-> [project] fits into the bigger narratives in the world. For each point say where it comes from (which
+> [project] fits into the bigger narratives in the world. Then your own year in numbers: how many sessions
+> you had with us, how many reviews (or dreams) you did, and how many skills you learned, each with where the
+> count comes from. For each point say where it comes from (which
 > conversation or document, and when) and who voiced it. Mark your own interpretation as yours. Paraphrase:
 > no quotes, nothing personal, no contact details. At most a thousand words.
 
@@ -174,7 +183,8 @@ It is not a strategy, a plan, a roadmap or a set of KPIs.
   landing point the team didn't name.
 - **What we learned** is warm and brief: what we now know and do differently. Anything sharper goes to the
   exploration notes, not the report.
-- **Ambitions are ambitions, not promises.** Invent no commitment, number or date. A target that slipped in
+- **Ambitions are ambitions, not promises.** Invent no commitment, number or date; a count from the
+  baseline's Year in numbers is not invented. A target that slipped in
   ("three new clients by June") becomes an aspiration ("our work reaching new organisations"), unless the
   team keeps it in the workshop.
 - **Quote two to five members by name in the whole report**, each a short line in their own words, the ones
@@ -183,6 +193,11 @@ It is not a strategy, a plan, a roadmap or a set of KPIs.
   exploration notes or a view parked there, and never put one person's words under another's name. While any
   member still owes their answers, quote nobody, unless the lead lifted the seal: until they have given their
   own, they see no one else's.
+- **The year in numbers:** pick four to six numbers from the baseline's Year in numbers for the tiles in
+  section 2; tell each as an achievement with its consequence, never as a list; never round or approximate
+  (no "around 30"). Name each tile's source in the section's `stats:` comment, which the publish check reads.
+  Paste the chart from `python3 .imagineering/holon year-stats --chart <folder>/chart.html` where the
+  report's `chart:` line says.
 - **Length:** about a hundred words a section in the short form that goes in the PDF. Anything richer goes in
   `web-only` paragraphs, for the web report.
 - **Trace it:** behind each paragraph, a comment naming the themes it was built from, so the editor can say

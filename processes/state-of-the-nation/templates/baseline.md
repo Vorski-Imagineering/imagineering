@@ -6,7 +6,7 @@
   What the record doesn't say is written as a question on a Gap line, never filled with a guess.
   No statements about next year here: those are the record's points, kept for the synthesiser, so nobody's
   answers are steered by what was said before.
-  Tone: celebrate what was done. Plain words, no jargon, no KPIs.
+  Tone: celebrate what was done. Plain words, no jargon, no KPIs. Counts of what was done, each with its source, are not KPIs; targets are.
 -->
 
 # [Project]: our year in the record, [year]
@@ -27,6 +27,17 @@
 - **Where we are now:** [...] ([source])
 
 **Gap:** [...]
+
+## Year in numbers
+
+<!-- From python3 .imagineering/holon year-stats --year [year] --milestone [date]:[turning point] ...,
+     with the arc's turning points as milestones. Add public output (articles or posts on the project's site)
+     and the team agent's own counts by hand, each with its source. Exact numbers, never rounded. Counts that
+     read as unfinished business in public (proposed against agreed decisions, say) may stay here; they never
+     go on the report's tiles. -->
+
+- [number] [what it counts] ([source, date])
+- [...]
 
 ## What we built
 

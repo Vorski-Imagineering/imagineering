@@ -13,6 +13,10 @@
     <q data-by="person id">their words</q> with their name beside it: the publish check lets a member's
     own words through only inside a quote marked with them. Quote nobody while a member still owes their answers,
     unless the lead lifted the seal.
+  - Section 2 shows the year in numbers: four to six tiles, each class="stat" with a data-stat key, and the
+    activity chart pasted from holon year-stats (chart). Every tile's key has a line "key: source and date" in
+    the section's "stats:" comment, which stays when publishing: holon publish-check refuses a tile without
+    one. Counts of what was done, never targets; exact numbers, never rounded.
   - Shared direction is plain text. An emerging possibility is <p class="possibility">: it reads as an
     exploration or an invitation, never a promise.
   - class="web-only" keeps a passage out of the PDF; use it to bring the print down to two pages.
@@ -76,6 +80,23 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--r-ac
 .versions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: .75rem 0; }
 .versions > div { border: 2px solid var(--r-warn); border-radius: 6px; padding: .5rem .75rem; }
 .versions .who { display: block; font-size: .85rem; color: var(--r-muted); }
+/* The year in numbers: tiles, then the activity chart (made by holon year-stats --chart). */
+.year-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+.stat { background: var(--r-surface); border: 1px solid var(--r-rule); border-top: 3px solid var(--r-accent); border-radius: 6px; padding: .6rem .75rem; }
+.stat-number { display: block; font: 600 1.9rem/1.1 var(--r-serif); color: var(--r-accent); }
+.stat-label { display: block; font-size: .85rem; line-height: 1.3; color: var(--r-muted); margin-top: .2rem; }
+.year-chart { margin: 1rem 0; }
+.year-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.year-chart text { font: 400 11px var(--r-sans); fill: var(--r-muted); }
+.year-chart .milestone text { fill: var(--r-ink); font-weight: 600; }
+.year-chart figcaption { font-size: .85rem; color: var(--r-muted); margin-top: .35rem; }
+.year-chart .key { white-space: nowrap; margin-right: .75rem; }
+.year-chart .swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -.05rem; }
+.year-chart details { margin-top: .5rem; font-size: .9rem; }
+.year-chart summary { cursor: pointer; color: var(--r-accent); }
+.year-chart table { border-collapse: collapse; margin-top: .5rem; }
+.year-chart th, .year-chart td { border: 1px solid var(--r-rule); padding: .2rem .5rem; text-align: right; }
+.year-chart th[scope="row"] { text-align: left; font-weight: 400; }
 #endorsement { margin-top: 2.5rem; padding: 1.25rem; background: var(--r-surface); border: 1px solid var(--r-rule); border-radius: 8px; }
 #endorsement table { border-collapse: collapse; width: 100%; font-size: .95rem; table-layout: fixed; }
 #endorsement thead th:first-child { width: 22%; }
@@ -117,10 +138,18 @@ main[data-focus] section.report-section.in-focus { outline: 3px solid var(--r-ac
     <h2 id="our-year-title"><span class="number">2</span>{{year}}: our year</h2>
     <!-- from: question 1 themes, the baseline's arc and what we built -->
     <p>{{The arc: where we started, how it changed, where we are now. A celebration of the journey, not a list.}}</p>
+    <div class="year-stats">
+      <!-- {{4 to 6}} tiles from the baseline's Year in numbers, each an achievement in a few words -->
+      <div class="stat" data-stat="{{key}}"><span class="stat-number">{{n}}</span><span class="stat-label">{{what it counts}}</span></div>
+    </div>
+    <!-- chart: paste holon year-stats --chart here -->
     <ul>
       <li>{{Something we built or achieved}}</li>
     </ul>
     <p>{{Where we stand today: what we offer and what we can do, in plain words.}}</p>
+    <!-- stats:
+      {{key}}: {{source and date, as the baseline's Year in numbers gives it}}
+    -->
   </section>
 
   <section class="report-section" id="what-we-learned" data-section="3" aria-labelledby="what-we-learned-title">

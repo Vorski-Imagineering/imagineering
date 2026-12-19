@@ -243,7 +243,33 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         code, out, _ = self.check("--json")
         result = json.loads(out)
         self.assertTrue(result["ok"])
-        self.assertEqual(set(result["checks"]), {"guard", "word for word", "endorsements", "workshop parts"})
+        self.assertEqual(set(result["checks"]), {"guard", "word for word", "endorsements", "workshop parts", "stats"})
+
+    def test_a_stat_without_a_source_is_caught(self):
+        # Issue 68: every number tile names its source in the page's stats: comment.
+        tiles = ('<div class="year-stats"><div class="stat" data-stat="changes"><span class="stat-number">312'
+                 '</span><span class="stat-label">changes to our tools</span></div><div class="stat" '
+                 'data-stat="meetings"><span class="stat-number">41</span><span class="stat-label">meetings'
+                 '</span></div></div>')
+        one = "<!-- stats:\n  changes: git log of the project, 2026\n-->"
+        both = "<!-- stats:\n  changes: git log of the project, 2026\n  meetings: holon find --type meeting-notes\n-->"
+        self.endorse("ana")
+        self.endorse("ben")
+        for extra in ((), ("--draft",)):
+            self.write_report(CLEAN.replace("</main>", tiles + one + "</main>"))
+            code, out, _ = self.check(*extra)
+            self.assertEqual(code, 1, out)
+            self.assertIn("FAIL  stats", out)
+            self.assertIn("meetings", out)
+            self.assertNotIn("changes:", out.split("FAIL  stats")[1].split("\n")[1])
+            self.write_report(CLEAN.replace("</main>", tiles + both + "</main>"))
+            code, out, _ = self.check(*extra)
+            self.assertEqual(code, 0, out)
+            self.assertIn("PASS  stats", out)
+            self.write_report(CLEAN)
+            code, out, _ = self.check(*extra)
+            self.assertEqual(code, 0, out)
+            self.assertIn("no stats on the page", out)
 
     def test_a_document_outside_a_flow_is_refused(self):
         self.ok("add", "artifact", "--type", "document", "--title", "Loose", "--set",

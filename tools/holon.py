@@ -1410,15 +1410,71 @@ def cmd_publish_check(args):
 def register_publish_check(sub, common):
     p = sub.add_parser("publish-check", parents=[common],
                        help="before a document goes public: guard, no internal sentence word for word, every "
-                            "endorsement, no workshop parts left (reads only)")
+                            "number tile's source, every endorsement, no workshop parts left (reads only)")
     p.add_argument("document", help="the document's id")
     p.add_argument("--run", help="the flow to check against (default: the flow the document belongs to)")
     p.add_argument("--step", default="workshop", help="the step that holds the endorsements (default: workshop)")
     p.add_argument("--without", help="people the lead has decided to publish without, comma separated")
     p.add_argument("--draft", action="store_true",
-                   help="a draft: only the guard and the word-for-word check (endorsements come later)")
+                   help="a draft: only the guard, the word-for-word check and the stats' sources "
+                        "(endorsements come later)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_publish_check)
+
+
+def cmd_year_stats(args):
+    """The year in numbers for a State of the Nation report, and its activity chart (reads only)."""
+    from datetime import date
+
+    from holonlib import yearstats
+
+    project = Project.find(args.root)
+    year = args.year or date.today().year
+    milestones = []
+    for text in args.milestone or []:
+        day, _, label = text.partition(":")
+        try:
+            parsed = date.fromisoformat(day.strip())
+        except ValueError:
+            parsed = None
+        if parsed is None or not label.strip():
+            raise Usage(f"a milestone is YYYY-MM-DD:what happened; {text!r} isn't one")
+        if parsed.year != year:
+            raise Usage(f"the milestone {text!r} isn't in {year}")
+        milestones.append({"date": parsed.isoformat(), "label": label.strip()})
+    chart = None
+    if args.chart:
+        chart = Path(args.chart)
+        chart = (chart if chart.is_absolute() else project.root / chart).resolve()
+        inside = project.root / ".imagineering"
+        if chart == inside or inside in chart.parents:
+            raise Refused(f"{args.chart} is inside .imagineering/, which holds only records and machinery: "
+                          "write the chart beside the report, in the project's documents folder")
+    result = yearstats.stats(project, year, repos=args.repo or None, milestones=milestones)
+    if chart:
+        chart.parent.mkdir(parents=True, exist_ok=True)
+        chart.write_text(yearstats.chart_html(result), encoding="utf-8")
+    lines = yearstats.report_lines(result)
+    if chart:
+        lines.append(f"The chart is in {chart}: paste it into the report where its chart: line says.")
+    show(args, result, lines)
+
+
+def register_year_stats(sub, common):
+    p = sub.add_parser("year-stats", parents=[common],
+                       help="the year in numbers: changes per week from git log of the project and its "
+                            "sub-projects, documents, meeting notes and finished flows; --chart writes the "
+                            "report's activity chart (reads only)")
+    p.add_argument("--year", type=int, help="the year (default: this year)")
+    p.add_argument("--repo", action="append", metavar="PATH",
+                   help="a repository folder to count (repeatable; default: the project and its checked-out "
+                        "sub-projects)")
+    p.add_argument("--milestone", action="append", metavar="YYYY-MM-DD:label",
+                   help="a turning point to pin on the chart (repeatable)")
+    p.add_argument("--chart", metavar="FILE", help="write the chart as an HTML fragment to FILE, outside "
+                   ".imagineering/ (a relative path is from the project's folder)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_year_stats)
 
 
 def cmd_sotn_ready(args):
@@ -1679,6 +1735,7 @@ def register_move_documents(sub, common):
 
 
 EXTRA_COMMANDS = [register_timelog, register_subprojects, register_grow, register_publish_check, register_site, register_sotn_ready,
+                  register_year_stats,
                   register_workshop_ready, register_workshop,
                   register_chat_export, register_documents_folder, register_move_documents]
 
@@ -1707,7 +1764,8 @@ def refuse_older_plugin(args):
 
 def refresh_single_file(args):
     """Keep the single-file dashboard in step with the data after every command (it is cheap, and never fails one)."""
-    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_workshop_ready, cmd_chat_export):
+    if getattr(args, "func", None) in (cmd_merge_driver, cmd_publish_check, cmd_sotn_ready, cmd_workshop_ready, cmd_chat_export,
+                                         cmd_year_stats):
         return
     try:
         root = find_root(getattr(args, "root", None) or ".")

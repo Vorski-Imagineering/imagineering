@@ -29,6 +29,16 @@ ul { margin: 1mm 0; padding-left: 4mm; }
 li { margin: .5mm 0; }
 .possibility { padding: 1mm 2mm; }
 .invitation { padding: 1mm 2mm; margin: 1.5mm 0; border-radius: 2pt; break-inside: avoid; }
+/* The year in numbers: the tiles in one row of the column, the chart at column width. */
+.year-stats { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 1.5mm; margin: 1.5mm 0; break-inside: avoid; }
+.stat { padding: 1mm 1.5mm; border-top-width: 1.5pt; border-radius: 2pt; }
+.stat-number { font-size: 13pt; }
+.stat-label { font-size: 6.8pt; margin-top: .5mm; }
+.year-chart { margin: 1.5mm 0; break-inside: avoid; }
+.year-chart svg { width: 100%; height: auto; }
+/* The chart is scaled down to the column: its labels are set larger so they print at about 6pt. */
+.year-chart text { font-size: 16px; }
+.year-chart figcaption { font-size: 7pt; margin-top: .5mm; }
 
 footer.report-foot { column-span: all; margin-top: 2mm; font-size: 7.5pt; }
 a { color: inherit; text-decoration: none; }
