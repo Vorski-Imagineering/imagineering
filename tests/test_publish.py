@@ -270,6 +270,13 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
             code, out, _ = self.check(*extra)
             self.assertEqual(code, 0, out)
             self.assertIn("no stats on the page", out)
+            # The template's own placeholder line is not a source.
+            template_tile = tiles.replace('data-stat="changes"', 'data-stat="{{key}}"')
+            self.write_report(CLEAN.replace("</main>", template_tile + "<!-- stats:\n  {{key}}: {{source and date}}\n"
+                                            "  meetings: holon find --type meeting-notes\n-->" + "</main>"))
+            code, out, _ = self.check(*extra)
+            self.assertEqual(code, 1, out)
+            self.assertIn("FAIL  stats", out)
 
     def test_a_document_outside_a_flow_is_refused(self):
         self.ok("add", "artifact", "--type", "document", "--title", "Loose", "--set",

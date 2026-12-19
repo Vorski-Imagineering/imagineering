@@ -98,6 +98,20 @@ class StatsTest(YearStatsCase, unittest.TestCase):
         self.assertEqual([s["name"] for s in result["sources"]], ["demo"])
         self.assertEqual(result["not counted"], ["Notes"])
 
+    def test_a_project_kept_as_a_folder_of_a_larger_repository_counts_its_own_changes(self):
+        # Review of issue 68: the project's folder need not be the top of its repository.
+        outer = git_repo(Path(self._tmp.name) / "org")
+        project_folder = outer / "proj"
+        project_folder.mkdir()
+        code, _, err = cli(project_folder, "init", "--name", "Inner", "--short", "inner", "--kind", "project",
+                           "--why", "t")
+        self.assertEqual(code, 0, err)
+        commit(project_folder, "2026-02-02")
+        commit(outer, "2026-02-03", name="elsewhere")
+        result = yearstats.stats(Project(project_folder), 2026)
+        self.assertEqual([(s["name"], s["total"]) for s in result["sources"]], [("inner", 1)])
+        self.assertEqual(result["not counted"], [])
+
 
 def two_sources():
     weeks = yearstats.weeks_of(2026)
@@ -138,6 +152,12 @@ class ChartTest(unittest.TestCase):
         self.assertNotIn("r4, week of", html)
         self.assertEqual(len(re.findall(r"<rect\b", html)), 5)
         self.assertEqual(html.count("fill:var(--r-muted)"), 2)
+
+    def test_a_late_milestone_label_stays_inside_the_chart(self):
+        result = two_sources()
+        result["milestones"] = [{"date": "2026-12-10", "label": "Our State of the Nation workshop"}]
+        html = yearstats.chart_html(result)
+        self.assertRegex(html, r'<text [^>]*text-anchor="end"[^>]*>Our State of the Nation workshop</text>')
 
     def test_no_changes_says_so(self):
         result = two_sources()

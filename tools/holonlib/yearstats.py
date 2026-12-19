@@ -51,11 +51,21 @@ def _is_own_repo(folder):
     return top.returncode == 0 and Path(top.stdout.strip()).resolve() == Path(folder).resolve()
 
 
+def _in_work_tree(folder):
+    """True when the folder is inside a Git work tree (its own, or a larger repository's)."""
+    try:
+        inside = subprocess.run(["git", "-C", str(folder), "rev-parse", "--is-inside-work-tree"],
+                                capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return inside.returncode == 0 and inside.stdout.strip() == "true"
+
+
 def commits_per_week(folder, year):
-    """{week Monday: number of commits authored in that week of the year}, from git log of the folder."""
+    """{week Monday: number of commits authored in that week of the year that touched the folder}."""
     try:
         log = subprocess.run(["git", "-C", str(folder), "log", "--no-merges", "--date=iso-strict",
-                              "--format=%ad"], capture_output=True, text=True, timeout=120)
+                              "--format=%ad", "--", "."], capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
         return {}
     if log.returncode != 0:  # a repository with no commits yet
@@ -120,7 +130,7 @@ def stats(project, year, repos=None, milestones=()):
             named.append((project.short if folder == project.root else folder.name, folder))
     sources = []
     for name, folder in named:
-        if not _is_own_repo(folder):
+        if not _in_work_tree(folder):
             missing.append(name)
             continue
         per_week = commits_per_week(folder, year)
@@ -223,8 +233,10 @@ def chart_html(result):
             continue
         x = left + weeks.index(week_of(day)) * step + bar / 2
         label_y = 14 + (k % 2) * 16  # alternate rows, so neighbouring labels don't overlap
+        # A label late in the year ends at its line, so it stays inside the chart.
+        anchor = f'x="{x - 3}" text-anchor="end"' if x > width / 2 else f'x="{x + 3}"'
         out.append(f'    <g class="milestone"><line x1="{x}" y1="{label_y + 3}" x2="{x}" y2="{base}" '
-                   f'style="stroke:var(--r-ink);stroke-dasharray:2 2"/><text x="{x + 3}" y="{label_y}">'
+                   f'style="stroke:var(--r-ink);stroke-dasharray:2 2"/><text {anchor} y="{label_y}">'
                    f'{e(milestone["label"])}</text><title>{_day_mon(day.isoformat())}: {e(milestone["label"])}'
                    f'</title></g>')
     out.append('  </svg>')

@@ -259,9 +259,6 @@ class PrepSkillTest(unittest.TestCase):
         self.assertIn("where we've pulled in different directions", tmap)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class YearInNumbersTemplateTest(unittest.TestCase):
     templates = PLUGIN / "processes" / "state-of-the-nation" / "templates"
@@ -291,3 +288,6 @@ class YearInNumbersTemplateTest(unittest.TestCase):
         self.assertNotIn("<!--", top)
         self.assertIn("stats:", top)  # the top comment says where the tiles' sources go
 
+
+if __name__ == "__main__":
+    unittest.main()

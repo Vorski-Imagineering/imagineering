@@ -1429,7 +1429,7 @@ def cmd_year_stats(args):
     from holonlib import yearstats
 
     project = Project.find(args.root)
-    year = args.year or date.today().year
+    year = args.year or int(model.today()[:4])
     milestones = []
     for text in args.milestone or []:
         day, _, label = text.partition(":")
@@ -1456,7 +1456,8 @@ def cmd_year_stats(args):
         chart.write_text(yearstats.chart_html(result), encoding="utf-8")
     lines = yearstats.report_lines(result)
     if chart:
-        lines.append(f"The chart is in {chart}: paste it into the report where its chart: line says.")
+        lines.append(f"The chart is in {chart}: paste it into the report in place of its chart: line, then "
+                     "delete the file.")
     show(args, result, lines)
 
 

@@ -197,8 +197,8 @@ It is not a strategy, a plan, a roadmap or a set of KPIs.
 - **The year in numbers:** pick four to six numbers from the baseline's Year in numbers for the tiles in
   section 2; tell each as an achievement with its consequence, never as a list; never round or approximate
   (no "around 30"). Name each tile's source in the section's `stats:` comment, which the publish check reads.
-  Paste the chart from `python3 .imagineering/holon year-stats --chart <folder>/chart.html` where the
-  report's `chart:` line says.
+  Paste the chart from `python3 .imagineering/holon year-stats --chart <folder>/chart.html` in place of the
+  report's `chart:` line, then delete `chart.html`.
 - **Length:** about a hundred words a section in the short form that goes in the PDF. Anything richer goes in
   `web-only` paragraphs, for the web report.
 - **Trace it:** behind each paragraph, a comment naming the themes it was built from, so the editor can say

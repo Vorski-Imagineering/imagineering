@@ -67,7 +67,7 @@ def stats_problems(rel, text):
     for key in parser.keys:
         if not key:
             problems.append(f"{rel}: a number tile with no data-stat key, so its source can't be named")
-        elif not named.get(key):
+        elif not named.get(key) or PLACEHOLDER.search(key) or PLACEHOLDER.search(named[key]):
             problems.append(f"{rel}: the tile \"{key}\" has no source in the page's stats: comment")
     return len(parser.keys), problems
 
@@ -186,7 +186,8 @@ def _run_for(project, record, run_id):
 
 def check(project, record_id, run_id=None, step_id="workshop", without=(), draft=False):
     """Every check, as a dict of {name: {"ok": bool, "lines": [...]}}; nothing is written. A draft is checked
-    only for what must hold while it is still being written: the guard, and no internal words."""
+    only for what must hold while it is still being written: the guard, no internal words, and every number
+    tile's source."""
     import guard
 
     record = project.require(record_id)

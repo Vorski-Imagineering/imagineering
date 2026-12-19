@@ -161,7 +161,7 @@ prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If 
    Section 2 carries four to six number tiles from the baseline's Year in numbers, exact and each with its
    source in the section's `stats:` comment, and the activity chart:
    `python3 .imagineering/holon year-stats --year <year> --milestone ... --chart <folder>/chart.html`,
-   pasted where the report's `chart:` line says.
+   pasted in place of the report's `chart:` line; then delete `chart.html`, so no unrecorded file is left.
 4. **Mark the three to five places** where answers differed or were thin: an
    `<aside class="workshop-only to-discuss">` in the section, in both drafts, and the same list under "To discuss in the
    workshop" in the notes. Name anyone who hadn't answered under "Missing voices".
@@ -249,7 +249,8 @@ missing; then close the step:
 ## 5. Publish
 
 1. **Tidy the page**: remove every `workshop-only` element, every `changed` class, every `<!-- from: -->`
-   comment; set `data-focus=""`. Update the footer's date. Keep the `stats:` comment: it names where each
+   comment, and the template's instruction comments in section 2 (the tiles line and the `chart:` line); set
+   `data-focus=""`. Update the footer's date. Keep the `stats:` comment: it names where each
    number comes from.
 2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
    page, looks for any sentence from a response or the exploration notes that appears word for word outside
