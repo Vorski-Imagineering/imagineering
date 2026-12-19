@@ -18,7 +18,7 @@ As in start-project: the plugin folder is two levels above this skill's own fold
 - its **name** (for example "Riverside Commons");
 - the **GitHub account or organisation** it goes under, and the **repository name**, exactly as GitHub will have it (suggest one from the name, for example `riverside-commons`);
 - **private or public**: private unless they say otherwise;
-- **where on this computer** to put it: a folder that doesn't exist yet (suggest `<parent folder>/<repository name>`);
+- **where on this computer** to put it: a folder that doesn't exist yet. When it has a **parent** whose checkout is on this computer, suggest `<the folder holding the parent's folder>/<repository name>`, next to the parent, and say in one line why: a folder inside the parent is kept out of the parent's Git, and the app's file pane then hides it. If they still want it inside the parent, take it. Without a parent here, suggest `<parent folder>/<repository name>`;
 - what start-project needs: whether it is a **project**, a **programme** or an **organisation**; a **short name** for ids (lower case, hyphens; suggest one); the **parent** repository's short name, if any; **one sentence** on what it is for, and their words on **why** it is being started.
 
 ## 2. Check before anything is made
@@ -30,7 +30,7 @@ Stop and say so if any of these fails:
 
 ## 3. Show the plan and wait for a yes
 
-Making a repository on GitHub is seen by others. Show in a few lines what will happen (owner, name, private or public, the folder, kind and short name), ask once, and wait for a yes before anything below.
+Making a repository on GitHub is seen by others. Show in a few lines what will happen (owner, name, private or public, the folder, kind and short name), ask once, and wait for a yes before anything below. When it has a parent whose checkout is here, add one line: "list it as a sub-project of <parent>, and commit and push that in <parent>" (and, for a folder inside the parent, that the folder is kept out of the parent's Git), so the one yes covers it.
 
 ## 4. Make the repository and clone it
 
@@ -72,9 +72,29 @@ git push -u origin main
 
 The yes in step 3 covers this push to the new, empty repository. The sensitive-information check runs on the commit; if it stops something, say what kind of thing it found and where, never the value.
 
-## 8. Close
+## 8. Record it in the parent
 
-Say in one or two lines what now exists: the GitHub link and the folder. Offer to give the project its own look with create-theme, show `Dashboard.html` (it opens by double-click), and suggest a first process, for example planning the first chapter.
+Only when it has a parent whose checkout is on this computer, and this skill was not started by another skill (see below). `<parent>` is the parent's folder; `<path from the parent>` is the new folder's path from there (`../<repository name>` when it is next to the parent).
+
+1. If the new folder is inside the parent's folder and `git -C "<parent>" check-ignore -q "<folder>"` fails, add the line `/<path from the parent>/` to `<parent>/.git/info/exclude`, so the parent's Git leaves the clone alone without a commit.
+2. List it, from wherever you are:
+   ```sh
+   python3 "<parent>/.imagineering/holon" sub-projects add --root "<parent>" --path "<path from the parent>" \
+     --name "<name>" --github <owner>/<repo> --description "<sentence>" --why "<their words>"
+   ```
+   If it refuses because the parent keeps its list in `portfolio.json`, say so and record it as the sub-projects skill's "Add one" step 4 says.
+3. In the parent, stage `.imagineering/` only, never `git add -A` (with the folder inside the parent it would stage the clone as an embedded repository), then commit only that folder, so nothing else already staged in the parent goes with it, and push:
+   ```sh
+   git -C "<parent>" add .imagineering
+   git -C "<parent>" commit -m "List <name> as a sub-project" -- .imagineering
+   git -C "<parent>" push
+   ```
+
+The yes in step 3 covers this commit and push.
+
+## 9. Close
+
+Say in one or two lines what now exists: the GitHub link and the folder, and, when step 8 ran, that it is listed as a sub-project of the parent. Offer to give the project its own look with create-theme, show `Dashboard.html` (it opens by double-click), and suggest a first process, for example planning the first chapter.
 
 ## When another skill has the answers
 
@@ -82,7 +102,8 @@ A skill that grows a project from something else (a seed, for example) gathers t
 
 - **Skip** step 1 (the caller has the answers) and step 3 (the caller got the one yes, and it named the owner, repository, private or public, and folder).
 - **Run** step 2 (the checks), then steps 4 to 7, with the caller's answers. Step 5 is the only place the person is added and `whoami` is set; the caller gives their name, organisation and role from what the parent already records, so nothing is asked.
-- **Return to the caller** instead of step 8: say the GitHub link and the folder, and stop. The caller shows the project when everything is done.
+- Step 8, Record it in the parent, is skipped: the caller does its own listing (and keeps its own folder choice), and listing twice is refused.
+- **Return to the caller** instead of step 9: say the GitHub link and the folder, and stop. The caller shows the project when everything is done.
 - If a check in step 2 fails, stop and give the caller the reason; do not ask the person to decide something the caller's yes did not cover.
 
 ## Rules

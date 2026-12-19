@@ -166,6 +166,20 @@ class SkillsTest(unittest.TestCase):
             self.assertIn(needed, text)
         self.assertLess(text.index("wait for a yes"), text.index("gh repo create"))
 
+    def test_new_repo_suggests_a_folder_next_to_the_parent(self):
+        # #42: a sub-project cloned inside its parent was hidden by the parent's Git from the app's file pane,
+        # and nothing listed it as the parent's sub-project.
+        text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("next to the parent", "file pane", "sub-projects add --root", '--path "<path from the parent',
+                       ".git/info/exclude", "never `git add -A`"):
+            self.assertIn(needed, text)
+        record = text.index("## 8. Record it in the parent")
+        self.assertLess(text.index("git push -u origin main"), record)
+        self.assertLess(record, text.index("## 9. Close"))
+        caller = text[text.index("## When another skill has the answers"):text.index("## Rules")]
+        for needed in ("skipped", "Record it in the parent"):
+            self.assertIn(needed, caller)
+
     def test_wrap_up_records_only_what_is_confirmed_and_ends_with_check_in(self):
         text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ('"Session started"', "holon changes --since", "git status --porcelain",
