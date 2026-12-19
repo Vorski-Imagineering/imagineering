@@ -205,6 +205,53 @@ class SkillsTest(unittest.TestCase):
         self.assertLess(close, open_)
         self.assertLess(open_, give)
 
+    def _existing_folder_section(self):
+        text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
+        heading = "## An existing folder that holds other repositories"
+        self.assertIn(heading, text)
+        start = text.index(heading)
+        self.assertLess(start, text.index("## When another skill has the answers"))
+        return text[start:text.index("## When another skill has the answers")]
+
+    def test_new_repo_starts_a_project_in_a_folder_that_holds_repositories(self):
+        # #58: a folder already holding checkouts was refused because it was not empty, so the repository and
+        # its ignore list were made by hand.
+        section = self._existing_folder_section()
+        for needed in ('git -C "<folder>" init -b main', "remote add origin", "/*", "sub-projects add",
+                       "-maxdepth 3", "already exist in the folder", "has to move first"):
+            self.assertIn(needed, section)
+        # The allow-list is written before init, or init's files and the checkouts are seen before it exists.
+        self.assertLess(section.index("/*"), section.index("holon.py init"))
+        text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
+        checks = text[text.index("## 2. Check before anything is made"):text.index("## 3. Show the plan")]
+        self.assertIn("An existing folder that holds other repositories", checks)
+        start = (PLUGIN / "skills" / "start-project" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("An existing folder that holds other repositories", start)
+
+    def test_new_repo_allow_list_lets_back_in_everything_init_makes(self):
+        # #58: a file init adds at the top of the folder that the allow-list does not let back in is never committed.
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from tests.support import cli
+
+        section = self._existing_folder_section()
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", "-b", "main", tmp], check=True)
+            code, out, err = cli(Path(tmp), "init", "--name", "Demo", "--short", "demo", "--kind", "organisation",
+                                 "--plugin", str(PLUGIN), "--why", "test", "--dry-run")
+        self.assertEqual(code, 0, err)
+        added = out[out.index("It would add"):out.index("It would set")].splitlines()[1:]
+        names = set()
+        for line in added:
+            path = line.strip()
+            top, _, rest = path.partition("/")
+            names.add(top + "/" if rest else top)
+        names.discard("Dashboard (single file).html")
+        self.assertIn("Transcripts/", names)
+        for name in sorted(names):
+            self.assertIn(f"!/{name}", section, name)
+
     def test_wrap_up_records_only_what_is_confirmed_and_ends_with_check_in(self):
         text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ('"Session started"', "holon changes --since", "git status --porcelain",

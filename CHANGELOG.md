@@ -21,6 +21,18 @@ change it makes, and `migrations.json` lists them in order.
   LinkedIn article and transcript summary prompts changed. What the guard checks is unchanged. Projects get it
   with their next plugin update.
 
+## 19 December 2026: a folder that holds repositories can become their parent project
+
+- `new-repo` now makes an existing folder that already holds checked-out repositories (an organisation's
+  folder, say) into a project of its own, as their parent. Before, it stopped because the folder existed and was
+  not empty, and the repository, its link to GitHub and an ignore list had to be made by hand. It makes the
+  repository on GitHub without cloning, starts Git in the folder, writes an allow-list `.gitignore` before
+  `init` (everything at the top of the folder is ignored except the project's own files and any the person
+  names), lists each checkout found as a sub-project (leaving out extra worktrees, local-only repositories and
+  second copies, and saying why), and checks no checkout is staged before the first commit. A repository cloned
+  into the folder later stays out of Git. `start-project`'s "A new project" points to it for this case.
+- No data-format change and no sync needed: skills are read from the installed plugin.
+
 ## 19 December 2026: `give` says when it finishes a step
 
 - `holon give` now says when the part it records finishes a step, and where the flow moved: `step "Everyone answers" finished; the flow moved to "Bring the answers together" (open: anyone can do this)`, `no step is left` when it was the last, or `the flow stays finished` for a flow already finished (parked, dropped, grown). Before, it printed only the next step's state, so a step could finish and the flow move on without a word.
