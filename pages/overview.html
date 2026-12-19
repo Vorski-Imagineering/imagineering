@@ -50,7 +50,7 @@ HP.load(function () {
     });
     return { parts: parts, order: order };
   }
-  var readable = !!(entry && entry.html && !entry.missing && !entry.left_out);
+  var readable = !!(entry && !entry.missing && !entry.left_out);
   var split = { parts: {}, order: [] };
   if (readable) {
     var holder = document.createElement("div");
