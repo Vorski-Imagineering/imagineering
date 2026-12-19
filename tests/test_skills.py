@@ -180,6 +180,78 @@ class SkillsTest(unittest.TestCase):
         for needed in ("skipped", "Record it in the parent"):
             self.assertIn(needed, caller)
 
+    def test_scan_text_is_always_shown_with_its_input(self):
+        # #72: `guard scan-text` reads stdin and takes no file names; a bare form led an assistant to pass files.
+        files = sorted(PLUGIN.glob("skills/**/*.md")) + sorted(PLUGIN.glob("processes/**/*.md")) \
+            + sorted(PLUGIN.glob("prompts/**/*.md")) + [PLUGIN / "project" / "AGENTS.md"]
+        bare = []
+        for path in files:
+            fenced = False
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.lstrip().startswith("```"):
+                    fenced = not fenced
+                    continue
+                for span in [line] if fenced else re.findall(r"`([^`]*)`", line):
+                    if "holon guard scan-text" in span and "<" not in span and "|" not in span:
+                        bare.append(f"{path.relative_to(PLUGIN)}: {span}")
+        self.assertEqual(bare, [])
+
+    def test_do_research_opens_bring_together_before_giving_it(self):
+        # #72: give refuses a step not started, and closing research does not open bring-together.
+        text = (PLUGIN / "processes" / "research" / "skills" / "do-research" / "SKILL.md").read_text(encoding="utf-8")
+        close = text.index("step <run id> research --band finished")
+        open_ = text.index("step <run id> bring-together")
+        give = text.index("give <run id> bring-together")
+        self.assertLess(close, open_)
+        self.assertLess(open_, give)
+
+    def _existing_folder_section(self):
+        text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
+        heading = "## An existing folder that holds other repositories"
+        self.assertIn(heading, text)
+        start = text.index(heading)
+        self.assertLess(start, text.index("## When another skill has the answers"))
+        return text[start:text.index("## When another skill has the answers")]
+
+    def test_new_repo_starts_a_project_in_a_folder_that_holds_repositories(self):
+        # #58: a folder already holding checkouts was refused because it was not empty, so the repository and
+        # its ignore list were made by hand.
+        section = self._existing_folder_section()
+        for needed in ('git -C "<folder>" init -b main', "remote add origin", "/*", "sub-projects add",
+                       "-maxdepth 3", "already exist in the folder", "has to move first"):
+            self.assertIn(needed, section)
+        # The allow-list is written before init, or init's files and the checkouts are seen before it exists.
+        self.assertLess(section.index("/*"), section.index("holon.py init"))
+        text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
+        checks = text[text.index("## 2. Check before anything is made"):text.index("## 3. Show the plan")]
+        self.assertIn("An existing folder that holds other repositories", checks)
+        start = (PLUGIN / "skills" / "start-project" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("An existing folder that holds other repositories", start)
+
+    def test_new_repo_allow_list_lets_back_in_everything_init_makes(self):
+        # #58: a file init adds at the top of the folder that the allow-list does not let back in is never committed.
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from tests.support import cli
+
+        section = self._existing_folder_section()
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", "-b", "main", tmp], check=True)
+            code, out, err = cli(Path(tmp), "init", "--name", "Demo", "--short", "demo", "--kind", "organisation",
+                                 "--plugin", str(PLUGIN), "--why", "test", "--dry-run")
+        self.assertEqual(code, 0, err)
+        added = out[out.index("It would add"):out.index("It would set")].splitlines()[1:]
+        names = set()
+        for line in added:
+            path = line.strip()
+            top, _, rest = path.partition("/")
+            names.add(top + "/" if rest else top)
+        names.discard("Dashboard (single file).html")
+        self.assertIn("Transcripts/", names)
+        for name in sorted(names):
+            self.assertIn(f"!/{name}", section, name)
+
     def test_wrap_up_records_only_what_is_confirmed_and_ends_with_check_in(self):
         text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ('"Session started"', "holon changes --since", "git status --porcelain",
@@ -366,6 +438,26 @@ class SkillsTest(unittest.TestCase):
                      "Dashboard (single file).html", "preview_start", "Never start a server",
                      "never say it is open unless"):
             self.assertIn(rule, text)
+
+
+class FiguresAndSourcePagesTest(unittest.TestCase):
+    """#65: hand-made diagrams go in figure files, and a saved web page is kept as a text copy."""
+
+    def test_doc_page_points_to_figure_files(self):
+        text = (PLUGIN / "skills" / "doc-page" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(".figures/", text)
+        self.assertIn("<!-- figure:", text)
+        self.assertNotIn("Diagrams are inline SVG in the page", text)
+
+    def test_do_research_keeps_originals_out_of_git(self):
+        text = (PLUGIN / "processes" / "research" / "skills" / "do-research" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("originals/", text)
+
+
+class HandOverSkillTest(unittest.TestCase):
+    def test_plan_research_gives_for_whom_the_step_is_owed(self):
+        text = (PLUGIN / "processes/research/skills/plan-research/SKILL.md").read_text()
+        self.assertNotIn("--person <starter id>", text)
 
 
 if __name__ == "__main__":

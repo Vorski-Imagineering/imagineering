@@ -16,7 +16,7 @@ The review lets the team read the last chapter and the new one side by side, hea
    - **evidence:** how we know: `reported` (someone said so), `observed` (seen in the records), `assumed`, `simulated`, `validated`, `contradicted`;
    - **sources:** `[{title, url}]`.
    What the sources don't cover stays empty: the page shows it as a question. Don't fill gaps with plausible text.
-4. **Check sensitivity:** pass the text through `python3 .imagineering/holon guard scan-text`. People's names are fine; their contact details are not.
+4. **Check sensitivity:** pass the text through the guard, `python3 .imagineering/holon guard scan-text < <file>` for a file, or `echo "<text>" | python3 .imagineering/holon guard scan-text` (it reads stdin and takes no file names). People's names are fine; their contact details are not.
 5. **Record and give:**
 
 ```bash

@@ -29,6 +29,55 @@ change it makes, and `migrations.json` lists them in order.
   confetti. Nothing in `pages/` changed and projects need no sync; existing workshop pages keep their own
   scripts.
 
+## 19 December 2026: a change of lead moves the lead's own steps
+
+- `holon set <run id> responsible=<person>` now moves the lead's own steps that are not yet given (those the journey gives to the starter, such as research's "Approve the plan") to the new lead, in the same save and log entry, and says so: `Moved to Ana: Approve the plan.` Parts already given stay as they were, and a new lead who was already asked keeps one part, not two. A step the old lead still owes because someone asked them by name is listed, not moved: `Still owed by Victor: …`. An unknown new lead is refused.
+- `plan-research` gives the approval for the person the step is owed to, read from the flow's status, not for the starter.
+- No data-format change; projects get this with their next plugin update.
+
+## 19 December 2026: research hands in its summary without a refusal; the guard check shows its input
+
+- **`do-research`:** "Bring it together" now closes the research step, opens "Bring it together", records the
+  summary and then gives it. Before, it gave the summary to a step that had never been opened, and the tool
+  refused it ("hasn't started yet").
+- **The text check (`guard scan-text`):** every skill and prompt that asks for it now shows how to feed it,
+  `… guard scan-text < <file>` or `echo "<text>" | … guard scan-text`: it reads text on stdin and takes no file
+  names, so passing a file name failed. `do-research`, `look-back`, `answer-questionnaire`, `handover` and the build-in-public,
+  LinkedIn article and transcript summary prompts changed. What the guard checks is unchanged. Projects get it
+  with their next plugin update.
+
+## 19 December 2026: a folder that holds repositories can become their parent project
+
+- `new-repo` now makes an existing folder that already holds checked-out repositories (an organisation's
+  folder, say) into a project of its own, as their parent. Before, it stopped because the folder existed and was
+  not empty, and the repository, its link to GitHub and an ignore list had to be made by hand. It makes the
+  repository on GitHub without cloning, starts Git in the folder, writes an allow-list `.gitignore` before
+  `init` (everything at the top of the folder is ignored except the project's own files and any the person
+  names), lists each checkout found as a sub-project (leaving out extra worktrees, local-only repositories and
+  second copies, and saying why), and checks no checkout is staged before the first commit. A repository cloned
+  into the folder later stays out of Git. `start-project`'s "A new project" points to it for this case.
+- No data-format change and no sync needed: skills are read from the installed plugin.
+
+## 19 December 2026: `give` says when it finishes a step
+
+- `holon give` now says when the part it records finishes a step, and where the flow moved: `step "Everyone answers" finished; the flow moved to "Bring the answers together" (open: anyone can do this)`, `no step is left` when it was the last, or `the flow stays finished` for a flow already finished (parked, dropped, grown). Before, it printed only the next step's state, so a step could finish and the flow move on without a word.
+- A step reopened with `holon step <run> <step> --band active` (or `waiting`) and no `--state` now has its state text worked out again from who still owes a part, instead of still reading "done". With `--band finished` and no `--state` it reads "done". A given `--state` always wins.
+- my-part tells the person whenever their part finished a step, in the tool's words.
+- No data-format change; projects get this with their next plugin update, with no sync needed.
+
+## 19 December 2026: doc-page keeps hand-made diagrams; saved web pages get a pointer
+
+- **`doc-page`:** a line `<!-- figure: <name> -->` in the Markdown is filled from
+  `<document>.figures/<name>.svg` (or `.html`) beside the document, so a diagram or custom gallery is a source the
+  build reads and survives every rebuild, with no `--force`. A slot with no file, or with two, stops the build
+  and names the file it expected. `place` in `<document>.page.json` may now be a list of place blocks, each in
+  its own section, and a block with `"slot"` goes at a `<!-- place: <name> -->` line instead of the top of its
+  section; one object works as before. The skill now puts diagrams in figure files rather than in the page.
+- **The commit check:** when it refuses a saved web page (`.html`, `.htm`), the refusal adds a line saying to
+  keep a text copy with the contact details taken out and the original in a folder Git ignores. What it refuses
+  is unchanged. `do-research` says how to keep a page as a source that way, with the original in an
+  `originals/` folder the project's `.gitignore` lists. Projects get both with their next plugin update.
+
 ## 19 December 2026: activities can say how each person answered the invitation
 
 - An activity may now carry `attendees`, a list of `{"id": <person>, "response": <word>}` saying how some or
@@ -893,7 +942,8 @@ No data migration: `approved` is a field every record already has.
 - A document whose files include an HTML page opens as that page: presentation, info and pamphlet pages.
 - `doc-page` makes the first version of such a page; after that the page itself is edited, with diagrams as
   inline SVG. It refuses to rebuild a page that was edited since it made it (or made before this release)
-  unless given `--force`.
+  unless given `--force`. (Replaced 19 December 2026: diagrams go in figure files beside the document, so a
+  rebuild keeps them; see that entry.)
 - Fixed: a line that only looked like the start of a table or block could make `doc-page` loop forever.
 ## 7 December 2026: an upgrade from Claude Code's copy of the plugin names its release
 

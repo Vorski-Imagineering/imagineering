@@ -204,14 +204,29 @@ def cmd_set(args):
     refused = [p for p in decisions.problems(project, wanted) if p not in before]  # older data stays editable
     if refused:
         raise Refused("; ".join(refused))
+    handing_over = ":run/" in record.get("id", "") and "responsible" in change and fields["responsible"] is not None
+    if handing_over:
+        project.require(fields["responsible"], "person")
     record.update(fields)
     if "updated" in record:
         record["updated"] = model.today()
+    moved, still_owed = [], []
+    if handing_over:  # in the same save and log entry as the new lead, so no reader sees one without the other
+        old_lead, new_lead = change["responsible"]
+        moved, still_owed = runs.hand_over(project, record, old_lead, new_lead)
     superseded = decisions.supersede(project, record)
     project.save()
     project.log(who, "changed " + ", ".join(change), [args.id], why, change=change)
     log_superseded(project, who, record, superseded)
     print(f"Changed {args.id}: " + ", ".join(change))
+
+    def name(person_id):
+        return (project.get(person_id) or {}).get("name", person_id)
+    if moved:
+        print(f"Moved to {name(new_lead)}: {', '.join(moved)}.")
+    if still_owed:
+        print(f"Still owed by {name(old_lead)}: {', '.join(still_owed)}. "
+              f'To move one: holon.py step {args.id} <step> --ask {new_lead} --why "..."')
 
 
 def _mentions(value, record_id):
@@ -451,9 +466,23 @@ def cmd_step(args):
 def cmd_give(args):
     project = Project.find(args.root)
     who = log.who_am_i(project.root, args.who)
+    before = project.require(args.run, "run")
+    was = next((s["band"] for s in before["steps"] if s["id"] == args.step), None)
     run = runs.give(project, args.run, args.step, args.person or who, who, need_why(args),
                     artifact=args.artifact, note=args.note)
-    print(f"{args.run}: {run['state']}")
+    step = next(s for s in run["steps"] if s["id"] == args.step)
+    if was == "finished" or step["band"] != "finished":
+        print(f"{args.run}: {run['state']}")
+        return
+    # The run's state is now the next step's, so name both steps: a give that finishes one is never silent.
+    finished = f'{args.run}: step "{step["name"]}" finished; '
+    current = next((s for s in run["steps"] if s["id"] == run.get("step")), None)
+    if run.get("band") == "finished":
+        print(finished + f"the flow stays finished ({run['state']})")
+    elif current is not None and current["band"] != "finished":
+        print(finished + f'the flow moved to "{current["name"]}" ({current["state"]})')
+    else:
+        print(finished + f"no step is left ({run['state']})")
 
 
 def show(args, data, lines):
@@ -1209,7 +1238,10 @@ def build_parser():
     p.add_argument("to", nargs="?", help="where to copy it (a new file, or a folder)")
     p.set_defaults(func=cmd_template)
 
-    p = sub.add_parser("doc-page", parents=[common], help="make a styled web page from a Markdown document")
+    p = sub.add_parser("doc-page", parents=[common], help="make a styled web page from a Markdown document",
+                       description="Make a styled web page from a Markdown document. A line <!-- figure: name --> is "
+                                   "filled from <document>.figures/name.html or .svg beside it, and 'place' in "
+                                   "<document>.page.json may be a list of place blocks, one per section.")
     p.add_argument("files", nargs="*", help="the Markdown document(s); each page is written beside its document")
     p.add_argument("--fetch", action="store_true", help="download the photos and map tiles its .page.json names")
     p.add_argument("--example-settings", action="store_true", help="print an example <document>.page.json")

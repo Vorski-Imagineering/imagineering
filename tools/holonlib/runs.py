@@ -154,9 +154,12 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
         if band not in model.BANDS:
             raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
         step["band"] = band
-        step["state"] = state or step["state"]
-        if band == "not started" and not state:
-            step["state"] = "not started"
+        if state:
+            step["state"] = state
+        elif band in ("active", "waiting"):
+            step["state"] = derived_state(project, step)  # never "done" on a reopened step
+        else:
+            step["state"] = "done" if band == "finished" else "not started"
     else:
         _refresh_step(project, step, state)
     if step["band"] in ("active", "waiting"):
@@ -192,16 +195,66 @@ def give(project, run_id, step_id, person, who, why, artifact=None, note=None):
 
     _refresh_step(project, step)
     if step["band"] == "finished":
-        nxt = next((s for s in run["steps"] if s["band"] != "finished"), None)
-        if nxt is not None:
-            run["step"] = nxt["id"]
-            if nxt["band"] == "not started":
-                _refresh_step(project, nxt)
+        _move_on(project, run)
     _sync_run(run)
     project.save()
     on = [run_id] + ([artifact] if artifact else [])
     project.log(who, f"gave {part['asked']}" + ("" if person == who else f" for {person}"), on, why)
     return run
+
+
+def _lead_steps(project, run):
+    """Ids of the run's steps that its journey gives to the lead (a person step with no ref, or ref starter)."""
+    definition = processes(project).get(run["process"], {})
+    return {d["id"] for d in definition.get("steps", [])
+            if (d.get("who") or {}).get("kind") == "person" and (d.get("who") or {}).get("ref") in (None, "starter")}
+
+
+def hand_over(project, run, old_lead, new_lead):
+    """Move the lead's own unfinished steps from the old lead (or the starter) to the new one.
+
+    Parts already given stay as they were. A part the new lead already holds is not doubled: the moved part is
+    dropped. Returns (moved, still_owed): the names of the steps changed, and of the unfinished steps where
+    the old lead still owes a part (someone asked them by name). Neither saves nor logs: the caller does.
+    """
+    lead_steps = _lead_steps(project, run)
+    leaving = {old_lead, run.get("started_by")}
+    moved, still_owed = [], []
+    for step in run["steps"]:
+        if step["band"] == "finished":
+            continue
+        if step["id"] in lead_steps:
+            changed = False
+            has_new = any(p["person"] == new_lead for p in step["people"])
+            kept = []
+            for part in step["people"]:
+                if part["person"] in leaving and part["person"] != new_lead and not part.get("done"):
+                    changed = True
+                    if has_new:
+                        continue
+                    part["person"] = new_lead
+                    has_new = True
+                kept.append(part)
+            if changed:
+                step["people"] = kept
+                moved.append(step["name"])
+                if step["band"] in ("active", "waiting"):
+                    _refresh_step(project, step)
+                    if step["band"] == "finished" and run.get("step") == step["id"]:
+                        _move_on(project, run)  # the new lead had already given their part
+        if any(p["person"] == old_lead and not p.get("done") for p in step["people"]):
+            still_owed.append(step["name"])
+    _sync_run(run)
+    return moved, still_owed
+
+
+def _move_on(project, run):
+    """Point the run at its first unfinished step, opening it when it had not started."""
+    nxt = next((s for s in run["steps"] if s["band"] != "finished"), None)
+    if nxt is not None:
+        run["step"] = nxt["id"]
+        if nxt["band"] == "not started":
+            _refresh_step(project, nxt)
 
 
 def _is_personal(project, run, step_id):
