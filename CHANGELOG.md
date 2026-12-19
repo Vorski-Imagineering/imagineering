@@ -20,6 +20,17 @@ change it makes, and `migrations.json` lists them in order.
   after a larger piece of work. Projects get it in their `AGENTS.md` on their next `sync` (or `upgrade`); no
   data-format change.
 
+## 19 December 2026: what waits on you in sub-projects shows on the parent's pages
+
+- A parent project's Home now lists, under "Waiting on you", an "In sub-projects" part: each open flow step
+  owed by you in a sub-project checked out on this computer, with the sub-project's name linking to its own
+  dashboard, and a line saying when the sub-projects were last looked at. The count includes them. The
+  Sub-projects page's card says "<n> waiting on you". You are matched in each sub-project the way
+  `holon.py waiting --sub-projects` does it (GitHub username, then id, then name).
+- The viewer's `sub-projects.js` (never committed) carries each Imagineering sub-project's people and what
+  waits in it. It is rewritten when the parent changes, not when a sub-project does.
+- Projects need to sync to get the new pages.
+
 ## 19 December 2026: a change of lead moves the lead's own steps
 
 - `holon set <run id> responsible=<person>` now moves the lead's own steps that are not yet given (those the journey gives to the starter, such as research's "Approve the plan") to the new lead, in the same save and log entry, and says so: `Moved to Ana: Approve the plan.` Parts already given stay as they were, and a new lead who was already asked keeps one part, not two. A step the old lead still owes because someone asked them by name is listed, not moved: `Still owed by Victor: …`. An unknown new lead is refused.
