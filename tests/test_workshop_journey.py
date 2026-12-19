@@ -411,6 +411,22 @@ class NoOldRuleLeftTest(unittest.TestCase):
             for rule in OLD_RULES:
                 self.assertFalse(rule in text, f"{path.relative_to(PLUGIN)} still says {rule!r}")
 
+    def test_report_v1_is_written_from_the_members_own_words(self):
+        # Issue 89: v1 written from summaries of summaries, quoting nobody, came out flat.
+        sotn = PLUGIN / "processes" / "state-of-the-nation"
+        prompts = (sotn / "templates" / "prompts.md").read_text(encoding="utf-8")
+        self.assertFalse([l for l in prompts.splitlines() if "Quote nobody" in l])
+        self.assertIn("data-by", prompts)
+        self.assertIn("two drafts", prompts)
+        steer = (sotn / "skills" / "state-of-the-nation" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertNotIn("no sentence lifted word for word", steer)
+        kind = (sotn / "templates" / "workshop-kind.md").read_text(encoding="utf-8")
+        brk = next(l for l in kind.splitlines() if l.startswith("|") and "Break" in l)
+        self.assertIn("answers log", brk)
+        self.assertIn("transcript", brk)
+        run = (PLUGIN / "processes/workshop/skills/run-workshop/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("-transcript.md", run)
+
     def test_the_journey_hands_its_workshop_to_plan_workshop(self):
         steer = (PLUGIN / "processes" / "state-of-the-nation" / "skills" / "state-of-the-nation" / "SKILL.md").read_text(
             encoding="utf-8")

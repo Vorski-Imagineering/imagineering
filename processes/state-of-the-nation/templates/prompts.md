@@ -17,7 +17,7 @@ How the work moves from sources to the published report:
 | 2. Reflect | the five questions, the baseline | one approved **response** per person | the team, each person's once they've given their own |
 | 3. Points | every response, the record's points | **points**: one idea each, tagged by question and by who | the synthesiser |
 | 4. Theme map | the points | **themes**, sorted into shared, emerging, explore and gaps | the team (internal) |
-| 5. Report v1 | the theme map, the baseline | the **report** (public), the **exploration notes** and the **workshop agenda** | the team, then the public |
+| 5. Report v1 | every response, the theme map, the baseline | **two drafts** of the **report** (public) for the lead to choose from, the **exploration notes** and the **workshop agenda** | the team, then the public |
 | 6. Workshop | the answers, report v1 | the answers discussed question by question, the **changes** to the report and each member's **endorsement** | the team |
 | 7. Report v2 | report v1, the workshop | the **endorsed report** | the team, then the public |
 
@@ -154,12 +154,16 @@ First load the project's voice (`python3 .imagineering/holon prompt voice`), the
 our story; the writing prompts carry the sentence and paragraph rules. Where they differ from what follows,
 this journey's rules win.
 
-Write the richest shared public story the theme map allows: who we are, where we've come from, where we're
-heading and how others can take part. This is outward communication at the level of vision and dreams. It
-is not a strategy, a plan, a roadmap or a set of KPIs.
+Write the richest shared public story the members' own words allow: who we are, where we've come from, where
+we're heading and how others can take part. This is outward communication at the level of vision and dreams.
+It is not a strategy, a plan, a roadmap or a set of KPIs.
 
-- **Write each section from the themes that feed it** (the table at the top). Facts come from the baseline;
-  meaning comes from the people.
+- **Write each section from the members' own answers to the question that feeds it** (the table at the top):
+  every response, read word for word, and in the workshop the answers log (`<page>-answers.md`) and the
+  transcript (`<page>-transcript.md`). The theme map is your checklist, not your source: it says what must be
+  covered and how much weight each part gets (shared direction leads, a minor point never opens a
+  paragraph). Facts come from the baseline; meaning and wording come from the people. A report written from
+  summaries of summaries comes out flat, and loses the team's strongest lines.
 - **Shared direction** is stated plainly, in the team's "we". It is the report's backbone.
 - **Emerging possibilities** are written as explorations or invitations to shape them with us, never as
   "we will".
@@ -173,11 +177,24 @@ is not a strategy, a plan, a roadmap or a set of KPIs.
 - **Ambitions are ambitions, not promises.** Invent no commitment, number or date. A target that slipped in
   ("three new clients by June") becomes an aspiration ("our work reaching new organisations"), unless the
   team keeps it in the workshop.
-- **Quote nobody.** Write in the team's voice, not in sentences lifted from anyone's answers.
+- **Quote two to five members by name in the whole report**, each a short line in their own words, the ones
+  that carry the year best. Mark each as `<q data-by="<person id>">…</q>` with their name beside it, so the
+  publish check knows whose words they are. Everything else is written in the team's "we". Never quote the
+  exploration notes or a view parked there, and never put one person's words under another's name.
 - **Length:** about a hundred words a section in the short form that goes in the PDF. Anything richer goes in
   `web-only` paragraphs, for the web report.
 - **Trace it:** behind each paragraph, a comment naming the themes it was built from, so the editor can say
   in the workshop where it came from.
+
+**Write two drafts with different shapes, in parallel**, so the lead chooses the shape in a minute rather
+than reading one draft and imagining another:
+
+- **Shape A** follows the five questions: the template's sections in order.
+- **Shape B** is a call-to-action arc: it opens on the invitation, gives the year as the evidence, and ends
+  on the direction as the ask.
+
+Both keep the five sections, their ids and their `data-section` numbers, because the workshop's change log
+and the endorsement grid point to them. Only the draft the lead chooses is kept.
 
 Mark the three to five places where answers differed most or were thin. Frame each as a concrete question
 for the workshop, not a general topic.
@@ -189,7 +206,9 @@ how they could take part.
 
 The workshop goes through everyone's answers question by question first (the workshop kind's agenda); the
 report comes after that discussion. On its review slide (report v1 live in a frame, then feedback in
-rounds until everyone endorses), and when you write v2 from the workshop, you hold the pen on the report. Only you change the report file. Work one section at a time,
+rounds until everyone endorses), and when you write v2 from the workshop, you hold the pen on the report.
+When you write from the workshop, the answers the room agreed are the backbone (what to say and what to weigh),
+and the answers log and the transcript give the wording, the members' own words as pass 3 says. Only you change the report file. Work one section at a time,
 through three lenses: **recognition** (is this us?), **enrichment** (what
 would make it richer or truer?) and **endorsement** (are we happy to say this publicly?).
 

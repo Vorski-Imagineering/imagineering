@@ -191,6 +191,32 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("from demo:response/ben-answers", out)
 
+    def test_a_member_quoted_by_name_in_their_own_words_passes(self):
+        # Issue 89: report v1 quotes two to five members by name, marked with who said it.
+        self.write_report(CLEAN.replace("</main>", f'<p>Ana: <q data-by="ana">{ANA_SAYS}</q></p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 0, out)
+        self.assertIn("PASS  word for word", out)
+
+    def test_a_quote_marked_with_someone_else_is_caught(self):
+        self.write_report(CLEAN.replace("</main>", f'<p>Ben: <q data-by="ben">{ANA_SAYS}</q></p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 1, out)
+        self.assertIn("from demo:response/ana-answers", out)
+
+    def test_a_parked_sentence_inside_a_quote_is_still_caught(self):
+        self.write_report(CLEAN.replace("</main>", f'<p>Ana: <q data-by="ana">{PARKED}</q></p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"from {FOLDER}/exploration-notes.md", out)
+
+    def test_a_quote_does_not_cover_the_same_words_copied_outside_it(self):
+        self.write_report(CLEAN.replace("</main>", f'<p>Ana: <q data-by="ana">{ANA_SAYS}</q></p>'
+                                                   f'<p>{ANA_SAYS}</p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 1, out)
+        self.assertIn("from demo:response/ana-answers", out)
+
     def test_json(self):
         self.endorse("ana")
         self.endorse("ben")
