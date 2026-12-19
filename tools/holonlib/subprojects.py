@@ -26,7 +26,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
-from . import datafile, layout, model
+from . import datafile, layout, model, queries
 
 NAME = "sub-projects.js"
 PORTFOLIO = "portfolio.json"
@@ -231,7 +231,14 @@ def imagineering(folder):
     holon = _holon(folder) if layout.exists(folder) else None
     if holon is None:
         return None
-    open_flows = sum(1 for r in _records(folder, layout.runs(folder)) if r.get("band") != "finished")
+    runs = _records(folder, layout.runs(folder))
+    open_flows = sum(1 for r in runs if r.get("band") != "finished")
+    people = [{k: p[k] for k in ("id", "name", "github") if p.get(k)}
+              for p in _records(folder, layout.people(folder))]
+    try:  # the page works out "overdue" itself: this file can be days old
+        waiting = [{k: v for k, v in item.items() if k != "overdue"} for item in queries.owed(runs)]
+    except (KeyError, TypeError, AttributeError):  # a damaged runs file mustn't stop the parent's pages
+        waiting = []
     document_types = {"document"} | {e.get("id") for e in _records(folder, layout.IMAGINEERING / "catalogue.js")
                                       if e.get("kind") == "type" and e.get("document")}
     open_todos = documents = 0
@@ -243,7 +250,8 @@ def imagineering(folder):
                 documents += 1
     return {"name": holon.get("name"), "short": holon.get("short"), "kind": holon.get("kind"),
             "description": holon.get("description"), "release": holon.get("plugin_version"),
-            "flows": open_flows, "todos": open_todos, "documents": documents}
+            "flows": open_flows, "todos": open_todos, "documents": documents,
+            "people": people, "waiting": waiting}
 
 
 def _dashboard(folder, path):

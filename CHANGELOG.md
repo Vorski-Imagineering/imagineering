@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: what waits on you in sub-projects shows on the parent's pages
+
+- A parent project's Home now lists, under "Waiting on you", an "In sub-projects" part: each open flow step
+  owed by you in a sub-project checked out on this computer, with the sub-project's name linking to its own
+  dashboard, and a line saying when the sub-projects were last looked at. The count includes them. The
+  Sub-projects page's card says "<n> waiting on you". You are matched in each sub-project the way
+  `holon.py waiting --sub-projects` does it (GitHub username, then id, then name).
+- The viewer's `sub-projects.js` (never committed) carries each Imagineering sub-project's people and what
+  waits in it. It is rewritten when the parent changes, not when a sub-project does.
+- Projects need to sync to get the new pages.
+
 ## 19 December 2026: a finished flow stays finished
 
 - A finished flow (a seed parked, dropped or grown into its own project, an idea decided) now stays finished
