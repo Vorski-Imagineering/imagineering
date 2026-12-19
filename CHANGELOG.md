@@ -10,6 +10,13 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: `changes --since` and `find --since` compare a time as a moment (#119)
+
+- `holon changes --since` and `holon find --since` given a time with its offset (2026-12-08T21:00:00+00:00)
+  now compare moments, so an action logged at 22:00+02:00 (20:00 UTC) is no longer counted as after 21:00
+  UTC. A time with no offset is read in this computer's zone. A plain date keeps its meaning, from that day
+  on as each writer's clock showed it. Read-only; no data changes and no sync is needed for pages.
+
 ## 19 December 2026: the State of the Nation report shows the year in numbers
 
 - New read-only command `holon year-stats [--year YYYY] [--repo PATH ...] [--milestone YYYY-MM-DD:label ...]

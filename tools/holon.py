@@ -26,6 +26,7 @@ from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
 FIXED_FIELDS = ("id", "created", "type")
+SINCE_HELP = "YYYY-MM-DD, or a time with its offset (2026-12-08T21:00:00+00:00)"
 
 
 class Usage(Exception):
@@ -1184,13 +1185,14 @@ def build_parser():
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("find", parents=[common], help="find runs, artifacts and people")
-    for option in ("--type", "--state", "--band", "--person", "--since", "--text"):
+    for option in ("--type", "--state", "--band", "--person", "--text"):
         p.add_argument(option)
+    p.add_argument("--since", help=SINCE_HELP)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_find)
 
     p = sub.add_parser("changes", parents=[common], help="logged changes since a date")
-    p.add_argument("--since", required=True, help="YYYY-MM-DD")
+    p.add_argument("--since", required=True, help=SINCE_HELP)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_changes)
 
