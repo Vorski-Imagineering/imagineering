@@ -31,6 +31,8 @@ Ask, in one go and conversationally:
 - whether it is a **project**, a **programme** or an **organisation**, and whether it sits under a parent repository;
 - one sentence on what it is for.
 
+When the folder is not a Git repository but holds checked-out repositories (an organisation's folder that is to become their parent), use new-repo's *An existing folder that holds other repositories* instead: it makes the repository on GitHub, keeps the checkouts out of Git and lists them as sub-projects.
+
 Then:
 1. `python3 <plugin>/tools/holon.py init --name "<name>" --short <short> --kind <kind> --description "<sentence>" [--parent <short>] --plugin <plugin> --why "<their words on why>"`. This makes the records, writes `.imagineering/holon` and the Git settings, builds the pages, and offers the plugin to whoever opens the project in Claude Code (`.claude/settings.json`) or Codex (`.agents/plugins/marketplace.json` and `.codex/config.toml`).
 2. Add the person at the keyboard: `python3 .imagineering/holon add person --name "<name>" --organisation "<organisation>" --role "<a sentence on their role>" --why "starting the project"`, then `python3 .imagineering/holon whoami <their id>`. Ask about the other people when they come up, not now.

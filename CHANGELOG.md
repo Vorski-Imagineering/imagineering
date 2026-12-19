@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: a folder that holds repositories can become their parent project
+
+- `new-repo` now makes an existing folder that already holds checked-out repositories (an organisation's
+  folder, say) into a project of its own, as their parent. Before, it stopped because the folder existed and was
+  not empty, and the repository, its link to GitHub and an ignore list had to be made by hand. It makes the
+  repository on GitHub without cloning, starts Git in the folder, writes an allow-list `.gitignore` before
+  `init` (everything at the top of the folder is ignored except the project's own files and any the person
+  names), lists each checkout found as a sub-project (leaving out extra worktrees, local-only repositories and
+  second copies, and saying why), and checks no checkout is staged before the first commit. A repository cloned
+  into the folder later stays out of Git. `start-project`'s "A new project" points to it for this case.
+- No data-format change and no sync needed: skills are read from the installed plugin.
+
 ## 19 December 2026: a finished flow stays finished
 
 - A finished flow (a seed parked, dropped or grown into its own project, an idea decided) now stays finished
