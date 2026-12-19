@@ -10,6 +10,14 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: check the release before copying prompts in from another project
+
+- **Project instructions (`AGENTS.md`):** the **Shared prompts** paragraph now says that before copying prompts,
+  skills or templates in from another project, the assistant runs `holon version`; if the project is behind the
+  installed plugin, it offers the upgrade first, then checks whether the plugin already carries the work before
+  copying anything. Projects get it in their `AGENTS.md` on their next `sync` (or `upgrade`); no data-format
+  change.
+
 ## 19 December 2026: State of the Nation report v1 is written from the members' own words
 
 - Report v1 is now written from each member's own answers (and, in the workshop's break, from the answers

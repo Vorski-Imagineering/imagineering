@@ -83,6 +83,12 @@ class PromptsTest(ProjectCase, unittest.TestCase):
         agents = (PLUGIN / "project" / "AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("copied from the plugin", agents)
 
+    def test_agents_says_check_the_release_before_copying_from_another_project(self):
+        agents = (PLUGIN / "project" / "AGENTS.md").read_text(encoding="utf-8")
+        paragraph = next(p for p in agents.split("\n\n") if p.startswith("**Shared prompts:**"))
+        self.assertIn("Before copying prompts, skills or templates in from another project", paragraph)
+        self.assertIn("holon version", paragraph)
+        self.assertNotIn("copied from the plugin", paragraph)
 
     def test_transcript_summaries_are_our_own_by_kind_and_name_their_prompt(self):
         prompt = (PLUGIN / "prompts" / "transcript-summary.md").read_text(encoding="utf-8")
