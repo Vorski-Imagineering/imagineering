@@ -399,6 +399,22 @@ class SkillsTest(unittest.TestCase):
         questions = (folder / "templates" / "questions.md").read_text(encoding="utf-8")
         self.assertEqual(sum(1 for line in questions.splitlines() if line[:3] in {f"{n}. " for n in range(1, 6)}), 5)
 
+    def test_a_missing_address_is_looked_for_in_the_senders_sent_mail(self):
+        # One shared rule (#59): the address list, then the sender's own sent mail on their yes, then the sender.
+        settings = (PLUGIN / "skills" / "settings" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("## When an address is missing", settings)
+        rule = settings.split("## When an address is missing", 1)[1].split("\n## ", 1)[0]
+        for needed in ("sent mail", "settings --file contacts set", "yes"):
+            self.assertIn(needed, rule)
+        remind = (PLUGIN / "skills" / "remind" / "SKILL.md").read_text(encoding="utf-8")
+        steer = (PLUGIN / "processes" / "state-of-the-nation" / "skills" / "state-of-the-nation" / "SKILL.md").read_text(
+            encoding="utf-8")
+        for text in (remind, (PLUGIN / "skills" / "invite-member" / "SKILL.md").read_text(encoding="utf-8"), steer):
+            self.assertIn("When an address is missing", text)
+        self.assertNotIn("ask the sender for it once and store it there", remind)
+        invitation_step = steer.split("4. **The invitation.**", 1)[1].split("5. **Check**", 1)[0]
+        self.assertIn("deadline", invitation_step)
+
     def test_document_on_screen_and_interviewer_mode(self):
         run = (PLUGIN / "processes" / "workshop" / "skills" / "run-workshop" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ("## Question slides", "## Reviewing a document, in rounds, until we agree", "**a break**, never in their place",
