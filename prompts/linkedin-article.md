@@ -87,7 +87,7 @@ The same rules as the build-in-public prompt, checked on every draft:
 - **Undecided things as decided.**
 - **Contact details, or links to private repositories or dashboards.**
 
-Run `python3 .imagineering/holon guard scan-text` on the draft. Under the draft, list for the author:
+Pass the draft through the guard, `python3 .imagineering/holon guard scan-text < <draft file>`. Under the draft, list for the author:
 - what you left out;
 - every claim that rests on research, and how strong that research is;
 - anything you weren't sure about.

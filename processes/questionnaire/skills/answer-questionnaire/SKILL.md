@@ -15,7 +15,7 @@ of the Nation (`<step>` below).
 2. **Set the scene** in two lines: what it is for, how many questions, and that they can skip any or stop and come back.
 3. **One question at a time.** Ask it with its help line. Take their answer as they give it. If it is unclear, ask one follow-up at most. If they want to skip, record the answer as empty. Don't argue, don't steer, don't add your own view.
 4. **Read it back** at the end, all answers together. Tidy wording only with their say-so; their words stay theirs.
-5. **Check for anything sensitive:** pass the answers through `python3 .imagineering/holon guard scan-text`. If it flags something (a phone number, an email), ask them to leave it out.
+5. **Check for anything sensitive:** pass the answers through the guard, `echo "<answers>" | python3 .imagineering/holon guard scan-text` (it reads stdin and takes no file names). If it flags something (a phone number, an email), ask them to leave it out.
 6. **Record the response** and give the step:
 
 ```bash

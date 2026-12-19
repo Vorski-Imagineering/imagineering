@@ -30,7 +30,7 @@ python3 .imagineering/holon check
 
 Mark the phase done in the plan file's Phases table.
 
-6. **Check sensitivity:** `python3 .imagineering/holon guard scan-text` on new text, or rely on the pre-commit check.
+6. **Check sensitivity:** pipe the new files through the guard, `cat <files> | python3 .imagineering/holon guard scan-text` (it reads text on stdin and takes no file names), or rely on the pre-commit check.
 7. **Push.** Commit with a plain message saying what the phase produced, push to main, and say in a line what went. If the push is refused, pull, merge with care, and push again.
 8. **Say what is next:** the next phase, the gaps found (weak sources, figures to check), and any new leads. Leads that change the plan go back to the person as a proposal.
 
@@ -39,9 +39,11 @@ Mark the phase done in the plan file's Phases table.
 When the phases are done (or the person says enough):
 
 1. Write what the set shows in the index: a short proposed reading, the weakest items, and what to do next.
-2. Record it as a `summary` (`--step bring-together`), and follow-ups as to-dos only when the person agrees to them.
-3. Close the step: `python3 .imagineering/holon give <run id> bring-together --artifact <summary id> --why "..."`. Close the research step with `step <run id> research --band finished --state "<how it ended>" --why "..."`.
-4. Push, and offer a check-in.
+2. Close the research step: `python3 .imagineering/holon step <run id> research --band finished --state "<how it ended>" --why "..."`. This does not open the next step.
+3. Open this step: `python3 .imagineering/holon step <run id> bring-together --why "..."`. Until it is open, handing in the summary is refused ("hasn't started yet").
+4. Record what you wrote as a `summary` (`--step bring-together`), and follow-ups as to-dos only when the person agrees to them.
+5. Give it: `python3 .imagineering/holon give <run id> bring-together --artifact <summary id> --why "..."`.
+6. Push, and offer a check-in.
 
 ## Rules
 
