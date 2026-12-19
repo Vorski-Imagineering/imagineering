@@ -470,6 +470,18 @@ class ApplyTest(GrowCase):
         self.assertNotEqual(self.step("decide")["band"], "finished")
         self.assertEqual(self.step("grow")["band"], "finished")
 
+    def test_grown_seed_keeps_its_outcome_when_decide_is_stepped_later(self):
+        # #105 item 3: Decide left open at apply; a later step and give on it must not lose "grew into …"
+        project = Project(self.root)
+        project.artifacts["decision"] = [d for d in project.artifacts["decision"] if d["id"] != self.decision]
+        project.get(self.RUN)["artifacts"].remove(self.decision)
+        project.save()
+        self.apply()
+        self.ok("step", self.RUN, "decide", "--why", "x")
+        self.ok("give", self.RUN, "decide", "--why", "x")
+        run = Project(self.root).get(self.RUN)
+        self.assertEqual((run["band"], run["state"]), ("finished", "grew into TheCoherenceCompany/riverside-commons"))
+
     def test_apply_refuses_a_parked_or_dropped_seed(self):
         # item 12
         for state in ("parked: waiting for funding", "dropped: someone else does it"):

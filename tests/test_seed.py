@@ -102,5 +102,16 @@ class SeedJourneyCase(ProjectCase, unittest.TestCase):
         self.assertEqual(Project(self.root).get(RUN)["step"], "grow")
 
 
+    def test_share_example_puts_each_share_on_its_own_line(self):
+        lines = SKILL.read_text().splitlines()
+        at = next(i for i, line in enumerate(lines) if 'body="<the body as it was>' in line)
+        self.assertTrue(lines[at + 1].startswith("Shared as a PDF on"), lines[at:at + 2])
+        self.ok("add", "artifact", "--type", "document", "--title", "Concept", "--set", "body=old", "--why", "x")
+        concept = next(d for d in Project(self.root).artifacts["document"] if d["title"] == "Concept")["id"]
+        self.ok("set", concept, "body=old\nShared as a PDF on 1 Jan 2027 with Ana.", "--why", "concept shared")
+        body = Project(self.root).get(concept)["body"]
+        self.assertEqual(body.splitlines(), ["old", "Shared as a PDF on 1 Jan 2027 with Ana."])
+
+
 if __name__ == "__main__":
     unittest.main()

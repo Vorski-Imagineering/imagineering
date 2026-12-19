@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: a finished flow stays finished
+
+- A finished flow (a seed parked, dropped or grown into its own project, an idea decided) now stays finished
+  when someone later gives a part or steps one of its steps: its outcome ("parked: …", "grew into …") is kept.
+  Before, a later `give` or `step` on a flow finished part-way reopened it and replaced its outcome with the
+  step's state. Only `holon step <run> <step> --band active` (or `waiting`) brings a finished flow back, as
+  develop-seed does; `set band=…` still sets the band directly.
+- develop-seed's Share example now puts each share on its own line of the concept's body.
+- No data-format change; projects get this with their next plugin update, with no sync needed (the tools are
+  read from the installed plugin).
+
 ## 19 December 2026: the action log merges in time order across timezones
 
 - When Git merges two people's action logs, the actions are now ordered by the moment they happened,
