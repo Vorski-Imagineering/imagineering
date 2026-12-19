@@ -153,7 +153,7 @@ prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If 
    members' own wording where it is strongest, and quote two to five members by name in the whole report:
    a short line each, marked `<q data-by="<person id>">…</q>` with their name beside it. Never quote the
    exploration notes or put one person's words under another's name. While any member still owes their
-   answers (they answer in the room, say), quote nobody: v1 goes to everyone before the workshop, and the
+   answers (they answer in the room, say), quote nobody, unless the lead lifted the seal: v1 goes to everyone before the workshop, and the
    seal holds until they have given theirs. Ambitions, not promises; no numbers or dates nobody chose.
 4. **Mark the three to five places** where answers differed or were thin: an
    `<aside class="workshop-only to-discuss">` in the section, in both drafts, and the same list under "To discuss in the
@@ -274,7 +274,8 @@ python3 .imagineering/holon give <run id> publish --artifact <report id> --why "
 - Nothing is sent in anyone's name. The invitation, the draft's covering note and reminders are drafts.
 - The exploration notes, the theme map and the answers are the team's. They are never published. The report
   quotes two to five members by name, each in a short line of their own answer, marked with who said it
-  (report v1 sent before the workshop quotes nobody while any member still owes their answers); it
+  (nobody while any member still owes their answers, unless the lead lifted the seal; going on without
+  someone takes out only their quotes); it
   never quotes the exploration notes or the theme map. Only a member's endorsement of the report makes their
   quote public.
 - Facts are cited; gaps are questions. Ambitions are ambitions, not promises.
