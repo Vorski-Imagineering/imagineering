@@ -29,6 +29,14 @@ change it makes, and `migrations.json` lists them in order.
   confetti. Nothing in `pages/` changed and projects need no sync; existing workshop pages keep their own
   scripts.
 
+## 19 December 2026: check the release before copying prompts in from another project
+
+- **Project instructions (`AGENTS.md`):** the **Shared prompts** paragraph now says that before copying prompts,
+  skills or templates in from another project, the assistant runs `holon version`; if the project is behind the
+  installed plugin, it offers the upgrade first, then checks whether the plugin already carries the work before
+  copying anything. Projects get it in their `AGENTS.md` on their next `sync` (or `upgrade`); no data-format
+  change.
+
 ## 19 December 2026: assistants are told how to write time reports
 
 - **Project instructions (`AGENTS.md`):** a new **Time and activities** paragraph says activities are evidence,
