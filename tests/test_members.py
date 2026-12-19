@@ -109,6 +109,17 @@ class StartBlockTest(unittest.TestCase):
             self.assertIn(needed, text)
         self.assertLess(text.index("Follow our team-update and team-emails prompts"), text.index("Check in."))
 
+    def test_start_prompt_does_not_say_private(self):
+        # A public repository (a website project) is joined the same way: the prompt never calls it private (#43).
+        text = (PLUGIN / "prompts" / "start.md").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?i)private GitHub repository")
+
+    def test_join_project_does_not_call_the_repository_private(self):
+        # The skill serves public repositories too; its description keeps the old trigger phrase (#43).
+        text = (PLUGIN / "skills" / "join-project" / "SKILL.md").read_text(encoding="utf-8")
+        body = text.split("\n---\n", 1)[1]
+        self.assertNotRegex(body, r"(?i)invited to a private")
+
     def test_start_steps_survive_email(self):
         # Numbered list items split by code blocks restart at 1 in email, so the steps are labelled paragraphs.
         start = (PLUGIN / "prompts" / "start.md").read_text(encoding="utf-8").split("## Every time")[0]
