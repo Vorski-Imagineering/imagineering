@@ -60,6 +60,7 @@ class SyncTest(unittest.TestCase):
         self.assertTrue(declared["enabledPlugins"]["imagineering@vorski-imagineering"])
         self.assertEqual(declared["extraKnownMarketplaces"]["vorski-imagineering"]["source"]["repo"],
                          "Vorski-Imagineering/imagineering")
+        self.assertTrue(declared["extraKnownMarketplaces"]["vorski-imagineering"]["autoUpdate"])
         marketplace = json.loads((self.root / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(marketplace["name"], "vorski-imagineering")
         imagineering = next(plugin for plugin in marketplace["plugins"] if plugin["name"] == "imagineering")

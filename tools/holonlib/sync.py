@@ -388,7 +388,7 @@ def page_problems(root):
 
 
 def _declare_claude_plugin(root, changed):
-    """Offer the plugin in Claude Code, leaving other settings and its chosen update policy alone."""
+    """Offer the plugin in Claude Code with auto-update on, leaving other settings and an explicit update choice alone."""
     path = root / ".claude" / "settings.json"
     try:
         value = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -400,7 +400,9 @@ def _declare_claude_plugin(root, changed):
     plugins = value.setdefault("enabledPlugins", {})
     if not isinstance(markets, dict) or not isinstance(plugins, dict):
         return
-    markets.setdefault(MARKETPLACE, {"source": dict(MARKETPLACE_SOURCE)})
+    entry = markets.setdefault(MARKETPLACE, {"source": dict(MARKETPLACE_SOURCE)})
+    if isinstance(entry, dict):
+        entry.setdefault("autoUpdate", True)  # Claude Code defaults it off for marketplaces that aren't Anthropic's
     plugins[f"{release.NAME}@{MARKETPLACE}"] = True
     _write(path, json.dumps(value, indent=2) + "\n", changed, root)
 
