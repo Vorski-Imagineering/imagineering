@@ -321,6 +321,45 @@ class PagesTest(unittest.TestCase):
         self.assertEqual(out, ["2026-11-29", "2026-12-07", "decisions.html#demo%3Adecision%2Fa",
                                "conversations.html#demo%3Ameeting-notes%2Fn"])
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_same_person_on_the_page_matches_the_command_line(self):
+        out = self.run_hp(
+            "(function(){const me={id:'vladimir-dolejs',name:'Vladimír Dolejš',github:'Vlad-A'};"
+            "const id=p=>{const f=HP.samePerson(p,me);return f?f.id:null};"
+            "return [id([{id:'v',name:'V',github:'vlad-a'}]),id([{id:'x',name:'Vladimir  Dolejs'}]),"
+            "id([{id:'x',name:'Someone'}]),id([{id:'a',name:'Vladimir Dolejs'},{id:'b',name:'vladimír dolejš'}]),"
+            "(HP.samePerson([{id:'h',name:'\u05e9\u05dc\u05d5\u05dd'}],{name:'\u05e9\u05c1\u05b8\u05dc\u05d5\u05b9\u05dd'})||{}).id]})()")
+        self.assertEqual(out, ["v", "x", None, None, "h"])
+        from holonlib import subprojects  # the command line folds the same Hebrew points away
+        self.assertEqual(subprojects.same_person([{"id": "h", "name": "\u05e9\u05dc\u05d5\u05dd"}],
+                                                 {"name": "\u05e9\u05c1\u05b8\u05dc\u05d5\u05b9\u05dd"})["id"], "h")
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_what_waits_on_you_in_sub_projects(self):
+        def sub_waiting(here=True, me="'vd'"):
+            return self.run_hp(
+                "(function(){ctx.window.HOLON.data('people',[{id:'vd',name:'Vladimír Dolejš',github:'Vlad-A'},"
+                "{id:'zoe',name:'Zoe'}]);"
+                "ctx.window.HOLON.data('sub-projects',[{about:true,source:'record',checked:'2026-12-18T10:00:00+00:00'},"
+                "{name:'Fund',path:'Fund',listed:true,here:" + ("true" if here else "false") + ","
+                "imagineering:{people:[{id:'v',name:'V',github:'vlad-a'}],waiting:["
+                "{person:'v',run_title:'Q',step_name:'Draft',asked:'the questions',due:'2000-01-01'},"
+                "{person:'other',run_title:'R',step_name:'Answer',asked:'answers'}]}}]);"
+                "return HP.subWaiting(" + me + ").map(w=>[w.sub.name,w.item.run_title,w.overdue])})()")
+        self.assertEqual(sub_waiting(), [["Fund", "Q", True]])
+        self.assertEqual(sub_waiting(here=False), [])
+        self.assertEqual(sub_waiting(me="null"), [])
+        self.assertEqual(sub_waiting(me="'zoe'"), [])
+
+    def test_home_and_sub_projects_page_draw_what_waits_in_sub_projects(self):
+        index = (PAGES / "index.html").read_text(encoding="utf-8")
+        self.assertIn("HP.subWaiting(", index)
+        self.assertIn("In sub-projects", index)
+        self.assertIn("Sub-projects last looked at", index)
+        projects = (PAGES / "projects.html").read_text(encoding="utf-8")
+        self.assertIn("HP.subWaiting(", projects)
+        self.assertIn("waiting on you", projects)
+
     def test_sample_project_passes_check(self):
         from tests import make_sample
 

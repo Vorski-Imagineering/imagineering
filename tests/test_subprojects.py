@@ -260,7 +260,8 @@ class WorkInSubProjectsTest(_Parent):
 
     def child(self, folder, name, short, person_name, github=None, todo=None):
         child = checkout(self.root / folder)
-        code, _, err = cli(child, "init", "--name", name, "--short", short, "--kind", "project", "--why", "start")
+        code, _, err = cli(child, "init", "--name", name, "--short", short, "--kind", "project",
+                           "--plugin", str(PLUGIN), "--why", "start")
         self.assertEqual(code, 0, err)
         if person_name:
             args = ["add", "person", "--name", person_name, "--organisation", "Org", "--role", "lead", "--why", "x"]
@@ -303,6 +304,25 @@ class WorkInSubProjectsTest(_Parent):
         data = json.loads(out)
         self.assertEqual([s["name"] for s in data["sub_projects"]], ["Fund", "Institute", "Village"])
         self.assertFalse(data["sub_projects"][2]["member"])
+
+    def test_the_page_file_carries_what_waits_in_a_sub_project(self):
+        fund = self.root / "Fund"
+        person = [r for r in datafile.read(fund / layout.people(fund))[1] if r.get("name") == "V. Dolejš"][0]["id"]
+        code, _, err = cli(fund, "start-run", "questionnaire", "--title", "Lunch questionnaire",
+                           "--participants", person, "--why", "x", who=person)
+        self.assertEqual(code, 0, err)
+        code, _, err = self.sub("list")
+        self.assertEqual(code, 0, err)
+        _, subs = self.seen()
+        info = subs["Fund"]["imagineering"]
+        self.assertEqual([(i["person"], i["run_title"]) for i in info["waiting"]], [(person, "Lunch questionnaire")])
+        self.assertNotIn("overdue", info["waiting"][0])
+        self.assertIn({"id": person, "name": "V. Dolejš", "github": "vlad-a"}, info["people"])
+
+    def test_a_sub_project_with_nothing_owed_says_so(self):
+        self.sub("list")
+        _, subs = self.seen()
+        self.assertEqual(subs["Village"]["imagineering"]["waiting"], [])
 
     def test_without_the_option_nothing_changes(self):
         out = cli(self.root, "waiting", "--person", self.me)[1]

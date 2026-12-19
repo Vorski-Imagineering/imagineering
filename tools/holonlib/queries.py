@@ -16,9 +16,15 @@ def _name(project, person_id):
 
 
 def waiting(project, person=None):
-    today = model.today()
+    return owed(project.runs, person)
+
+
+def owed(runs_list, person=None, today=None):
+    """The parts owed in open steps of these runs (all people, or one person's), overdue first, then by due
+    date. Takes run records, so a sub-project's runs read from its file give the same items."""
+    today = today or model.today()
     items = []
-    for run in project.runs:
+    for run in runs_list:
         if run.get("band") == "finished":
             continue
         for step in run.get("steps") or []:
