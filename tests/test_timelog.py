@@ -180,6 +180,70 @@ class ActivityTest(Base):
         data = json.loads(self.run_cli("activity", "list", "--from", "2026-12-09", "--json")[1])
         self.assertEqual([a["id"] for a in data], ["chat:42:7"])
 
+    # -- how each person answered the invitation (#31) --
+
+    def test_attendees_are_written_and_checked(self):
+        code, _, err = self.activity("--attendee", "victor=accepted", "--attendee", "ana=unanswered")
+        self.assertEqual(code, 0, err)
+        [record] = records(self.root, ACT)
+        self.assertEqual(record["attendees"], [{"id": "victor", "response": "accepted"},
+                                               {"id": "ana", "response": "unanswered"}])
+        keys = list(record)
+        self.assertEqual(keys[keys.index("who") + 1], "attendees")
+        self.assertEqual(self.run_cli("check")[0], 0)
+
+    def test_attendee_not_among_the_people_is_refused(self):
+        self.refused(self.activity("--attendee", "zed=accepted"), "zed", "who")
+        self.assertFalse((self.root / ACT).exists())
+
+    def test_unknown_answer_word_is_refused(self):
+        self.refused(self.activity("--attendee", "ana=maybe"), "accepted", "tentative", "declined", "unanswered")
+        self.assertFalse((self.root / ACT).exists())
+
+    def test_attendee_named_twice_is_refused(self):
+        self.refused(self.activity("--attendee", "ana=accepted", "--attendee", "ana=declined"), "twice")
+        self.assertFalse((self.root / ACT).exists())
+
+    def test_attendee_without_equals_is_a_usage_error(self):
+        code, out, err = self.activity("--attendee", "ana")
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("<person>=", err)
+        self.assertFalse((self.root / ACT).exists())
+
+    def test_changed_answers_update_in_place(self):
+        self.activity("--attendee", "ana=unanswered")
+        code, out, err = self.activity("--attendee", "ana=accepted")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Updated", out)
+        [record] = records(self.root, ACT)
+        self.assertEqual(record["attendees"], [{"id": "ana", "response": "accepted"}])
+        self.assertIn("Already recorded, unchanged", self.activity("--attendee", "ana=accepted")[1])
+
+    def test_hand_edited_bad_answer_is_caught_by_check(self):
+        self.activity("--attendee", "ana=accepted")
+        path = self.root / ACT
+        name, recs = datafile.read(path)
+        recs[0]["attendees"][0]["response"] = "maybe"
+        datafile.write(path, name, recs, order=None, compact=True)
+        code, out, _ = self.run_cli("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("attendees", out)
+        recs[0]["attendees"] = 1  # not a list at all: the list still shows the day
+        datafile.write(path, name, recs, order=None, compact=True)
+        code, out, err = self.run_cli("activity", "list", "--from", "2026-12-08")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Team meeting", out)
+
+    def test_list_shows_the_answers(self):
+        self.activity("--attendee", "victor=accepted", "--attendee", "ana=unanswered")
+        out = self.run_cli("activity", "list", "--from", "2026-12-08")[1]
+        self.assertIn("answers: victor accepted, ana unanswered", out)
+
+    def test_activity_without_attendees_is_unchanged(self):
+        self.activity()
+        [record] = records(self.root, ACT)
+        self.assertNotIn("attendees", record)
+
 
 class TimeReportTest(Base):
     def test_a_report_confirmed_in_the_persons_own_session(self):

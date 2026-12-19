@@ -23,6 +23,21 @@ change it makes, and `migrations.json` lists them in order.
   is unchanged. `do-research` says how to keep a page as a source that way, with the original in an
   `originals/` folder the project's `.gitignore` lists. Projects get both with their next plugin update.
 
+## 19 December 2026: activities can say how each person answered the invitation
+
+- An activity may now carry `attendees`, a list of `{"id": <person>, "response": <word>}` saying how some or
+  all of its people answered a meeting's invitation: `accepted`, `tentative`, `declined` or `unanswered`.
+  Every `id` must be one of the activity's own `who`, once; a person with no entry means the answer is not
+  known. `holon activity add` takes `--attendee <person>=<word>` (repeat it for each), and
+  `holon activity list` shows the answers after the people. The same checks run in `holon check`.
+- The field is optional: existing activities stay valid and need no migration (`migrations.json` is
+  unchanged). A teammate on an older plugin sees "fields an activity doesn't have: attendees" from
+  `holon check` until they update the plugin. Their tools keep the field when they rewrite a month's file,
+  but move it to the end of each record, so `holon check` on either side may also report that file as "not
+  in holon.py layout"; once everyone has updated, `holon check --fix` puts it back.
+- Capture jobs should send attendees in a stable order, so capturing a meeting again with the same answers
+  stays "unchanged" rather than counting as an update.
+
 ## 19 December 2026: a finished flow stays finished
 
 - A finished flow (a seed parked, dropped or grown into its own project, an idea decided) now stays finished
