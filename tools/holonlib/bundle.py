@@ -129,9 +129,8 @@ PACKED = re.compile(r'var HOLON_PACKED = "([A-Za-z0-9+/=]*)";')
 
 
 def _packed(text):
-    """The pack's JSON text, gzipped (no timestamp: the same project gives the same file) and base64'd.
-    Level 6: fit() runs after every command, and level 9 takes ~7 times as long for ~4% less."""
-    return base64.b64encode(gzip.compress(text.encode("utf-8"), 6, mtime=0)).decode("ascii")
+    """The pack's JSON text, gzipped (no timestamp: the same project gives the same file) and base64'd."""
+    return base64.b64encode(gzip.compress(text.encode("utf-8"), 9, mtime=0)).decode("ascii")
 
 
 def unpack(html):
