@@ -28,7 +28,7 @@ If nothing is waiting, say so, and mention anything that changed since they were
 When they pick one:
 1. Look up the step's skill: the run's process in `.imagineering/catalogue.js`, its step's `skill`. Hand over to that skill (for a questionnaire, `answer-questionnaire`). It does the work and records the part.
 2. If the step has no skill, do it with them in conversation, keep what they give as an artifact if it is more than a yes (`python3 .imagineering/holon add artifact --type <type> --title ... --run <run> --step <step> --set body="..." --why ...`), then record the part: `python3 .imagineering/holon give <run> <step> --artifact <id> --why "<what they gave>"`.
-3. Say in one line what happens next on that run (who it is still waiting on, or what step comes next).
+3. Say in one line what happens next on that run (who it is still waiting on, or what step comes next). When `give` says a step finished (its line reads `step "<name>" finished; …`: the flow moved to the next step, no step is left, or the flow stays finished), tell them so in those words.
 4. Commit: `git add -A && git commit -m "<Name>'s <part> for <run title>"`. Offer to push, after saying what will go.
 
 ## Rules

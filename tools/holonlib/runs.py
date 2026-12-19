@@ -154,9 +154,12 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
         if band not in model.BANDS:
             raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
         step["band"] = band
-        step["state"] = state or step["state"]
-        if band == "not started" and not state:
-            step["state"] = "not started"
+        if state:
+            step["state"] = state
+        elif band in ("active", "waiting"):
+            step["state"] = derived_state(project, step)  # never "done" on a reopened step
+        else:
+            step["state"] = "done" if band == "finished" else "not started"
     else:
         _refresh_step(project, step, state)
     if step["band"] in ("active", "waiting"):
