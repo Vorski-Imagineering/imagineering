@@ -10,6 +10,21 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: a missing address is looked for in the sender's sent mail
+
+- **One rule for a missing address**, in the `settings` skill (*When an address is missing*): the address list on
+  this computer first; then, when a mail tool for the sender's own mail is already connected, their sent mail to
+  that member, shown with the subject and date of the message each address came from; kept in the address list
+  only on the sender's yes; and only then the sender is asked, once. Nothing found in the mail is written into the
+  repository, and an assistant serving several people (a Who command set) never searches mail.
+  `remind`, `invite-member` and the State of the Nation invitation follow it; before, `remind` asked
+  the sender straight away and the invitation said nothing about addresses.
+- **"Show my contacts"** lists this computer's address list.
+- **The State of the Nation invitation** fills its dates itself: the answers-by date from the flow's deadline, the
+  other days from the suggested calendar counted from it. The lead is asked only for what the flow does not give
+  (no deadline set, the workshop's time), and can still change them.
+- No data-format change; projects get this with their next plugin update.
+
 ## 19 December 2026: create-theme shows the theme from disk, in the pane and in your browser
 
 - `create-theme` step 5 now refreshes the single-file Dashboard (`build-pages`), looks at it in the app's

@@ -39,5 +39,17 @@ Add a row here when a skill needs a new setting, with the exact question to ask.
 - **"What are my settings?"** `python3 .imagineering/holon settings list`, shown as a short list in plain words; mention known settings that aren't set and offer to set them.
 - **"Change my … to …"** Match their words to a known setting, `python3 .imagineering/holon settings set "<Setting>" "<value>"`, read it back with `get`, and say the new value. Setting `Me` also tells the pages who is looking.
 - **"Add Christine's email"** `python3 .imagineering/holon settings --file contacts set "<person id>" "<email>"`.
+- **"Show my contacts"** `python3 .imagineering/holon settings --file contacts list`.
 - **"Forget my …"** Remove the line from the file and say it will be asked again next time.
 - **A secret** (a password, a key): it never goes in settings or anywhere in the repository. Say so, and suggest where it belongs (their password manager, or the tool's own credential store).
+
+## When an address is missing
+
+Any skill that drafts or sends something to a member (`remind`, `invite-member`, the State of the Nation invitation) finds their address this way, in this order:
+
+1. **The address list.** `python3 .imagineering/holon settings --file contacts get "<person id>"`. If it prints an address, use it and ask nothing.
+2. **The sender's own sent mail**, only when a mail tool for the sender's own mail is already connected (connect or install nothing new). Say you are looking in their sent mail, then search only their sent messages to the member, by the member's name as the project's record has it (`python3 .imagineering/holon show <person id>`). Show each address found with the subject and date of the newest message it came from, the newest first when there are several, and ask which to keep, if any. The person at the keyboard is the sender: never search anyone else's mail, so skip this step when `python3 .imagineering/holon settings get "Who command"` prints one (an assistant serving several people from one clone).
+3. **On the sender's yes** to one address: `python3 .imagineering/holon settings --file contacts set "<person id>" "<email>"`, read it back with `get`, and use it. On a no, keep nothing and go on to 4.
+4. **Otherwise**, or with no mail tool: ask the sender for the address once, and keep it the same way.
+
+Never keep an address without the sender's yes, and never write an address, or anything the mail search showed, anywhere in the repository: not in a file, a note or a record. It stays in this computer's address list.
