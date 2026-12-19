@@ -32,6 +32,34 @@ change it makes, and `migrations.json` lists them in order.
   KPIs; targets still are.
 - Projects get it with their next plugin update; reports copied from the template after that carry the block.
 
+## 19 December 2026: the dashboard has an Overview page
+
+- A new standard page, **Overview**, sits in the menu straight after Home (Help follows it and still never
+  folds into More). It shows what the project is, in six parts: Vision, Values, Goals, People, Customers and
+  How we communicate. Five come from one ordinary document, `<documents folder>/overview.md`, found by that
+  file and formatted like any document; People lists everyone recorded in the project, with their role and
+  organisation. A part nobody has written says "Not written yet" and to ask the assistant to fill in the
+  overview. Headings the team adds beyond the six are shown after them. Home is unchanged.
+- A new skill, `overview`, drafts the parts from the project's documents and voice, shows them, and saves the
+  document and records it (`holon add artifact`) only on the person's yes; later it changes only the parts the
+  person approves.
+- Existing projects get the page and the menu link when they update from the plugin (sync). A project that
+  already made its own page named `overview.html` keeps it; the doctor says the standard one isn't built.
+## 19 December 2026: a missing address is looked for in the sender's sent mail
+
+- **One rule for a missing address**, in the `settings` skill (*When an address is missing*): the address list on
+  this computer first; then, when a mail tool for the sender's own mail is already connected, their sent mail to
+  that member, shown with the subject and date of the message each address came from; kept in the address list
+  only on the sender's yes; and only then the sender is asked, once. Nothing found in the mail is written into the
+  repository, and an assistant serving several people (a Who command set) never searches mail.
+  `remind`, `invite-member` and the State of the Nation invitation follow it; before, `remind` asked
+  the sender straight away and the invitation said nothing about addresses.
+- **"Show my contacts"** lists this computer's address list.
+- **The State of the Nation invitation** fills its dates itself: the answers-by date from the flow's deadline, the
+  other days from the suggested calendar counted from it. The lead is asked only for what the flow does not give
+  (no deadline set, the workshop's time), and can still change them.
+- No data-format change; projects get this with their next plugin update.
+
 ## 19 December 2026: create-theme shows the theme from disk, in the pane and in your browser
 
 - `create-theme` step 5 now refreshes the single-file Dashboard (`build-pages`), looks at it in the app's

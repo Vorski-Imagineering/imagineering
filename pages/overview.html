@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can’t read the project’s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Overview</h1>
+  <p class="lede">What this project is: where it is going, what it stands for, who is in it, who it serves and how it talks to them.</p>
+  <div id="sections"></div>
+  <footer class="footer" id="source">People are drawn from the people recorded in the project; the other parts come from the project's overview document once it is written. To write it, ask the assistant in your session: fill in the overview.</footer>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el;
+  HP.masthead("overview.html");
+  /* The six parts, in this order. People comes from the people records; the rest from the overview document. */
+  var SECTIONS = ["Vision", "Values", "Goals", "People", "Customers", "How we communicate"];
+  function key(text) { return String(text || "").trim().toLowerCase(); }
+
+  /* The overview is the document whose files include overview.md at the top of the documents folder: the
+     project's recorded one, else one of the folders a project keeps its documents in by default. */
+  var folders = [].concat(HP.holon().document_folders || []).slice(0, 1);
+  if (!folders.length) folders = ["Documents", "documents", "docs", "doc"];
+  var wanted = folders.map(function (f) { return HP.cleanPath(f + "/overview.md"); });
+  var doc = null, path = null;
+  HP.documents().forEach(function (d) {
+    HP.docFiles(d).forEach(function (p) {
+      if (!doc && wanted.indexOf(HP.cleanPath(p)) >= 0) { doc = d; path = HP.cleanPath(p); }
+    });
+  });
+  var entry = doc ? HP.data("doc-texts").filter(function (t) { return t.id === doc.id; })[0] : null;
+
+  /* The document's formatted text, cut at its level-2 headings: {parts: {key: {name, nodes}}, order}, in the
+     document's order. Blank text between blocks is not text, so a heading with nothing under it stays empty. */
+  function splitParts(nodes) {
+    var parts = {}, order = [], here = null;
+    nodes.forEach(function (node) {
+      if (node.nodeName === "H2") {
+        here = key(node.textContent);
+        if (!parts[here]) { parts[here] = { name: node.textContent.trim(), nodes: [] }; order.push(here); }
+      } else if (here !== null && !(node.nodeType === 3 && !node.textContent.trim())) {
+        parts[here].nodes.push(node);
+      }
+    });
+    return { parts: parts, order: order };
+  }
+  var readable = !!(entry && !entry.missing && !entry.left_out);
+  var split = { parts: {}, order: [] };
+  if (readable) {
+    var holder = document.createElement("div");
+    holder.innerHTML = entry.html;  /* made on this computer from the project's own file, with its text escaped */
+    HP.fixDocLinks(holder, path);
+    split = splitParts(Array.prototype.slice.call(holder.childNodes));
+  }
+  var parts = split.parts, order = split.order;
+
+  var box = document.getElementById("sections");
+  function section(name, body) {
+    box.appendChild(E("section", { "class": "section", id: "part-" + HP.slug(name) }, [E("h2", { "class": "section-title" }, name)].concat(body)));
+  }
+  function notYet() {
+    if (doc && !readable) return [E("p", { "class": "empty" }, "Not shown here: see the note above.")];
+    return [E("p", { "class": "empty" }, "Not written yet"), E("p", { "class": "muted" }, "Ask the assistant to fill in the overview.")];
+  }
+  function written(part) {
+    var text = E("div", { "class": "prose" });
+    part.nodes.forEach(function (n) { text.appendChild(n); });
+    return [text];
+  }
+  function people() {
+    var list = HP.people();
+    if (!list.length) return [E("p", { "class": "empty" }, "Nobody is recorded in the project yet.")];
+    return [E("ul", { "class": "list" }, list.map(function (p) {
+      var about = [p.role, p.organisation].filter(Boolean).join(", ");
+      return E("li", {}, [E("strong", {}, p.name || p.id)].concat(about ? [" — " + about] : []));
+    }))];
+  }
+
+  if (doc && !readable) {
+    box.appendChild(E("p", { "class": "banner" }, !entry ?
+      "The overview\u2019s text isn\u2019t ready on this computer yet. Ask the assistant to show the dashboard, then open this page again." :
+      entry.left_out ?
+      "The overview’s text is left out of the dashboard in one file, to keep it small enough for the app’s preview. Open Dashboard.html in your own browser to read it here." :
+      "The file " + entry.path + " isn’t in this folder. It may not be pulled yet, or it was moved."));
+  }
+  SECTIONS.forEach(function (name) {
+    if (name === "People") return section(name, people());
+    var part = parts[key(name)];
+    section(name, part && part.nodes.length ? written(part) : notYet());
+  });
+  /* Anything else the document holds, under its own heading, after the six. */
+  var known = SECTIONS.map(key);
+  order.forEach(function (k) {
+    if (known.indexOf(k) < 0 && parts[k].nodes.length) section(parts[k].name, written(parts[k]));
+  });
+  if (doc) {
+    var source = document.getElementById("source");
+    source.textContent = "Drawn from the document ";
+    source.appendChild(HP.link(doc.id, doc.title || "Overview"));
+    source.appendChild(document.createTextNode(" and the people recorded in the project. To change a part, ask the assistant in your session: change the overview."));
+  }
+}, { texts: true });
+</script>
+</body>
+</html>

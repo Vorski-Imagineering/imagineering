@@ -634,6 +634,31 @@
     var cut = path.lastIndexOf("/");
     return cut > 0 ? path.slice(0, cut) : "";
   };
+  /* A document's formatted text writes its links and pictures from the document's own folder (path is its file,
+     from the project root): point them from the pages instead, a link to another document at that document's page,
+     and drop any link that isn't a web address, mail or a file in the repository. */
+  HP.fixDocLinks = function (box, path) {
+    var folder = path.indexOf("/") >= 0 ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+    var byFile = {};
+    HP.documents().forEach(function (d) {
+      HP.docFiles(d).forEach(function (p) { byFile[HP.cleanPath(p)] = d; });
+    });
+    function fix(el, attr) {
+      var url = el.getAttribute(attr) || "";
+      if (url.charAt(0) === "#") return;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(url) || /^\/\//.test(url)) {
+        var safe = HP.safeHref(url);
+        if (safe) el.setAttribute(attr, safe); else el.removeAttribute(attr);
+        return;
+      }
+      var cut = url.search(/[?#]/);
+      var target = HP.cleanPath((url.charAt(0) === "/" ? "" : folder) + (cut >= 0 ? url.slice(0, cut) : url));
+      var other = attr === "href" ? byFile[target] : null;
+      el.setAttribute(attr, other ? HP.docHref(other) : HP.fileHref(target) + (cut >= 0 ? url.slice(cut) : ""));
+    }
+    Array.prototype.forEach.call(box.querySelectorAll("a[href]"), function (a) { fix(a, "href"); });
+    Array.prototype.forEach.call(box.querySelectorAll("img[src]"), function (img) { fix(img, "src"); });
+  };
   /* A path from the project root, with ./ and ../ worked out: "Plans/../Notes/a.md" is "Notes/a.md". */
   HP.cleanPath = function (path) {
     var out = [];
@@ -687,6 +712,7 @@
      HP.icon("home") gives one, ready to put before a label; an unknown name gives nothing. */
   var ICONS = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h5v-6h4v6h5V9"/>',
+    overview: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     flows: '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/>' +
       '<path d="M7.5 12H10c2.5 0 3-5 6.6-6.3"/><path d="M10 12c2.5 0 3 5 6.6 6.3"/>',
     chapters: '<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
@@ -724,15 +750,16 @@
     if (document.querySelector && document.querySelector("header.masthead")) return;
     var holon = HP.holon();
     var chapterRun = HP.runs().filter(function (r) { return r.process === "plan-a-chapter"; }).slice(-1)[0];
-    /* Help comes straight after Home and never folds into More, so it is always there to find. */
-    var links = [["index.html", "Home", false, "home"], ["about.html", "Help", false, "help"]];
+    /* Overview comes straight after Home. Help follows, and never folds into More, so it is always there to find. */
+    var links = [["index.html", "Home", false, "home"], ["overview.html", "Overview", false, "overview"],
+                 ["about.html", "Help", false, "help"]];
     if (HP.subProjects().some(function (s) { return s.listed; })) links.push(["projects.html", "Sub-projects", false, "projects"]);
     links.push(["run.html", "Flows", false, "flows"]);
     if (chapterRun) links.push(["chapter-comparison.html", "Chapters", false, "chapters"]);
     links.push(["documents.html", "Documents", false, "documents"],
                ["conversations.html", "Conversations", false, "conversations"],
                ["decisions.html", "Decisions", false, "decisions"], ["todos.html", "To-dos", false, "todos"]);
-    var standard = ["index.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
+    var standard = ["index.html", "overview.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
                     "decisions.html", "todos.html", "activity.html", "time.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();
@@ -774,7 +801,10 @@
       function fold() {
         mainLinks.forEach(function (a, i) { a.hidden = false; spares[i].hidden = true; });
         var shown = mainLinks.length;
-        for (var i = mainLinks.length - 1; i > 1 && over(); i--) { mainLinks[i].hidden = true; spares[i].hidden = false; shown--; }
+        for (var i = mainLinks.length - 1; i > 0 && over(); i--) {
+          if (links[i][0] === "about.html") continue;
+          mainLinks[i].hidden = true; spares[i].hidden = false; shown--;
+        }
         return shown;
       }
       /* Labels beside icons as long as four links still fit that way; fewer (a phone): the compact bar. */
