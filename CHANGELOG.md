@@ -12,9 +12,9 @@ change it makes, and `migrations.json` lists them in order.
 
 ## 19 December 2026: `give` says when it finishes a step
 
-- `holon give` now says when the part it records finishes a step, and where the flow moved: `step "Everyone answers" finished; the flow moved to "Bring the answers together" (open: anyone can do this)`, or `no step is left` when it was the last. Before, it printed only the next step's state, so a step could finish and the flow move on without a word.
+- `holon give` now says when the part it records finishes a step, and where the flow moved: `step "Everyone answers" finished; the flow moved to "Bring the answers together" (open: anyone can do this)`, `no step is left` when it was the last, or `the flow stays finished` for a flow already finished (parked, dropped, grown). Before, it printed only the next step's state, so a step could finish and the flow move on without a word.
 - A step reopened with `holon step <run> <step> --band active` (or `waiting`) and no `--state` now has its state text worked out again from who still owes a part, instead of still reading "done". With `--band finished` and no `--state` it reads "done". A given `--state` always wins.
-- my-part tells the person when their part finished a step and moved the flow.
+- my-part tells the person whenever their part finished a step, in the tool's words.
 - No data-format change; projects get this with their next plugin update, with no sync needed.
 
 ## 19 December 2026: a finished flow stays finished
