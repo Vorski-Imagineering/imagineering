@@ -10,7 +10,7 @@ import holon
 
 CORE = {"start-project", "start-run", "my-part", "run-status", "next-step", "remind", "check-in", "wrap-up", "find",
         "draw-page", "settings", "create-theme", "new-repo", "transcribe", "show-dashboard", "invite-member", "join-project",
-        "sub-projects", "publish-dashboard", "create-voice", "handover", "review-sales-material", "estimate-outreach", "customer-persona", "work-with-personas"}
+        "sub-projects", "publish-dashboard", "create-voice", "handover", "review-sales-material", "estimate-outreach", "customer-persona", "work-with-personas", "overview"}
 PROCESS_SKILLS = {"questionnaire": {"draft-questionnaire", "answer-questionnaire", "summarise-responses"},
                   "meeting": {"plan-agenda", "log-meeting", "summarise-meeting"},
                   "plan-a-chapter": {"plan-chapter", "look-back"},
@@ -120,6 +120,14 @@ class SkillsTest(unittest.TestCase):
         for needed in ("status: template", "prompt voice --plugin", "Who we serve", "Our story in time",
                        "before and after", "explicit yes", "Create `.imagineering/project/prompts/`", "guard scan-all", "Show drafts"):
             self.assertIn(needed, text)
+
+    def test_overview_skill_saves_only_on_yes_through_holon(self):
+        # #75: the overview is a document written on the person's yes and recorded only through holon.py.
+        text = (PLUGIN / "skills" / "overview" / "SKILL.md").read_text(encoding="utf-8")
+        for needed in ("holon add artifact --type document", "guard scan-all", "explicit yes", "overview.md",
+                       "## Vision", "## Values", "## Goals", "## Customers", "## How we communicate"):
+            self.assertIn(needed, text)
+        self.assertNotRegex(text, DATA_FILES)
 
     def test_writing_skills_load_the_voice_first(self):
         steer = (PLUGIN / "processes" / "state-of-the-nation" / "skills" / "state-of-the-nation" / "SKILL.md")

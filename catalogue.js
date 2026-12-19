@@ -930,6 +930,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "overview",
+  "name": "overview",
+  "purpose": "Fill in or change the project's Overview (its vision, values, goals, customers and how it communicates; people come from the project's records), drafted from the project's own documents and voice, shown to the person, and saved only on their yes as one ordinary document the dashboard's Overview page shows."
+},
+{
+  "kind": "skill",
   "id": "publish-dashboard",
   "name": "publish-dashboard",
   "purpose": "Put the project's dashboard online for its team, on Cloudflare Pages behind one shared password, rebuilt on every push to main. The one deliberate, opt-in way to host the dashboard."

@@ -10,6 +10,19 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: the dashboard has an Overview page
+
+- A new standard page, **Overview**, sits in the menu straight after Home (Help follows it and still never
+  folds into More). It shows what the project is, in six parts: Vision, Values, Goals, People, Customers and
+  How we communicate. Five come from one ordinary document, `<documents folder>/overview.md`, found by that
+  file and formatted like any document; People lists everyone recorded in the project, with their role and
+  organisation. A part nobody has written says "Not written yet" and to ask the assistant to fill in the
+  overview. Headings the team adds beyond the six are shown after them. Home is unchanged.
+- A new skill, `overview`, drafts the parts from the project's documents and voice, shows them, and saves the
+  document and records it (`holon add artifact`) only on the person's yes; later it changes only the parts the
+  person approves.
+- Existing projects get the page and the menu link when they update from the plugin (sync). A project that
+  already made its own page named `overview.html` keeps it; the doctor says the standard one isn't built.
 ## 19 December 2026: a missing address is looked for in the sender's sent mail
 
 - **One rule for a missing address**, in the `settings` skill (*When an address is missing*): the address list on
