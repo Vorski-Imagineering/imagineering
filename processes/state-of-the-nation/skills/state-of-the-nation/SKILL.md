@@ -273,8 +273,8 @@ python3 .imagineering/holon give <run id> publish --artifact <report id> --why "
 
 - Nothing is sent in anyone's name. The invitation, the draft's covering note and reminders are drafts.
 - The exploration notes, the theme map and the answers are the team's. They are never published. The report
-  quotes two to five members by name, each in a short line of their own answer, marked with who said it,
-  and nobody while any member still owes their answers; it
+  quotes two to five members by name, each in a short line of their own answer, marked with who said it
+  (report v1 sent before the workshop quotes nobody while any member still owes their answers); it
   never quotes the exploration notes or the theme map. Only a member's endorsement of the report makes their
   quote public.
 - Facts are cited; gaps are questions. Ambitions are ambitions, not promises.
