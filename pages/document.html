@@ -56,26 +56,7 @@ HP.load(function () {
   box.innerHTML = entry.html;  /* made on this computer from the project's own file, with its text escaped */
 
   /* Links and pictures are written from the document's folder: find them from the project root. */
-  var folder = path.indexOf("/") >= 0 ? path.slice(0, path.lastIndexOf("/") + 1) : "";
-  var byFile = {};
-  HP.documents().forEach(function (d) {
-    HP.docFiles(d).forEach(function (p) { byFile[HP.cleanPath(p)] = d; });
-  });
-  function fix(el, attr) {
-    var url = el.getAttribute(attr) || "";
-    if (url.charAt(0) === "#") return;
-    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || /^\/\//.test(url)) {
-      var safe = HP.safeHref(url);
-      if (safe) el.setAttribute(attr, safe); else el.removeAttribute(attr);
-      return;
-    }
-    var cut = url.search(/[?#]/);
-    var target = HP.cleanPath((url.charAt(0) === "/" ? "" : folder) + (cut >= 0 ? url.slice(0, cut) : url));
-    var other = attr === "href" ? byFile[target] : null;
-    el.setAttribute(attr, other ? HP.docHref(other) : HP.fileHref(target) + (cut >= 0 ? url.slice(cut) : ""));
-  }
-  Array.prototype.forEach.call(box.querySelectorAll("a[href]"), function (a) { fix(a, "href"); });
-  Array.prototype.forEach.call(box.querySelectorAll("img[src]"), function (img) { fix(img, "src"); });
+  HP.fixDocLinks(box, path);
   /* A heading that repeats the document's title isn't shown twice. */
   var first = box.firstElementChild;
   if (first && first.tagName === "H1" && first.textContent.trim() === (doc.title || "").trim()) box.removeChild(first);

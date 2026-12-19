@@ -14,7 +14,7 @@ from holonlib import check
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
             "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html",
-            "time.html", "projects.html"}
+            "time.html", "projects.html", "overview.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -55,8 +55,30 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
-        self.assertEqual(labels, ["Home", "Help", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
+        self.assertEqual(labels, ["Home", "Overview", "Help", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
                                   "To-dos", "History", "Time"])
+
+    def test_overview_shows_six_sections_in_order(self):
+        # #75: the Overview page shows the project's six sections, in this order, and says when one is empty.
+        text = (PAGES / "overview.html").read_text(encoding="utf-8")
+        names = ["Vision", "Values", "Goals", "People", "Customers", "How we communicate"]
+        listed = re.search(r"var SECTIONS = \[(.*?)\];", text, re.S)
+        self.assertIsNotNone(listed, "overview.html lists its sections in var SECTIONS")
+        self.assertEqual(re.findall(r'"([^"]+)"', listed.group(1)), names)
+        self.assertIn("Not written yet", text)
+        self.assertIn("Ask the assistant to fill in the overview.", text)
+
+    def test_overview_draws_people_from_records(self):
+        text = (PAGES / "overview.html").read_text(encoding="utf-8")
+        self.assertIn("HP.people()", text)
+        # People is never taken from the document: the page skips a People heading in the text.
+        self.assertRegex(text, r'name === "People"')
+
+    def test_overview_finds_its_document_by_file(self):
+        text = (PAGES / "overview.html").read_text(encoding="utf-8")
+        self.assertIn("overview.md", text)
+        self.assertIn("HP.docFiles(", text)
+        self.assertNotRegex(text, r'\.title\s*===\s*"Overview"')
 
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
