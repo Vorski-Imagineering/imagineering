@@ -18,6 +18,7 @@ doctor checks the things that live in each clone's own Git settings (and so can'
 the pre-commit guard, the merge driver for data files, and who "I" am.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -96,6 +97,21 @@ ALLOW_HEADER = ("# Patterns (regular expressions, one per line) for things the g
 HOOKS_PATH = ".imagineering/hooks"
 LOCAL_HOOK = HOOKS_PATH + "/pre-commit.local"  # the project's own extra check: sync never writes it
 SHIM = ".imagineering/holon"
+# SHA-256 of every earlier version of the launcher and the hook the plugin has shipped, so doctor can tell a
+# project on an older release from a file someone edited. When project/holon or tools/hooks/pre-commit changes,
+# add the hash of the version being replaced; tests/test_sync.py (test_every_earlier_launcher_and_hook_is_listed)
+# fails until it is here.
+EARLIER_RELEASES = {
+    SHIM: {
+        "a78613a6ace4805663972dab0a29856b79b853a1476b4adcc4c16461bad88d94",  # 306db41
+        "87f105a32021f030c066efffc15a00cefaf0c5c27974fbea92f522b27914ba23",  # dc878b1
+        "06cb8eb3f0a67a13109211646221ad864ea7b96bd4ade9b31241bc5bd7ee1c94",  # d4da834
+    },
+    HOOKS_PATH + "/pre-commit": {
+        "8c236a498d772d5a0b430bf9f0b07db9b2c45824d7af96f66a2334575c10676d",  # d4da834
+        "b0f0de5c4ca34787fbdec20a3a227efe7b8277e6111d13fccb85fc61a9e6174f",  # 4afb476
+    },
+}
 GIT_HOOKS = ("applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
              "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout", "post-merge",
              "pre-push", "post-rewrite", "pre-auto-gc", "reference-transaction")
@@ -794,7 +810,12 @@ def doctor(root, fix=False, plugin=None, tidy=False):
         for name, source in ((SHIM, here / "project" / "holon"),
                              (HOOKS_PATH + "/pre-commit", here / "tools" / "hooks" / "pre-commit")):
             mine = root / name
-            if not mine.is_file() or mine.read_bytes() != source.read_bytes():
+            if mine.is_file() and mine.read_bytes() == source.read_bytes():
+                continue
+            if mine.is_file() and hashlib.sha256(mine.read_bytes()).hexdigest() in EARLIER_RELEASES[name]:
+                problems.append(f"{name} is from an earlier Imagineering release than the installed plugin; "
+                                "holon.py upgrade brings the current one.")
+            else:
                 problems.append(f"{name} isn't the one this plugin writes. It runs on every member's computer, so "
                                 f"look at what changed (git log -p {name}) before anything else; holon.py upgrade "
                                 "writes the plugin's own back.")
