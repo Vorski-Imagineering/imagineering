@@ -368,5 +368,19 @@ class SkillsTest(unittest.TestCase):
             self.assertIn(rule, text)
 
 
+class FiguresAndSourcePagesTest(unittest.TestCase):
+    """#65: hand-made diagrams go in figure files, and a saved web page is kept as a text copy."""
+
+    def test_doc_page_points_to_figure_files(self):
+        text = (PLUGIN / "skills" / "doc-page" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(".figures/", text)
+        self.assertIn("<!-- figure:", text)
+        self.assertNotIn("Diagrams are inline SVG in the page", text)
+
+    def test_do_research_keeps_originals_out_of_git(self):
+        text = (PLUGIN / "processes" / "research" / "skills" / "do-research" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("originals/", text)
+
+
 if __name__ == "__main__":
     unittest.main()
