@@ -22,6 +22,13 @@ change it makes, and `migrations.json` lists them in order.
   quote (the `^"b/…"` form) no longer does: write the plain name, as the refusal now shows it.
 - Nothing else the guard refuses changed. Projects need no sync: the guard runs from the plugin.
 
+## 19 December 2026: `changes --since` and `find --since` compare a time as a moment (#119)
+
+- `holon changes --since` and `holon find --since` given a time with its offset (2026-12-08T21:00:00+00:00)
+  now compare moments, so an action logged at 22:00+02:00 (20:00 UTC) is no longer counted as after 21:00
+  UTC. A time with no offset is read in this computer's zone. A plain date keeps its meaning, from that day
+  on as each writer's clock showed it. Read-only; no data changes and no sync is needed for pages.
+
 ## 19 December 2026: an organisation's folder made into a project, five follow-ups
 
 Skill text only (new-repo's *An existing folder that holds other repositories*, and publish-dashboard);

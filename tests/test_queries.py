@@ -1,9 +1,11 @@
 import json
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from tests.support import cli
 from tests.test_runs import RunCase, at
-from holonlib import queries
+from holonlib import datafile, queries
+from holonlib.log import ACTIONS
 from holonlib.project import Project
 
 RUN = "demo:run/goals-questionnaire"
@@ -122,6 +124,58 @@ class ChangesTest(QueryCase, unittest.TestCase):
             self.ok("give", RUN, "answer", "--why", "mine", who="ana")
         changes = queries.changes(self.project(), "2026-12-04")
         self.assertEqual([c["who"] for c in changes], ["ana"])
+
+    def give_answer(self, when, who):
+        with at(when):
+            self.ok("give", RUN, "answer", "--why", "mine", who=who)
+
+    def test_a_time_since_compares_moments_across_offsets(self):
+        self.give_answer("2026-12-08T22:00:00+02:00", "ana")  # 20:00 UTC
+        self.assertNotIn("ana", [c["who"] for c in queries.changes(self.project(), "2026-12-08T21:00:00+00:00")])
+        self.assertIn("ana", [c["who"] for c in queries.changes(self.project(), "2026-12-08T19:00:00+00:00")])
+
+    def test_a_later_offset_is_not_lost(self):
+        self.give_answer("2026-12-08T20:30:00+00:00", "ben")
+        self.assertIn("ben", [c["who"] for c in queries.changes(self.project(), "2026-12-08T22:00:00+02:00")])
+
+    def test_a_plain_date_since_keeps_the_day_as_written(self):
+        self.give_answer("2026-12-08T00:30:00+02:00", "ana")  # 7 December, 22:30 UTC
+        self.assertIn("ana", [c["who"] for c in queries.changes(self.project(), "2026-12-08")])
+
+    def test_a_time_without_offset_is_read_in_this_computers_zone(self):
+        local = datetime(2026, 12, 8, 21, 0).astimezone()
+        far = timezone(timedelta(hours=-11))  # written with an offset far from this computer's, so text and time disagree
+        self.give_answer((local - timedelta(hours=1)).astimezone(far).isoformat(), "ana")
+        self.give_answer((local + timedelta(hours=1)).astimezone(far).isoformat(), "ben")
+        self.assertEqual([c["who"] for c in queries.changes(self.project(), "2026-12-08T21:00:00")], ["ben"])
+
+    def test_an_empty_since_returns_every_action(self):
+        self.give_answer("2026-12-08T22:00:00+02:00", "ana")
+        _, actions = datafile.read(self.root / ACTIONS)
+        self.assertGreater(len(actions), 0)
+        self.assertEqual(len(queries.changes(self.project(), "")), len(actions))
+
+    def test_an_action_time_without_offset_falls_back_to_text(self):
+        self.assertTrue(queries._on_or_after("2026-12-08T22:00:00", "2026-12-08T21:00:00+00:00"))
+        self.assertTrue(queries._on_or_after("not a time", "2026-12-08T21:00:00+00:00"))
+        self.assertFalse(queries._on_or_after("0001-01-01T00:30:00+01:00", "2026-12-08T21:00:00+00:00"))
+
+    def test_find_since_a_time_keeps_records_updated_that_day(self):
+        with at("2026-12-08T10:00:00+00:00"):
+            self.ok("add", "artifact", "--type", "to-do", "--title", "Book the venue", "--why", "agreed")
+        ids = [r["id"] for r in queries.find(self.project(), since="2026-12-08T21:00:00+00:00")]
+        self.assertIn("demo:to-do/book-the-venue", ids)
+
+    def test_the_command_compares_moments_too(self):
+        self.give_answer("2026-12-08T22:00:00+02:00", "ana")
+        code, out, err = cli(self.root, "changes", "--since", "2026-12-08T21:00:00+00:00", "--json")
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("ana", [c["who"] for c in json.loads(out)])
+        code, out, err = cli(self.root, "changes", "--since", "2026-12-08T19:00:00+00:00", "--json")
+        self.assertEqual(code, 0, err)
+        self.assertIn("ana", [c["who"] for c in json.loads(out)])
+        code, out, _ = cli(self.root, "changes", "--help")
+        self.assertIn("offset", out)
 
 
 class SuggestTest(QueryCase, unittest.TestCase):
