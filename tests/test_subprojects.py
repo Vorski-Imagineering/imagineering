@@ -204,7 +204,7 @@ class RecordTest(_Parent):
 
     def test_the_single_file_dashboard_carries_it(self):
         self.sub("add", "--path", "elsewhere", "--name", "Elsewhere", "--why", "x")
-        html = (self.root / bundle.NAME).read_text(encoding="utf-8")
+        html = bundle.unpack((self.root / bundle.NAME).read_text(encoding="utf-8"))
         self.assertIn("projects.html", html)
         self.assertIn('HOLON.data(\\"sub-projects\\"', html)
 

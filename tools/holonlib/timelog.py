@@ -4,7 +4,8 @@ An **activity** is a dated piece of evidence that someone did something: a meeti
 conversation, a check-in. There are many a day, from many sources. They are never confirmed and never
 count as hours; a duration on one is a fact about its source. Its id comes from the source
 (`cal:<event>:<start>`, `git:<org>/<repo>:<sha>..<sha>`), so capturing the same thing twice gives the
-same record, which the capture that wrote it may update in place.
+same record, which the capture that wrote it may update in place. For a calendar meeting, an activity may
+also say how each of its people answered the invitation (`attendees`).
 
 A **time report** is what one person stands behind for one day of theirs: the hours they gave, confirmed
 by them. It is never edited. A correction is a new report whose `replaces` names the one(s) it replaces;
@@ -41,6 +42,8 @@ except ImportError:  # pragma: no cover - Python before 3.9
 
 ACTIVITY_KINDS = ("meeting", "code", "conversation", "document", "idea", "feedback", "coordination",
                   "check-in", "other")
+#: How a person answered a meeting's invitation (the calendar's PARTSTAT; NEEDS-ACTION said as unanswered).
+ATTENDEE_RESPONSES = ("accepted", "tentative", "declined", "unanswered")
 #: Imagineering's evidence words that fit an activity: a system saw it, or a person said so.
 ACTIVITY_EVIDENCE = ("observed", "reported")
 CONFIRMED_HOW = ("telegram-tap", "telegram-reply", "in-session")
@@ -51,6 +54,7 @@ UNALLOCATED = "unallocated"
 WRITTEN_ORDER = ["by", "via", "by_what", "asked_by", "at", "version"]
 CONFIRMED_ORDER = ["how", "at", "by"]
 LINE_ORDER = ["hours", "what", "activities", "goal"]
+ATTENDEE_ORDER = ["id", "response"]
 
 PERSON_RE = re.compile(rf"^{model.PART}$")
 #: emet; victor-vorski (by hand); victor-vorski/claude-code (that person's own agent).
@@ -252,6 +256,7 @@ def activity_problems(record, people):
                 out.append(f"{person!r} is not one of this project's people (add them first)")
         if len(set(who)) != len(who):
             out.append("who names someone twice")
+    out += _attendee_problems(record.get("attendees"), who if isinstance(who, list) else [])
     start, end = record.get("start"), record.get("end")
     start_at, start_day = parse_time(start), parse_day(start)
     if start_at is None and start_day is None:
@@ -289,6 +294,29 @@ def activity_problems(record, people):
     return out
 
 
+def _attendee_problems(attendees, who):
+    """How each of the activity's people answered the invitation: optional, one entry a person at most."""
+    if attendees is None:
+        return []
+    if not isinstance(attendees, list) or not attendees:
+        return ["attendees, when given, should list how one or more of the people answered the invitation"]
+    out, seen = [], set()
+    for entry in attendees:
+        if not isinstance(entry, dict) or set(entry) != set(ATTENDEE_ORDER):
+            out.append(f"attendees: {entry!r} should have exactly an id and a response")
+            continue
+        person, response = entry["id"], entry["response"]
+        if not isinstance(person, str) or person not in who:
+            out.append(f"attendees: {person} is not one of this activity's people (who)")
+        elif person in seen:
+            out.append(f"attendees names {person} twice")
+        else:
+            seen.add(person)
+        if response not in ATTENDEE_RESPONSES:
+            out.append(f"attendees: {person}'s response {response!r} should be one of " + ", ".join(ATTENDEE_RESPONSES))
+    return out
+
+
 def _same_owner(old, new_written):
     """Only the writer that made an activity, with the same job or skill, updates it."""
     w = old.get("written") or {}
@@ -301,6 +329,8 @@ def add_activity(root, people, record):
     problems = activity_problems(record, people)
     if problems:
         raise ValueError("Refused: " + "; ".join(problems))
+    if record.get("attendees") is not None:
+        record["attendees"] = [_ordered(a, ATTENDEE_ORDER) for a in record["attendees"]]
     files = _read_folder(activities_folder(root))
     for path, records in files.items():
         for i, old in enumerate(records):

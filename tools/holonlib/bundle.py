@@ -6,10 +6,13 @@ files next to it. This module writes `Dashboard (single file).html` at the proje
 needs nothing beside it. Each page is shown in a frame made from the packed page, theme, library and data;
 links between pages switch the frame instead of leaving the file.
 
-The Claude desktop app's browser pane opens and reloads a local file only up to 512 KiB (LIMIT). When the
-whole pack would be bigger, the longest documents' text is left out first (their pages say so and link to
-the file), then the theme's pictures, and the note at the top of the file says what was left out:
-`Dashboard.html` in a real browser still shows everything.
+The pack is compressed (gzip, then base64) into the file, and unpacked by the browser's own
+DecompressionStream when the file opens; `unpack(html)` reads it back here. The Claude desktop app's browser
+pane opens and reloads a local file only up to 512 KiB (LIMIT), measured on the compressed file. When even
+that would be bigger, the longest documents' text is left out first (their pages say so and link to the
+file), then the theme's pictures, and the note at the top of the file says what was left out:
+`Dashboard.html` in a real browser still shows everything. A file that still does not fit is written whole,
+and its note says it is too big for the app's preview.
 
 It is built from the project's viewer folder (the pages `build_pages` put there, and the project's own pages
 beside them) and its data files, so it can be rewritten cheaply after any change. It is never committed: the
@@ -18,6 +21,7 @@ root .gitignore block lists it, and it is only written once that line is there.
 from __future__ import annotations
 
 import base64
+import gzip
 import json
 import mimetypes
 import re
@@ -36,7 +40,7 @@ THEME_TAG = re.compile(r'<link rel="stylesheet" href="theme\.css"[^>]*>')
 # more did not (measured 8 Dec 2026).
 LIMIT = 512 * 1024
 TEXT_ORDER = ["id", "path", "missing", "left_out", "html"]
-last_left_out = {}  # what the last write() left out to fit: {"documents": n, "pictures": n}
+last_left_out = {}  # what the last write() left out to fit: {"documents": n, "pictures": n}, "too_big" if still over
 
 RELATIVE_URL = re.compile(r'url\(\s*(["\']?)(?![a-z][a-z0-9+.-]*:|/|#)([^"\')]+)\1\s*\)', re.I)
 
@@ -121,9 +125,19 @@ def _stub(entry):
     return {k: entry[k] for k in ("id", "path") if k in entry} | {"left_out": True}
 
 
-def _js_string(text):
-    """A JSON string literal that is safe inside a <script> element."""
-    return json.dumps(text).replace("</", "<\\/").replace("<!--", "<\\!--")
+PACKED = re.compile(r'var HOLON_PACKED = "([A-Za-z0-9+/=]*)";')
+
+
+def _packed(text):
+    """The pack's JSON text, gzipped (no timestamp: the same project gives the same file) and base64'd."""
+    return base64.b64encode(gzip.compress(text.encode("utf-8"), 9, mtime=0)).decode("ascii")
+
+
+def unpack(html):
+    """The file's HTML with its compressed pack swapped for the plain `var HOLON_PACK = {...};` it was made from."""
+    def plain(match):
+        return "var HOLON_PACK = " + gzip.decompress(base64.b64decode(match.group(1))).decode("utf-8") + ";"
+    return PACKED.sub(plain, html, count=1)
 
 
 def build(root):
@@ -137,41 +151,45 @@ def fit(root):
     Everything goes in when it fits. Otherwise every document's text is first left out, then put back,
     shortest first, while there is room: the most documents stay readable. Only if it still doesn't fit
     without any document's text are the theme's pictures left out, biggest first. A file that still doesn't
-    fit is written whole anyway: a real browser opens it."""
+    fit is written whole anyway, saying so (left_out carries "too_big"): a real browser opens it. Every size
+    is the compressed file's, as it is written."""
     root = Path(root).resolve()
     parts = _parts(root)
     texts = _texts(root)
     html = _assemble(parts, texts)
-    if _size(html) <= LIMIT or not texts and not parts["assets"]:
+    if _size(html) <= LIMIT:
         return html, {}
+    if not texts and not parts["assets"]:
+        left = {"too_big": True}
+        return _assemble(parts, texts, (), left), left
     texts = texts or []
-    long = [e for e in texts if e.get("html")]
-    stubs = [_stub(e) if e.get("html") else e for e in texts]
-    base = _assemble(parts, stubs if texts else None)
-    room = LIMIT - _size(base) - 1024  # a little room for the note that says what was left out
-    cost = {e["id"]: len(_js_string(datafile.dumps("x", [e], order=TEXT_ORDER, compact=True)))
-            - len(_js_string(datafile.dumps("x", [_stub(e)], order=TEXT_ORDER, compact=True))) for e in long}
-    keep = []
-    for entry in sorted(long, key=lambda e: cost[e["id"]]):
-        if cost[entry["id"]] > room:
-            break
-        keep.append(entry["id"])
-        room -= cost[entry["id"]]
-    pictures = []
-    while True:
-        kept = set(keep)
+    long = sorted((e for e in texts if e.get("html")), key=lambda e: len(json.dumps(e["html"])))  # shortest first
+
+    def attempt(keep, pictures=(), **more):
+        kept = {e["id"] for e in long[:keep]}
         chosen = [e if not e.get("html") or e["id"] in kept else _stub(e) for e in texts]
-        left = {"documents": len(long) - len(kept), "pictures": len(pictures)}
-        html = _assemble(parts, chosen if texts else None, pictures, left)
-        if _size(html) <= LIMIT:
-            return html, left
-        if keep:
-            keep.pop()  # the longest one still in
-            continue
-        more = [a for a in parts["assets"] if a not in pictures]
-        if not more:
-            return html, left
-        pictures.append(more[0])
+        left = dict({"documents": len(long) - keep, "pictures": len(pictures)}, **more)
+        return _assemble(parts, chosen if texts else None, pictures, left), left
+
+    # The most documents that fit, shortest first: compressed sizes are not additive, so each count is tried.
+    best = attempt(0)
+    if _size(best[0]) <= LIMIT:
+        low, high = 1, len(long) - 1  # none (0) fits, and all of them did not
+        while low <= high:
+            middle = (low + high) // 2
+            tried = attempt(middle)
+            if _size(tried[0]) <= LIMIT:
+                best, low = tried, middle + 1
+            else:
+                high = middle - 1
+        return best
+    pictures = []
+    for asset in parts["assets"]:
+        pictures.append(asset)
+        best = attempt(0, pictures)
+        if _size(best[0]) <= LIMIT:
+            return best
+    return attempt(0, pictures, too_big=True)
 
 
 def _size(html):
@@ -202,16 +220,34 @@ def _parts(root):
 
 
 def _left_note(left):
-    if not left or not (left.get("documents") or left.get("pictures")):
-        return ""
+    left = left or {}
+    note = ""
     what = []
     if left.get("documents"):
         n = left["documents"]
         what.append(f"the text of its {n} longest document{'s' if n != 1 else ''}")
     if left.get("pictures"):
         what.append("the theme's pictures")
-    return (" To fit the app's preview it leaves out " + " and ".join(what) +
-            "; Dashboard.html, opened in your own browser, shows everything.")
+    if what:
+        note = (" To fit the app's preview it leaves out " + " and ".join(what) +
+                "; Dashboard.html, opened in your own browser, shows everything.")
+    if left.get("too_big"):
+        note += " It is too big for the Claude app's preview even so; open Dashboard.html in your own browser."
+    return note
+
+
+def size_line(left):
+    """The line build-pages prints about what the single file left out or could not fit, or ""."""
+    left = left or {}
+    lines = []
+    if left.get("documents") or left.get("pictures"):
+        lines.append(f"{NAME} is over the app preview's {LIMIT // 1024} KB, so it leaves out "
+                     f"{left.get('documents', 0)} documents' text and {left.get('pictures', 0)} theme pictures; "
+                     "Dashboard.html in a browser shows everything.")
+    if left.get("too_big"):
+        lines.append(f"{NAME} is over the app preview's {LIMIT // 1024} KB even compressed; "
+                     "open Dashboard.html in a browser.")
+    return "\n".join(lines)
 
 
 def _assemble(parts, texts, pictures=(), left=None):
@@ -224,15 +260,9 @@ def _assemble(parts, texts, pictures=(), left=None):
         "base": root.as_uri() + "/",
         "viewer": parts["viewer"].as_uri() + "/",
     }
-    script = "var HOLON_PACK = {" + ",".join(
-        f"{json.dumps(k)}:{_js_string(v) if isinstance(v, str) else _pack_pages(v)}" for k, v in payload.items()
-    ) + "};"
+    script = f'var HOLON_PACKED = "{_packed(json.dumps(payload, ensure_ascii=False))}";'
     return TEMPLATE.replace("{{title}}", _html(parts["title"])).replace("{{made}}", _html(parts["made"])).replace(
         "{{left}}", _html(_left_note(left))).replace("{{pack}}", script).replace("{{app}}", APP)
-
-
-def _pack_pages(pages):
-    return "{" + ",".join(f"{json.dumps(k)}:{_js_string(v)}" for k, v in pages.items()) + "}"
 
 
 def _html(text):
@@ -301,6 +331,7 @@ whenever the project changes here; reopen it to see the latest.{{left}}</div>
 APP = r"""
 (function () {
   var frame = document.getElementById("pack-frame");
+  var HOLON_PACK = null;
   var PAGE = /^(?:\.\/)?([A-Za-z0-9_-]+\.html)(\?[^#]*)?(#.*)?$/;
 
   function split(href) {
@@ -328,35 +359,56 @@ APP = r"""
     frame.srcdoc = compose(to);
   }
 
-  window.HOLON_APP = {
-    open: function (href) {
-      var to = split(href);
-      if (!to) return false;
-      var wanted = "#" + to.page + to.search + to.hash;
-      if (location.hash === wanted) show(to); else location.hash = wanted;
-      return true;
-    }
-  };
-
-  frame.addEventListener("load", function () {
-    var doc = frame.contentDocument;
-    if (!doc) return;
-    if (doc.title) document.title = doc.title;
-    doc.addEventListener("click", function (event) {
-      var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-      if (!a || event.defaultPrevented) return;
-      var href = a.getAttribute("href");
-      if (href.charAt(0) === "#") return;
-      if (window.HOLON_APP.open(href)) { event.preventDefault(); return; }
-      a.setAttribute("target", "_blank");  // the web, mail and project files open outside the frame
-      a.setAttribute("rel", "noopener");
-    });
-  });
-
   function route() {
     show(split(location.hash.slice(1)) || { page: "index.html", search: "", hash: "" });
   }
-  window.addEventListener("hashchange", route);
-  route();
+
+  function start() {
+    window.HOLON_APP = {
+      open: function (href) {
+        var to = split(href);
+        if (!to) return false;
+        var wanted = "#" + to.page + to.search + to.hash;
+        if (location.hash === wanted) show(to); else location.hash = wanted;
+        return true;
+      }
+    };
+
+    frame.addEventListener("load", function () {
+      var doc = frame.contentDocument;
+      if (!doc) return;
+      if (doc.title) document.title = doc.title;
+      doc.addEventListener("click", function (event) {
+        var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+        if (!a || event.defaultPrevented) return;
+        var href = a.getAttribute("href");
+        if (href.charAt(0) === "#") return;
+        if (window.HOLON_APP.open(href)) { event.preventDefault(); return; }
+        a.setAttribute("target", "_blank");  // the web, mail and project files open outside the frame
+        a.setAttribute("rel", "noopener");
+      });
+    });
+
+    window.addEventListener("hashchange", route);
+    route();
+  }
+
+  function cannot() {
+    document.getElementById("pack-note").textContent = "This browser can't open the dashboard in one file; " +
+      "open Dashboard.html in the project folder instead.";
+  }
+
+  // The pack is gzipped and base64'd: unpack it with the browser's own DecompressionStream, then show a page.
+  if (typeof DecompressionStream !== "function" || typeof Response !== "function") { cannot(); return; }
+  var bytes;
+  try {
+    var raw = atob(HOLON_PACKED);
+    bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  } catch (error) { cannot(); return; }
+  new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function (text) {
+    try { HOLON_PACK = JSON.parse(text); } catch (error) { cannot(); return; }
+    start();
+  }, cannot);
 })();
 """
