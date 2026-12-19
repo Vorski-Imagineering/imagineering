@@ -1,6 +1,7 @@
 """Documents/INDEX.md: the project's documents, written from the records."""
 
 import unittest
+from unittest import mock
 
 from tests.support import ProjectCase, cli
 from holonlib import datafile, directory, layout
@@ -126,6 +127,64 @@ class FileCheckTest(DirectoryCase, unittest.TestCase):
     def test_a_recorded_folder_that_is_gone_is_named(self):
         self.add_document(files=["Research/review/"])
         self.assertTrue(any("Research/review/" in p and "isn't there" in p for p in directory.file_problems(self.root)))
+
+    def needs_case_insensitive(self):
+        """Skip unless the file system ignores case, then spell the research folder in small letters
+        (init makes it as Research)."""
+        if not directory._ignores_case(self.root):
+            self.skipTest("file system tells case apart")
+        if (self.root / "Research").is_dir():
+            (self.root / "Research").rename(self.root / "research")
+
+    def test_a_record_in_small_letters_covers_the_capital_default_folder(self):
+        self.needs_case_insensitive()
+        for name in "abcde":
+            self.file(f"research/second-brain/{name}.md")
+        self.add_document(files=["research/second-brain/"])
+        problems = directory.file_problems(self.root)
+        self.assertFalse(any("second-brain" in p for p in problems), problems)
+
+    def test_a_record_in_capitals_covers_a_small_letter_folder(self):
+        self.needs_case_insensitive()
+        self.file("research/x.md")
+        self.add_document(files=["Research/x.md"])
+        self.assertEqual(directory.file_problems(self.root), [])
+
+    def test_unrecorded_file_is_named_as_spelled_on_disk(self):
+        self.needs_case_insensitive()
+        self.file("research/loose.md")
+        problems = directory.file_problems(self.root)
+        self.assertEqual(len([p for p in problems if "research/loose.md" in p]), 1, problems)
+        self.assertFalse(any("Research/loose.md" in p for p in problems), problems)
+
+    def test_case_sensitive_file_system_keeps_exact_matching(self):
+        self.file("Documents/a.md")
+        self.add_document(files=["documents/a.md"])
+        with mock.patch.object(directory, "_ignores_case", return_value=False):
+            problems = directory.file_problems(self.root)
+        self.assertTrue(any("Documents/a.md" in p and "no record" in p for p in problems), problems)
+
+    def test_ignores_case_agrees_with_the_file_system_past_a_broken_link(self):
+        folder = self.root / "probe"
+        folder.mkdir()
+        (folder / "Probe.md").write_text("x", encoding="utf-8")
+        ignores = (folder / "PROBE.md").exists()
+        (folder / "Probe.md").unlink()
+        (folder / "Gone").symlink_to(folder / "nowhere")
+        self.assertEqual(directory._ignores_case(folder), ignores)
+
+    def test_a_folder_found_only_by_the_file_system_is_still_walked(self):
+        self.needs_case_insensitive()
+        self.file("research/loose.md")
+        with mock.patch.object(directory, "_ignores_case", return_value=False):
+            problems = directory.file_problems(self.root)
+        self.assertTrue(any("loose.md" in p and "no record" in p for p in problems), problems)
+
+    def test_ignores_case_writes_nothing(self):
+        self.file("Documents/a.md")
+        before = sorted(p.as_posix() for p in self.root.rglob("*"))
+        directory._ignores_case(self.root)
+        self.assertEqual(sorted(p.as_posix() for p in self.root.rglob("*")), before)
 
     def test_moved_file_names_both_sides_and_the_fix(self):
         self.add_document(files=["Documents/a.md"])

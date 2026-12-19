@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -250,6 +251,38 @@ class SyncTest(unittest.TestCase):
         shim.write_text(shim.read_text(encoding="utf-8") + "\nprint('hello')\n", encoding="utf-8")
         problems, _ = sync.doctor(self.root, fix=True)
         self.assertTrue([p for p in problems if ".imagineering/holon" in p and "git log -p" in p], problems)
+
+    def earlier_version(self, commit, path):
+        return subprocess.run(["git", "-C", str(PLUGIN), "show", f"{commit}:{path}"], capture_output=True,
+                              env=ENV, check=True).stdout
+
+    def assert_called_earlier(self, name, commit, path):
+        self.init()
+        (self.root / name).write_bytes(self.earlier_version(commit, path))
+        problems, _ = sync.doctor(self.root)
+        mine = [p for p in problems if name in p]
+        self.assertTrue([p for p in mine if "earlier Imagineering release" in p], problems)
+        self.assertFalse([p for p in mine if "git log -p" in p], problems)
+
+    def test_doctor_calls_an_earlier_release_launcher_earlier(self):
+        self.assert_called_earlier(".imagineering/holon", "306db41", "project/holon")
+
+    def test_doctor_calls_an_earlier_release_hook_earlier(self):
+        self.assert_called_earlier(".imagineering/hooks/pre-commit", "d4da834", "tools/hooks/pre-commit")
+
+    def test_every_earlier_launcher_and_hook_is_listed(self):
+        for name, path in ((".imagineering/holon", "project/holon"),
+                           (".imagineering/hooks/pre-commit", "tools/hooks/pre-commit")):
+            commits = git(PLUGIN, "log", "--format=%H", "--", path).stdout.split()
+            self.assertGreaterEqual(len(commits), 2, f"only {len(commits)} version(s) of {path} in the history: "
+                                    "the clone is shallow, so the list of earlier releases can't be checked")
+            current = hashlib.sha256((PLUGIN / path).read_bytes()).hexdigest()
+            earlier = sync.EARLIER_RELEASES[name]
+            self.assertNotIn(current, earlier, path)
+            for commit in commits:
+                digest = hashlib.sha256(self.earlier_version(commit, path)).hexdigest()
+                if digest != current:
+                    self.assertIn(digest, earlier, f"{path} as of {commit[:7]} is missing from EARLIER_RELEASES")
 
     def make_old_copy(self):
         """Turn the project into one from before plugin-only-install: copies of the plugin, committed."""
