@@ -72,6 +72,34 @@ class RecordMergeTest(unittest.TestCase):
         self.assertEqual([a["who"] for a in merged], ["victor", "ana", "victor"])
         self.assertEqual(conflicts, [])
 
+    def test_actions_sorted_by_instant_across_offsets(self):
+        ours = [{"when": "2026-12-08T22:00:00+02:00", "who": "victor"}]  # 20:00 UTC
+        theirs = [{"when": "2026-12-08T21:30:00+00:00", "who": "emet"}]
+        merged, conflicts = merge.merge_records([], ours, theirs)
+        self.assertEqual([a["who"] for a in merged], ["victor", "emet"])
+        self.assertEqual(conflicts, [])
+
+    def test_same_instant_ties_break_on_text(self):
+        a = [{"when": "2026-12-08T22:00:00+02:00", "who": "a"}]
+        b = [{"when": "2026-12-08T20:00:00+00:00", "who": "b"}]  # the same instant
+        for ours, theirs in ((a, b), (b, a)):
+            merged, conflicts = merge.merge_records([], ours, theirs)
+            self.assertEqual([r["who"] for r in merged], ["b", "a"])
+            self.assertEqual(conflicts, [])
+
+    def test_unparseable_when_does_not_raise(self):
+        ours = [{"when": "yesterday", "who": "a"}]
+        theirs = [{"when": "2026-12-08T20:00:00+00:00", "who": "b"}]
+        merged, conflicts = merge.merge_records([], ours, theirs)
+        self.assertEqual(sorted(r["who"] for r in merged), ["a", "b"])
+        self.assertEqual(conflicts, [])
+
+    def test_z_suffix_reads_as_utc(self):
+        ours = [{"when": "2026-12-08T21:00:00Z", "who": "a"}]
+        theirs = [{"when": "2026-12-08T22:30:00+02:00", "who": "b"}]  # 20:30 UTC
+        merged, _ = merge.merge_records([], ours, theirs)
+        self.assertEqual([r["who"] for r in merged], ["b", "a"])
+
 
 def git(cwd, *args):
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
@@ -132,6 +160,27 @@ class GitMergeTest(unittest.TestCase):
         whos = [a["who"] for a in datafile.read(self.b / layout.actions(self.b))[1]]
         self.assertIn("ana", whos)
         self.assertIn("victor", whos)
+
+    def test_driver_orders_actions_across_offsets(self):
+        from unittest import mock
+        from holonlib import layout
+        laptop, server = "2026-12-08T22:00:00+02:00", "2026-12-08T21:30:00+00:00"  # 20:00 and 21:30 UTC
+        with mock.patch.dict(os.environ, {"HOLON_NOW": laptop}):
+            self.assertEqual(cli(self.a, "set", "ana", "role=writer", "--why", "laptop")[0], 0)
+        git(self.a, "commit", "-qam", "victor's action")
+        git(self.a, "push", "-q", "origin", "main")
+        with mock.patch.dict(os.environ, {"HOLON_NOW": server}):
+            self.assertEqual(cli(self.b, "set", "ben", "role=reader", "--why", "server", who="ana")[0], 0)
+        git(self.b, "commit", "-qam", "ana's action")
+        git(self.b, "fetch", "-q")
+        result = subprocess.run(["git", "-C", str(self.b), "merge", "-q", "--no-edit", "origin/main"],
+                                capture_output=True, text=True,
+                                env=dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1"))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        whens = [a["when"] for a in datafile.read(self.b / layout.actions(self.b))[1]]
+        self.assertIn(laptop, whens)
+        self.assertIn(server, whens)
+        self.assertLess(whens.index(laptop), whens.index(server))
 
 
 if __name__ == "__main__":

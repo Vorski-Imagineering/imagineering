@@ -8,6 +8,7 @@ kept and the clash is reported, and Git marks the file as conflicted.
 """
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import datafile, model
@@ -103,12 +104,31 @@ def _merge_value(base, ours, theirs, path, conflicts):
     return ours
 
 
+def _when_key(record):
+    """Sort key for a logged action: (the moment in UTC, the time as written).
+
+    Each machine writes its own offset, so the text alone sorts 22:00+02:00 after 21:30+00:00. The text
+    breaks ties so two actions at the same moment written with different offsets keep one order on
+    every machine. Never raises: a time with no offset, or one that does not parse, sorts by its text
+    (inside `git merge` an error would leave the file in conflict).
+    """
+    text = str(record.get("when", ""))
+    instant = text
+    try:
+        value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if value.tzinfo is not None:
+            instant = value.astimezone(timezone.utc).isoformat()
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return (instant, text)
+
+
 def merge_records(base, ours, theirs):
     """Return (merged records, list of clashes in plain words)."""
     conflicts = []
     if all("when" in r and "id" not in r for r in base + ours + theirs) and (ours or theirs):
         merged = _union(base, ours, theirs)
-        merged.sort(key=lambda r: r.get("when", ""))
+        merged.sort(key=_when_key)
         return merged, conflicts
     b = {_key(r): r for r in base}
     o = {_key(r): r for r in ours}
