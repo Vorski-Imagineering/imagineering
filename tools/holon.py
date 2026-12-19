@@ -204,7 +204,7 @@ def cmd_set(args):
     refused = [p for p in decisions.problems(project, wanted) if p not in before]  # older data stays editable
     if refused:
         raise Refused("; ".join(refused))
-    handing_over = ":run/" in record.get("id", "") and "responsible" in change
+    handing_over = ":run/" in record.get("id", "") and "responsible" in change and fields["responsible"]
     if handing_over:
         project.require(fields["responsible"], "person")
     record.update(fields)
