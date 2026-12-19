@@ -37,10 +37,11 @@ Never offered unprompted, and never sent without a yes. When asked:
 - **A PDF:** make the page with `doc-page`, then `python3 .imagineering/holon doc-page --pdf Seeds/<slug>/concept.html`.
 - **A Google Doc**, where that connector exists, made from the concept.
 
-Record what was shared in the concept's `body`, with the date and who it went to. Add to the body, never replace it: read it first with `python3 .imagineering/holon show <concept id>`, and set it to what was there followed by the new sentence (each share keeps its own line):
+Record what was shared in the concept's `body`, with the date and who it went to. Add to the body, never replace it: read it first with `python3 .imagineering/holon show <concept id>`, and set it to what was there followed by the new sentence (each share keeps its own line; a value in double quotes may span lines):
 
 ```bash
-python3 .imagineering/holon set <concept id> body="<the body as it was> Shared as a PDF on <D Mon YYYY> with <who>." --why "concept shared"
+python3 .imagineering/holon set <concept id> body="<the body as it was>
+Shared as a PDF on <D Mon YYYY> with <who>." --why "concept shared"
 python3 .imagineering/holon give <run id> share --artifact <concept id> --why "shared"
 ```
 
