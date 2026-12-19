@@ -119,6 +119,14 @@ class StatsTest(YearStatsCase, unittest.TestCase):
         self.assertEqual([(s["name"], s["total"]) for s in result["sources"]], [("demo", 1)])
         self.assertEqual(result["not counted"], ["website"])
 
+    def test_a_repository_named_in_another_case_is_counted_where_names_ignore_case(self):
+        site = git_repo(self.root / "Website")
+        commit(site, "2026-02-02")
+        if not (self.root / "website").is_dir():
+            self.skipTest("this file system tells names apart by case")
+        result = yearstats.stats(Project(self.root), 2026, repos=["website"])
+        self.assertEqual([s["total"] for s in result["sources"]], [1])
+
 
 def two_sources():
     weeks = yearstats.weeks_of(2026)

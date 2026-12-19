@@ -44,11 +44,11 @@ def week_of(day):
 def _is_own_repo(folder):
     """True when the folder is the top of its own Git repository (not a folder inside another one)."""
     try:
-        top = subprocess.run(["git", "-C", str(folder), "rev-parse", "--show-toplevel"], capture_output=True,
-                             text=True, timeout=30)
+        prefix = subprocess.run(["git", "-C", str(folder), "rev-parse", "--show-prefix"], capture_output=True,
+                                text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return False
-    return top.returncode == 0 and Path(top.stdout.strip()).resolve() == Path(folder).resolve()
+    return prefix.returncode == 0 and not prefix.stdout.strip()  # no path from the top: it is the top
 
 
 def _in_work_tree(folder):
