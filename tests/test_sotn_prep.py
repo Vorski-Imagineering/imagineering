@@ -259,5 +259,35 @@ class PrepSkillTest(unittest.TestCase):
         self.assertIn("where we've pulled in different directions", tmap)
 
 
+
+class YearInNumbersTemplateTest(unittest.TestCase):
+    templates = PLUGIN / "processes" / "state-of-the-nation" / "templates"
+
+    def test_the_report_template_carries_the_year_in_numbers(self):
+        # Issue 68: the report shows the year's counts, each with its source, and the activity chart.
+        page = (self.templates / "report.html").read_text(encoding="utf-8")
+        self.assertIn('class="year-stats"', page)
+        self.assertIn("<!-- stats:", page)
+        self.assertIn("holon year-stats --chart", page)
+        prompts = (self.templates / "prompts.md").read_text(encoding="utf-8")
+        self.assertIn("never round or approximate", prompts)
+        self.assertIn("holon year-stats", prompts)
+        self.assertIn("## Year in numbers", (self.templates / "baseline.md").read_text(encoding="utf-8"))
+        for path in (PLUGIN / "processes" / "state-of-the-nation").rglob("*"):
+            if path.is_file():
+                text = " ".join(path.read_text(encoding="utf-8", errors="replace").split())
+                said = text.count("Plain words, no jargon, no KPIs.")
+                kept = text.count("Plain words, no jargon, no KPIs. Counts of what was done, each with its source, "
+                                  "are not KPIs; targets are.")
+                self.assertEqual(said, kept, f"{path} says \"no KPIs\" without what counts are")
+
+    def test_the_report_templates_top_comment_closes_once(self):
+        page = (self.templates / "report.html").read_text(encoding="utf-8")
+        start = page.index("<!--")
+        top = page[start + 4:page.index("-->", start)]
+        self.assertNotIn("<!--", top)
+        self.assertIn("stats:", top)  # the top comment says where the tiles' sources go
+
+
 if __name__ == "__main__":
     unittest.main()

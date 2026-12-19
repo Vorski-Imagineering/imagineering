@@ -10,6 +10,28 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: the State of the Nation report shows the year in numbers
+
+- New read-only command `holon year-stats [--year YYYY] [--repo PATH ...] [--milestone YYYY-MM-DD:label ...]
+  [--chart FILE] [--json]`: changes per ISO week (commits by author date, merges left out) from the Git
+  history of the project and each sub-project checked out here as a repository of its own, and the year's
+  documents, meeting notes and finished flows, each with its source. A sub-project that is not checked out
+  is named as "not counted". `--chart` writes the report's activity chart: inline SVG bars stacked by source
+  in the theme's colours (four sources in their own colours, a fifth and later summed as "other"), a tooltip per bar, milestone
+  pins, a legend, and the numbers behind it in a folded, web-only table. It refuses a chart file inside
+  `.imagineering/`.
+- The report template's section 2 has four to six number tiles (`class="stat"`, `data-stat`), a line where
+  the chart is pasted, and a `stats:` comment naming each tile's source; the page and its print stylesheet
+  style them, and the report still prints on two pages. Existing reports already copied into projects are
+  unchanged.
+- `holon publish-check` has a new check, `stats`, in draft and full mode: a tile with no source in the
+  page's `stats:` comment fails it, by name.
+- The researcher prompt, the baseline (a new `## Year in numbers` section), the agent prompt and synthesiser
+  pass 3 use the counts: exact numbers told as achievements, never rounded; counts that read as unfinished
+  business stay in the baseline. "No KPIs" now says that counts of what was done, with their sources, are not
+  KPIs; targets still are.
+- Projects get it with their next plugin update; reports copied from the template after that carry the block.
+
 ## 19 December 2026: the dashboard has an Overview page
 
 - A new standard page, **Overview**, sits in the menu straight after Home (Help follows it and still never

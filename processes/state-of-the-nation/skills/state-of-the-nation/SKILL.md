@@ -48,7 +48,9 @@ stops the first answers setting the tone.
    record: its description (the Home page), `python3 .imagineering/holon find --type document`,
    `find --type decision` (with the ones that replaced others), `find --type summary`, `find --type review`
    (the last chapter's look-back), finished flows (`find --type run --band finished`), check-ins, meeting
-   notes, and `git log --since=<1 January>` in the project and its checked-out sub-projects. Then, **only on
+   notes, and the year in numbers: `python3 .imagineering/holon year-stats --year <year> --milestone
+   <YYYY-MM-DD>:<turning point> ...` (changes per week in the project and its checked-out sub-projects, and
+   the year's documents, meeting notes and finished flows, each with its source). Then, **only on
    the lead's yes**, the lead's team conversations their assistant can reach: the team's shared channels,
    email threads among the team, shared documents, AI conversations in a shared project. Say which sources
    you can reach before asking. Leave out direct messages with people outside the team and anything
@@ -64,8 +66,9 @@ stops the first answers setting the tone.
      prompt** from `prompts.md` to send it. Its synthesis is leads, not record: check each point against
      the record or the chat before it goes in, and cite the source you checked, not the agent.
 2. **The baseline.** Copy the template and fill it:
-   `python3 .imagineering/holon template state-of-the-nation/baseline.md <folder>/`. The arc, what we built,
-   where we stand, what we learned, who we worked with. Celebrate what was done. Every claim cites its
+   `python3 .imagineering/holon template state-of-the-nation/baseline.md <folder>/`. The arc, the year in
+   numbers (from `year-stats`, with public output and the team agent's counts added by hand, each with its
+   source), what we built, where we stand, what we learned, who we worked with. Celebrate what was done. Every claim cites its
    source (a message or email only by where and when, never quoted); what the record doesn't say is a
    **Gap** line with a question. **No statements about next year** in it: what the record says about next
    year are the record's points, written into the theme map's first draft
@@ -160,6 +163,10 @@ prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If 
    exploration notes or put one person's words under another's name. While any member still owes their
    answers (they answer in the room, say), quote nobody, unless the lead lifted the seal: v1 goes to everyone before the workshop, and the
    seal holds until they have given theirs. Ambitions, not promises; no numbers or dates nobody chose.
+   Section 2 carries four to six number tiles from the baseline's Year in numbers, exact and each with its
+   source in the section's `stats:` comment, and the activity chart:
+   `python3 .imagineering/holon year-stats --year <year> --milestone ... --chart <folder>/chart.html`,
+   pasted in place of the report's `chart:` line; then delete `chart.html`, so no unrecorded file is left.
 4. **Mark the three to five places** where answers differed or were thin: an
    `<aside class="workshop-only to-discuss">` in the section, in both drafts, and the same list under "To discuss in the
    workshop" in the notes. Name anyone who hadn't answered under "Missing voices".
@@ -184,7 +191,8 @@ python3 .imagineering/holon add artifact --type summary --title "State of the Na
 ```
 
 8. **Check it:** `python3 .imagineering/holon publish-check <report id> --draft` runs the guard on the page
-   and looks for any sentence from a response or the notes that reached it word for word. A member's own
+   and looks for any sentence from a response or the notes that reached it word for word, and for a number
+   tile with no source in the `stats:` comment. A member's own
    words pass only inside a quote marked with them (`<q data-by="<their id>">`); anything else it finds,
    reword in the team's voice, or mark it as that member's quote if it is one of the two to five and nobody still owes their answers.
 9. **The lead reads it** (about five minutes) and corrects it. Then
@@ -246,11 +254,13 @@ missing; then close the step:
 ## 5. Publish
 
 1. **Tidy the page**: remove every `workshop-only` element, every `changed` class, every `<!-- from: -->`
-   comment; set `data-focus=""`. Update the footer's date.
+   comment, and the template's instruction comments in section 2 (the tiles line and the `chart:` line); set
+   `data-focus=""`. Update the footer's date. Keep the `stats:` comment: it names where each
+   number comes from.
 2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
    page, looks for any sentence from a response or the exploration notes that appears word for word outside
-   a quote marked with the member who said it, checks
-   every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are
+   a quote marked with the member who said it, that every number tile names its source in the `stats:`
+   comment, checks every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are
    left. Fix what it finds,
    in the page; never weaken the check. If the lead has decided to go on without someone's endorsement, add
    `--without <ids>`, and take that person's quotes out of the report first: their words go public only
