@@ -213,5 +213,78 @@ class RecordsTest(ProjectCase, unittest.TestCase):
         self.assertEqual(last["checkin"]["need"], "Ana's answers")
 
 
+def run_main(argv, cwd=None):
+    """holon.main with argv exactly as given (cli() always puts --root after the command), run in cwd."""
+    import contextlib
+    import io
+    import os
+    import holon
+
+    out, err = io.StringIO(), io.StringIO()
+    here = os.getcwd()
+    if cwd:
+        os.chdir(cwd)
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = holon.main(argv)
+            except SystemExit as stop:
+                code = stop.code if isinstance(stop.code, int) else 2
+    finally:
+        os.chdir(here)
+    return code, out.getvalue(), err.getvalue()
+
+
+class CommonOptionsOrderTest(ProjectCase, unittest.TestCase):
+    """--root, --who, --why and --via work before the command as well as after it (#54)."""
+
+    def setUp(self):
+        self.make_project()
+        self.other_tmp = tempfile.TemporaryDirectory()
+        self.other = Path(self.other_tmp.name)
+
+    def tearDown(self):
+        self.other_tmp.cleanup()
+        self.drop_project()
+
+    def test_root_and_who_before_the_command(self):
+        code, out, err = run_main(["--root", str(self.root), "--who", "victor", "waiting"], cwd=self.other)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out, cli(self.root, "waiting")[1])
+
+    def test_root_and_who_after_the_command_still_work(self):
+        code, out, err = run_main(["waiting", "--root", str(self.root), "--who", "victor"])
+        self.assertEqual(code, 0, err)
+
+    def test_a_write_lands_in_the_project_named_before_the_command(self):
+        code, out, err = run_main(["--root", str(self.root), "add", "person", "--name", "Zed",
+                                   "--organisation", "Z", "--role", "tester", "--why", "test", "--who", "victor"],
+                                  cwd=self.other)
+        self.assertEqual(code, 0, err)
+        self.assertIn("Zed", [p["name"] for p in Project.find(self.root).people])
+
+    def test_two_different_roots_refused_for_a_read_command_too(self):
+        before = len(actions(self.root))
+        code, out, err = run_main(["--root", str(self.root), "waiting", "--root", str(self.other)])
+        self.assertEqual(code, 2)
+        self.assertIn("--root was given twice with different values", err)
+        self.assertEqual(len(actions(self.root)), before)
+        self.assertEqual(list(self.other.iterdir()), [])
+
+    def test_the_same_root_twice_is_accepted(self):
+        code, out, err = run_main(["--root", str(self.root), "waiting", "--root", str(self.root)])
+        self.assertEqual(code, 0, err)
+
+    def test_via_before_the_command_keeps_its_choices(self):
+        code, out, err = run_main(["--via", "nonsense", "waiting", "--root", str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("argument --via: invalid choice", err)
+
+    def test_root_defaults_to_here(self):
+        code, out, err = run_main(["waiting"], cwd=self.other)
+        self.assertEqual(code, 1)
+        self.assertIn(f"no Imagineering project in {self.other.resolve()}", err)
+
+
 if __name__ == "__main__":
     unittest.main()
