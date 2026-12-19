@@ -271,8 +271,10 @@ Giving the step means "endorsed": a part given is a part done. So an objection i
 A closing or celebratory workshop ends on celebration, never planning. On its last slide, write into What we
 built what the day showed we built, in a line or two, and read out the line on what we achieved and the
 team's own framing. There is no step and nothing to check: the question of publishing was the review slide's
-last, "Ready to publish?". Arriving on the slide sets off a short burst of confetti (none for anyone whose
-system asks for less motion); a project may add its own animation. Don't open new topics here: anything
+last, "Ready to publish?". Arriving on the slide plays the workshop's own celebration, made for it by
+`plan-workshop` (its logo gathering, turning and bursting into its motif, the words coming in at the burst), or
+the default confetti when the page has none; none of it moves for anyone whose system asks for less motion,
+who see the settled picture and the words at once. Don't open new topics here: anything
 still open is already in the review slide's Parked points, settled there or into the notes.
 
 ## When the last slide is done

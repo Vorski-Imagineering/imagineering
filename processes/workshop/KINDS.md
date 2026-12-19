@@ -90,7 +90,9 @@ These come from the workshops that went wrong. No kind may drop them.
 - **A celebration ends on celebration, never planning.** A closing or celebratory workshop (the State of
   the Nation's) ends on the celebration slide: the logo, "Congratulations", one line on what was achieved,
   one of the team's own framing, What we built, and no step to check (publishing is asked on the review
-  slide, "Ready to publish?"). No open-questions slide and no
+  slide, "Ready to publish?"). Its celebration is made for each workshop from the shared engine
+  (`celebrate-engine.js`): its logo, its colours, and a motif from its subject, a few lines of choices in its own
+  `celebrate.js`, never a copy of another workshop's. No open-questions slide and no
   planning at the end; points parked during the day sit at the bottom of the review slide and are settled
   in its feedback round. Victor, 16 December 2026: "The last slide should be congratulations, celebrate,
   let's publish."
