@@ -1,9 +1,9 @@
 """Read-only questions about a project: what is waiting on whom, where a run stands, what changed,
 and a few plain suggestions. Nothing here changes data or starts anything."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 
-from . import datafile, model, runs
+from . import datafile, model, runs, timelog
 from .log import ACTIONS
 
 QUIET_DAYS = 14
@@ -113,7 +113,7 @@ def find(project, type=None, state=None, band=None, person=None, since=None, tex
             continue
         if person and not _mentions(record, person):
             continue
-        if since and not (touched.get(record.get("id")) or (record.get("updated") or "") >= since):
+        if since and not (touched.get(record.get("id")) or (record.get("updated") or "") >= _since_day(since)):
             continue
         if text:
             haystack = " ".join(str(record.get(k) or "") for k in ("title", "name", "state", "body", "role"))
@@ -125,9 +125,47 @@ def find(project, type=None, state=None, band=None, person=None, since=None, tex
     return found
 
 
+def _since_moment(since):
+    """The moment in UTC a `--since` with a time names, or None for a plain date, an empty or unreadable one.
+
+    A time written without an offset is read in this computer's own zone.
+    """
+    if not since or model.DATE_RE.match(since):
+        return None
+    try:
+        value = datetime.fromisoformat(since.replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            value = value.astimezone()
+        return value.astimezone(timezone.utc)
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def _since_day(since):
+    """The day to hold a record's `updated` (a plain date) against: the since's own date when it has a time."""
+    return since[:10] if _since_moment(since) else since
+
+
+def _on_or_after(when, since):
+    """True when an action logged at `when` is at or after `since`.
+
+    Each machine logs its own offset, so a since with a time is compared as a moment (22:00+02:00 is before
+    21:00+00:00). A plain date keeps the day as each writer's clock showed it. A time with no offset, or one
+    that does not parse, is compared as text, as `merge._when_key` does.
+    """
+    moment = _since_moment(since)
+    at = timelog.parse_time(when) if moment else None
+    if at is not None:
+        try:
+            return at.astimezone(timezone.utc) >= moment
+        except OverflowError:  # a time at the very edge of the calendar
+            pass
+    return str(when or "") >= since
+
+
 def changes(project, since):
     _, actions = datafile.read(project.root / ACTIONS)
-    return [a for a in actions if a.get("when", "") >= since]
+    return [a for a in actions if _on_or_after(a.get("when", ""), since)]
 
 
 def _days_between(earlier, later):
