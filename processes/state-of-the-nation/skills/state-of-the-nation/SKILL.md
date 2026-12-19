@@ -84,13 +84,13 @@ stops the first answers setting the tone.
 4. **The invitation.** Copy `state-of-the-nation/invitation.md` to the folder and fill it in: the dates, the
    lead's name, the baseline, and the **answer prompt** with this flow's run id. That prompt is how each
    member reaches the questions without the rest of the project getting in the way: keep it as it is,
-   and never replace it with the project's general start prompt or "what's waiting on me?". The lead changes it freely. It is a **draft in the lead's name**: show it to
+   and never replace it with the project's general start prompt or "what's waiting on me?". The lead changes it freely.
+   Fill the dates yourself rather than leave them for the lead: the answers-by date is the flow's deadline
+   (`python3 .imagineering/holon status <run id> --json`), and the other days follow the calendar under
+   *Starting*, counted from the deadline as its day 5; ask the lead only for what the flow does not give (no
+   deadline set, the workshop's time). The lead can still change them. It is a **draft in the lead's name**: show it to
    copy, or put it in their mail drafts if a mail tool can, finding each member's address first by the
    settings skill's *When an address is missing*. Never send it.
-   Fill the dates yourself rather than leave them for the lead: the answers-by date is the flow's deadline
-   (`python3 .imagineering/holon status <run id> --json`), the other days follow the calendar under *Starting*;
-   ask the lead only for what the flow does not give (no deadline set, the workshop's time). The lead can still
-   change them.
 5. **Check** each file with `python3 .imagineering/holon guard scan-text < <file>`: no contact details.
 6. **Record them**, once the lead has read and corrected them:
 
