@@ -1,6 +1,6 @@
 ---
 name: new-repo
-description: Make a brand-new GitHub repository that is an Imagineering project from its first commit, cloned onto this computer and set up so anyone who clones it is offered the plugin. Use when someone says "make a new repo for …", "start a new project on GitHub", "create a repository for this project", "new Imagineering repo". For a repository that already exists, use start-project instead.
+description: Make a brand-new GitHub repository that is an Imagineering project from its first commit, cloned onto this computer and set up so anyone who clones it is offered the plugin. Use when someone says "make a new repo for …", "start a new project on GitHub", "create a repository for this project", "new Imagineering repo", or make an existing folder that holds other repositories into a project ("make this folder into an organisation project, as the parent of the repositories in it"). For a repository that already exists, use start-project instead.
 ---
 
 # New repository
@@ -18,7 +18,7 @@ As in start-project: the plugin folder is two levels above this skill's own fold
 - its **name** (for example "Riverside Commons");
 - the **GitHub account or organisation** it goes under, and the **repository name**, exactly as GitHub will have it (suggest one from the name, for example `riverside-commons`);
 - **private or public**: private unless they say otherwise;
-- **where on this computer** to put it: a folder that doesn't exist yet. When it has a **parent** whose checkout is on this computer, suggest `<the folder holding the parent's folder>/<repository name>`, next to the parent, and say in one line why: a folder inside the parent is kept out of the parent's Git, and the app's file pane then hides it. If they still want it inside the parent, take it. Without a parent here, suggest `<parent folder>/<repository name>`;
+- **where on this computer** to put it: a folder that doesn't exist yet, or the folder they are in when it already holds checked-out repositories and is to become their parent. When it has a **parent** whose checkout is on this computer, suggest `<the folder holding the parent's folder>/<repository name>`, next to the parent, and say in one line why: a folder inside the parent is kept out of the parent's Git, and the app's file pane then hides it. If they still want it inside the parent, take it. Without a parent here, suggest `<parent folder>/<repository name>`;
 - what start-project needs: whether it is a **project**, a **programme** or an **organisation**; a **short name** for ids (lower case, hyphens; suggest one); the **parent** repository's short name, if any; **one sentence** on what it is for, and their words on **why** it is being started.
 
 ## 2. Check before anything is made
@@ -26,7 +26,7 @@ As in start-project: the plugin folder is two levels above this skill's own fold
 Stop and say so if any of these fails:
 - `gh auth status` shows a signed-in account (if `gh` is missing, say so: it is GitHub's command-line tool);
 - `gh repo view <owner>/<repo>` says the repository does **not** exist. If it does, offer start-project on a clone of it instead;
-- the folder on this computer does not exist yet.
+- the folder on this computer does not exist yet, or it exists, is not a Git repository itself, and holds checked-out repositories: then follow *An existing folder that holds other repositories* below from here on, instead of the steps that follow; it says where steps 3 and 5 to 9 come in. A folder that exists and holds no checkouts still stops here.
 
 ## 3. Show the plan and wait for a yes
 
@@ -95,6 +95,53 @@ The yes in step 3 covers this commit and push.
 ## 9. Close
 
 Say in one or two lines what now exists: the GitHub link and the folder, and, when step 8 ran, that it is listed as a sub-project of the parent. Offer to give the project its own look with create-theme, show `Dashboard.html` (it opens by double-click), and suggest a first process, for example planning the first chapter.
+
+## An existing folder that holds other repositories
+
+For a folder that already holds checked-out repositories (an organisation's folder, say) and is to become their parent project. The repository starts in this folder instead of in a new one; nothing already in the folder is committed unless the person names it; and the checkouts become sub-projects. Say in step 1 that the folder already holds repositories and offer to start the project here.
+
+1. **Find the checkouts**, up to two folders down:
+   ```sh
+   find "<folder>" -mindepth 2 -maxdepth 3 -name .git
+   ```
+   For each, its folder (the `.git`'s parent) and `git -C "<checkout>" remote get-url origin`. Leave out one whose `.git` is a file, not a folder (an extra worktree of another checkout, or a submodule); one with no `origin` (local only); one inside another checkout found (it belongs to that one); and one whose `origin` is the same repository as one already kept, comparing owner and name without case or a trailing `.git`, so an SSH and an HTTPS address match (a second copy). A checkout belongs at the top of the folder or in a folder of its own: if any `.git` found, kept or left out, is inside a folder step 4 lets back in or one the person names (check again once the plan names any), stop and say it has to move first.
+
+   Also list which of the names the ignore list lets back in (step 4) already exist in the folder, such as an `AGENTS.md`, a `CLAUDE.md` or a `Research/` folder: they would be committed. A `.claude/` folder the assistant made here is not listed: its personal settings and worktrees stay out by step 4's lines.
+2. **The plan**, shown with step 3's yes, says in addition: the repository starts in this folder, with no clone; everything in the folder is kept out of Git except the project's own files and any file or folder the person names now; the checkouts that become sub-projects; and those left out, each with why (an extra worktree, no GitHub address, or a second copy of one already listed); and the files and folders already here that would be committed. One of those goes in only when the person names it; for any they don't, stop before anything is made and say it has to move out of the folder first. The one yes covers all of it.
+3. **On the yes**, make the repository on GitHub without cloning it, and start it in this folder:
+   ```sh
+   gh repo create <owner>/<repo> --private --description "<sentence>"   # --public if they chose public
+   git -C "<folder>" init -b main
+   git -C "<folder>" remote add origin https://github.com/<owner>/<repo>.git
+   ```
+4. **Before the project is made**, write `<folder>/.gitignore`: ignore everything at the top of the folder, then let back in the project's own files and folders. `init` appends the plugin's own lines below these and leaves these alone.
+   ```gitignore
+   # This folder holds other repositories: only the project's own files are in Git.
+   /*
+   !/.gitignore
+   !/.gitattributes
+   !/.imagineering/
+   !/.claude/
+   /.claude/settings.local.json
+   /.claude/worktrees/
+   !/.agents/
+   !/.codex/
+   !/AGENTS.md
+   !/CLAUDE.md
+   !/Dashboard.html
+   !/Documents/
+   !/Research/
+   !/Transcripts/
+   ```
+   Add one `!/<name>` line (a folder ends in `/`) for each file or folder the person named in the plan. When a `.gitignore` is already here, put these lines at its top and keep its own lines below them.
+5. Then step 5 (make it a project: `holon.py init` and the rest, from inside this folder) and step 6, as written.
+6. **List each kept checkout** as a sub-project, its path from this folder:
+   ```sh
+   python3 .imagineering/holon sub-projects add --path "<its folder, from this folder>" \
+     --why "in the organisation's folder when it became a project"
+   ```
+   It reads each one's GitHub address itself. If one is refused, say why and go on with the rest.
+7. Then step 7 (first commit and push), step 8 and step 9. Before committing, `git status --short` must show none of the checkouts' folders; if it shows one, stop and say which. A repository cloned into the folder later stays out of Git on its own.
 
 ## When another skill has the answers
 
