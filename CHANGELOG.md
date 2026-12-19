@@ -10,6 +10,14 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: create-theme shows the theme from disk, in the pane and in your browser
+
+- `create-theme` step 5 now refreshes the single-file Dashboard (`build-pages`), looks at it in the app's
+  browser pane at three widths (phone, the pane, a wide window) and reads its top line for pictures left
+  out, and opens `theme-preview.html` in the person's own web browser, never in the pane, where it shows
+  only the "can't read the project's files" banner. It never starts a web server to preview the theme.
+- Skill text only; projects get it with their next plugin update, no sync needed.
+
 ## 19 December 2026: each closing workshop gets a celebration made for it
 
 - A closing or celebratory workshop's last slide now plays a celebration made for that workshop: points

@@ -37,7 +37,13 @@ Write `.imagineering/viewer/theme/SOURCES.md`: where each choice came from, what
 
 ## 5. Show it
 
-Open `.imagineering/viewer/theme-preview.html` in a browser. It shows every element the pages use. Look at it in light and dark mode and at phone width, then open the Dashboard and Flows pages with the project's real data. Show the person the preview and ask whether it looks right. Adjust until they are happy.
+Look at the theme in two places, both opened from disk. Never start a web server to preview it (no `python3 -m http.server`): the single-file Dashboard shows the theme with the project's real data without one.
+
+1. **Refresh the single-file Dashboard**, or it still shows the old look: `python3 .imagineering/holon build-pages`.
+2. **Inside an app with a browser pane, look at `Dashboard (single file).html` there**, opened the way `show-dashboard` step 3 opens it (its `file://` address from the absolute path). Look at it at three widths: phone (about 375 px), the pane as it is, and a wide window (about 1280 px). Read its top line: if it says the theme's pictures were left out, go back to step 2 and make them smaller, unless they are already under about 50 KB together; then the project's own data is too big for them, so tell the person in one line, as `show-dashboard` does. Tell the person the three widths you checked and what the top line says.
+3. **Open `.imagineering/viewer/theme-preview.html` in the person's own web browser**, from disk, the way `show-dashboard` step 4 opens `Dashboard.html`. Never open it in an app's pane: there it shows only the "can't read the project's files" banner. It shows every element the pages use. Look at it in light and dark mode, then open the Dashboard and Flows pages there with the project's real data.
+
+Show the person the theme and ask whether it looks right. Adjust until they are happy.
 
 ## 6. Commit
 
