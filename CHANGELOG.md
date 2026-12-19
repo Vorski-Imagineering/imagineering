@@ -21,6 +21,15 @@ change it makes, and `migrations.json` lists them in order.
 - No data-format change; projects get this with their next plugin update, with no sync needed (the tools are
   read from the installed plugin).
 
+## 19 December 2026: the commit refusal names vendored libraries
+
+- When the pre-commit sensitive-information check refuses a file that looks like a vendored or minified
+  library (a `.min.js`, `.min.mjs` or `.min.css` file; a file under a `vendor`, `vendored`, `third_party`,
+  `third-party`, `node_modules` or `*_assets` folder; or a finding on a line over 1000 characters long), the
+  refusal now says so and gives the one line to paste into `.imagineering/guard-allow.txt` to skip that file
+  only (`^<path>$`), so everything else is still scanned. A file refused by its name (`.env`, keys, settings)
+  never gets the line. What is refused is unchanged. Projects get it with their next plugin update.
+
 ## 19 December 2026: the action log merges in time order across timezones
 
 - When Git merges two people's action logs, the actions are now ordered by the moment they happened,
