@@ -180,6 +180,31 @@ class SkillsTest(unittest.TestCase):
         for needed in ("skipped", "Record it in the parent"):
             self.assertIn(needed, caller)
 
+    def test_scan_text_is_always_shown_with_its_input(self):
+        # #72: `guard scan-text` reads stdin and takes no file names; a bare form led an assistant to pass files.
+        files = sorted(PLUGIN.glob("skills/**/*.md")) + sorted(PLUGIN.glob("processes/**/*.md")) \
+            + sorted(PLUGIN.glob("prompts/**/*.md")) + [PLUGIN / "project" / "AGENTS.md"]
+        bare = []
+        for path in files:
+            fenced = False
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.lstrip().startswith("```"):
+                    fenced = not fenced
+                    continue
+                for span in [line] if fenced else re.findall(r"`([^`]*)`", line):
+                    if "holon guard scan-text" in span and "<" not in span and "|" not in span:
+                        bare.append(f"{path.relative_to(PLUGIN)}: {span}")
+        self.assertEqual(bare, [])
+
+    def test_do_research_opens_bring_together_before_giving_it(self):
+        # #72: give refuses a step not started, and closing research does not open bring-together.
+        text = (PLUGIN / "processes" / "research" / "skills" / "do-research" / "SKILL.md").read_text(encoding="utf-8")
+        close = text.index("step <run id> research --band finished")
+        open_ = text.index("step <run id> bring-together")
+        give = text.index("give <run id> bring-together")
+        self.assertLess(close, open_)
+        self.assertLess(open_, give)
+
     def _existing_folder_section(self):
         text = (PLUGIN / "skills" / "new-repo" / "SKILL.md").read_text(encoding="utf-8")
         heading = "## An existing folder that holds other repositories"

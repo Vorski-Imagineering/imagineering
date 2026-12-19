@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: research hands in its summary without a refusal; the guard check shows its input
+
+- **`do-research`:** "Bring it together" now closes the research step, opens "Bring it together", records the
+  summary and then gives it. Before, it gave the summary to a step that had never been opened, and the tool
+  refused it ("hasn't started yet").
+- **The text check (`guard scan-text`):** every skill and prompt that asks for it now shows how to feed it,
+  `… guard scan-text < <file>` or `echo "<text>" | … guard scan-text`: it reads text on stdin and takes no file
+  names, so passing a file name failed. `do-research`, `look-back`, `answer-questionnaire`, `handover` and the build-in-public,
+  LinkedIn article and transcript summary prompts changed. What the guard checks is unchanged. Projects get it
+  with their next plugin update.
+
 ## 19 December 2026: a folder that holds repositories can become their parent project
 
 - `new-repo` now makes an existing folder that already holds checked-out repositories (an organisation's
