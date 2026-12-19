@@ -19,7 +19,7 @@ python3 .imagineering/holon add person --name "<Full name>" --organisation "<Org
 
 For someone already in, add the username with `python3 .imagineering/holon set <id> github=<username> --why "..."`.
 
-Their email address is a contact detail: it goes in `.imagineering/settings/contacts.md` with the `settings` skill, never in the repository.
+Their email address is a contact detail: it goes in `.imagineering/settings/contacts.md` with the `settings` skill, never in the repository. If you don't have it, follow the settings skill's *When an address is missing*.
 
 ## 2. Invite them to the repository
 
