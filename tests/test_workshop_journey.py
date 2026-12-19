@@ -342,6 +342,37 @@ class WorkshopKindsTest(unittest.TestCase):
             # Questions, a break in which the report is written, then the report to review.
             self.assertIn("written in the break", text)
 
+    def test_the_celebration_engine_is_one_shared_file_with_no_library(self):
+        # #112: each closing workshop's celebration is a few choices over one shared engine, not a copied script.
+        engine = (PLUGIN / "processes" / "workshop" / "templates" / "celebrate-engine.js").read_text(encoding="utf-8")
+        for needed in ("window.WS_CELEBRATE", "prefers-reduced-motion", "cele-t", "ws-cele-intro", "ws-cele-canvas",
+                       "document.body"):
+            self.assertIn(needed, engine)
+        for gone in ("import ", "export ", "THREE", "three.min", "http://", "https://"):
+            self.assertNotIn(gone, engine)
+
+    def test_a_workshop_s_celebration_is_a_few_lines_of_choices(self):
+        choices = (PLUGIN / "processes" / "workshop" / "templates" / "celebrate.js").read_text(encoding="utf-8")
+        self.assertLess(len(choices.splitlines()), 40)
+        self.assertEqual(choices.count("WS_CELEBRATE("), 1)
+        for placeholder in ("{{logo}}", "{{motif}}"):
+            self.assertIn(placeholder, choices)
+
+    def test_both_workshop_templates_load_the_celebration(self):
+        for journey in ("workshop", "state-of-the-nation"):
+            text = (PLUGIN / "processes" / journey / "templates" / "workshop.html").read_text(encoding="utf-8")
+            self.assertIn("celebrate-engine.js", text, journey)
+            self.assertIn("celebrate.js", text, journey)
+            self.assertNotIn("Checking it fires", text, journey)
+
+    def test_plan_workshop_makes_a_celebration_and_walks_it_live(self):
+        plan = (PLUGIN / "processes/workshop/skills/plan-workshop/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("celebrate-engine.js", plan)
+        self.assertIn("Never copy another workshop's `celebrate.js`", plan)
+        walkthrough = plan[plan.index("### 5. Walkthrough"):plan.index("### 6. Approve")]
+        self.assertIn("by the right arrow", walkthrough)
+        self.assertIn("Frozen `?cele-t` frames are for screenshots only", walkthrough)
+
     def test_the_questions_are_designed_backwards_from_the_output(self):
         # The final learnings of 16 December 2026, from the State of the Nation's preparation.
         plan = (PLUGIN / "processes/workshop/skills/plan-workshop/SKILL.md").read_text(encoding="utf-8")
@@ -396,7 +427,9 @@ OLD_RULES = ("never run question slides", "edits report v1", "editorial mode", "
              # The workshop server (17 December 2026): the screen changes only through holon workshop, pushed.
              "python3 -m http.server 8765", "Every 2 seconds the page", "every 2 seconds, with no reload",
              "Write the agreed answer", "kept **in that browser**", "Set the speaker timer",
-             "serves the page over http")
+             "serves the page over http",
+             # A celebration made for each workshop (#112, 19 December 2026), from the shared engine.
+             "a project may add its own animation", "Checking it fires a short burst of confetti")
 
 
 class NoOldRuleLeftTest(unittest.TestCase):

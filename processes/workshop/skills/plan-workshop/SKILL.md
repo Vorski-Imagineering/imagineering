@@ -320,10 +320,24 @@ each item with its type (decision, direction, announcement, wording, question, t
 workshop, slide by slide (`run-workshop` says how), and read back and confirmed at the end. The open-questions slide
 starts **empty**: nothing goes on it before the room puts it there. **A closing or celebratory workshop** (the State
 of the Nation's) **ends on celebration, never planning**: its last slide is the template's celebration
-("Congratulations", one line on what was achieved, one of the team's own framing, What we built, and one
+("Congratulations", one line on what was achieved, one of the team's own framing, What we built, and
 no step and no checkbox: pure celebration); delete Key points and Open questions. The question
 of publishing is the review slide's last step, "Ready to publish?". Its points parked during the day go in the review
 slide's Parked points, which start empty ("Nothing parked yet.") and are settled in the feedback round.
+
+**Make its celebration for this workshop**, for a closing or celebratory workshop only, as part of the page:
+points that gather into its logo, turn, then burst into a motif from its subject behind the words. Copy the
+engine beside the page unchanged, `python3 .imagineering/holon template workshop/celebrate-engine.js
+<folder>/celebrate-engine.js`, and the choices, `python3 .imagineering/holon template workshop/celebrate.js
+<folder>/celebrate.js`, then fill the choices: the logo (the theme's or the project's picture, copied beside
+the page), its colours (the theme's ink and accent, or the logo's own), and a motif drawn from the workshop's
+subject: `'spiral'` (golden-angle, for something growing), `'orbits'` (three tilted rings, for people or
+parts moving together), or a short settle function of its own, plus a seed of its own. Uncomment the page's
+two celebration script lines at its end (take the comment marks off each). Say in one line what you chose ("The celebration: the project's mark
+in sage and cream, bursting into a golden-angle spiral, like the spiral in the logo"); the lead can change it
+in the walkthrough (reload the page after changing `celebrate.js` or the logo: the live page does not swap
+scripts). Never copy another workshop's `celebrate.js`, and never add a library: the engine draws
+on a plain canvas and works opened as a file. A workshop that ends on Key points has no celebration.
 
 **Serve it the moment it is filled, and look at it only there.** Start
 `python3 .imagineering/holon workshop serve <run id>` in the background straight away, before the walkthrough,
@@ -359,6 +373,13 @@ celebration). On the page served since stage 4 (`run-workshop` says how it is he
 one step and watch it appear at once, where you are, without the page jumping; check a step off and see the
 next one light up; then `holon workshop reset <run id>` for an empty screen. Fix what they find on the
 page, not in chat.
+
+**Watch the celebration play live**, for a closing workshop: on the served page, go to the slide before the
+last and arrive at the celebration by the right arrow, as the room will, and watch it through the burst:
+points gather into the logo, it turns, it bursts into the motif, and "Congratulations" and the lines come in
+at the burst, not before. Then the left arrow and the right again: it starts again from the beginning.
+Frozen `?cele-t` frames are for screenshots only, never the check: they cannot show whether it starts when
+the slide is shown.
 
 ### 6. Approve
 
