@@ -19,6 +19,18 @@ change it makes, and `migrations.json` lists them in order.
   only (`^<path>$`), so everything else is still scanned. A file refused by its name (`.env`, keys, settings)
   never gets the line. What is refused is unchanged. Projects get it with their next plugin update.
 
+## 19 December 2026: the action log merges in time order across timezones
+
+- When Git merges two people's action logs, the actions are now ordered by the moment they happened,
+  whatever timezone wrote them. Before, the times were compared as text, so an action written at
+  22:00+02:00 (20:00 UTC) came after one written at 21:30+00:00, and the Activity page and the home
+  page's latest action could show them out of order. Two actions at the same moment written with
+  different offsets keep one fixed order on every machine; a time that cannot be read sorts by its
+  text, as before.
+- Times are never rewritten: the pages still show each time as it was written, with its own offset.
+- Projects get this with their next plugin update; no sync is needed, since the merge driver runs the
+  plugin's own code.
+
 ## 19 December 2026: the unrecorded-files check on a Mac
 
 - The unrecorded-files check (session start, `holon doctor`) now finds records whose folder name differs only in
