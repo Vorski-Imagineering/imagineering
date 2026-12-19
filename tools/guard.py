@@ -52,6 +52,11 @@ NAME_RULES = [
 ]
 NAME_EXCEPTIONS = [re.compile(r"(^|/)\.env\.(example|sample|template)$")]
 
+# Only for the refusal's hint; what is refused does not depend on these.
+MINIFIED_NAME = re.compile(r"\.min\.(?:js|mjs|css)$")
+VENDOR_FOLDERS = ("vendor", "vendored", "third_party", "third-party", "node_modules")
+LONG_LINE = 1000
+
 
 def mask(text):
     text = str(text)
@@ -147,6 +152,20 @@ def sensitive_name(path):
     return any(rule.search(path) for rule in NAME_RULES)
 
 
+def looks_vendored(path):
+    """True when the path looks like a vendored or minified library (by its name or a folder in it)."""
+    path = PurePosixPath(path)
+    if MINIFIED_NAME.search(str(path)):
+        return True
+    return any(part in VENDOR_FOLDERS or part.endswith("_assets") for part in path.parts[:-1])
+
+
+def allow_hint(path):
+    """The guard-allow.txt line that lets this one file through, and no other."""
+    # Git ends a diff header's name with a tab when the name has a space, and the guard matches that name.
+    return "^" + re.escape(path) + (r"\t?" if " " in path else "") + "$"
+
+
 def load_allow(root):
     try:
         lines = (Path(root) / ALLOW_FILE).read_text(encoding="utf-8").splitlines()
@@ -174,8 +193,9 @@ def _diff_path(target):
 
 
 def scan_staged(root):
+    """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
     allow = load_allow(root)
-    findings = []
+    findings, long_line_paths = [], set()
     for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0"):
         if name and sensitive_name(name) and not _allowed("", name, allow):
             findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
@@ -191,9 +211,12 @@ def scan_staged(root):
             line_no = int(match.group(1)) if match else 0
             continue
         if path and line.startswith("+"):
-            findings += scan_text(line[1:], path, allow, first_line=line_no)
+            found = scan_text(line[1:], path, allow, first_line=line_no)
+            if found and len(line) - 1 > LONG_LINE:
+                long_line_paths.add(path)
+            findings += found
             line_no += 1
-    return findings
+    return findings, long_line_paths
 
 
 def _is_text(path):
@@ -253,13 +276,27 @@ def main(argv=None):
     except (subprocess.CalledProcessError, OSError):
         root = "."
     if args.command == "scan-staged":
-        findings = scan_staged(root)
+        findings, long_line_paths = scan_staged(root)
         if findings:
             print(f"Commit refused: {len(findings)} possible sensitive item(s).", file=sys.stderr)
             for finding in findings:
                 print(describe(finding), file=sys.stderr)
             print("Remove it, or if it isn't sensitive add a pattern to .imagineering/guard-allow.txt.",
                   file=sys.stderr)
+            # A content finding's path is the one the guard matches: with the tab Git puts after a name with a
+            # space, and still quoted when Git quoted it with a space. Its name is judged without either.
+            # Never offered for a file whose name marks it as holding secrets or settings.
+            vendored = set()
+            for f in findings:
+                path = f.path.rstrip("\t")
+                name = _diff_path(path) if path.startswith('"') else path
+                if not sensitive_name(name) and (looks_vendored(name) or f.path in long_line_paths):
+                    vendored.add(path)
+            for path in sorted(vendored):
+                print(f"{path} looks like a vendored or minified library. If it is third-party code, skip only "
+                      "this file (everything else is still scanned) by adding this line to "
+                      ".imagineering/guard-allow.txt:", file=sys.stderr)
+                print("  " + allow_hint(path), file=sys.stderr)
             return 1
         return 0
 
