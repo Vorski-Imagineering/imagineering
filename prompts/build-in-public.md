@@ -74,7 +74,7 @@ Check every draft against this before showing it:
 - **Money, contracts, partners' names and plans** unless the author says they are public.
 - **Contact details, links to the private repository or the dashboard.** Link only to public pages.
 
-Run `python3 .imagineering/holon guard scan-text` on the draft, and list for the author anything you left
+Pass the draft through the guard, `python3 .imagineering/holon guard scan-text < <draft file>`, and list for the author anything you left
 out or weren't sure about, so they can decide.
 
 ## Posting
