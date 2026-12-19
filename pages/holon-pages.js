@@ -424,9 +424,11 @@
 
   /* The person in another project's people who is this one, as holon.py's same_person: by GitHub username,
      then id, then name without case, accents or extra spaces; each only when exactly one person matches. */
+  var MARKS;
+  try { MARKS = new RegExp("\\p{Mn}", "gu"); } catch (e) { MARKS = /[\u0300-\u036f]/g; }  /* older browsers */
   function fold(text) {
     var t = String(text === null || text === undefined ? "" : text);
-    if (t.normalize) t = t.normalize("NFKD").replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, "");
+    if (t.normalize) t = t.normalize("NFKD").replace(MARKS, "");
     return t.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
   }
   function handle(p) { return String((p && p.github) || "").toLowerCase().replace(/^@+/, ""); }

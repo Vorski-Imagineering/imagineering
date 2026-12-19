@@ -327,8 +327,12 @@ class PagesTest(unittest.TestCase):
             "(function(){const me={id:'vladimir-dolejs',name:'Vladimír Dolejš',github:'Vlad-A'};"
             "const id=p=>{const f=HP.samePerson(p,me);return f?f.id:null};"
             "return [id([{id:'v',name:'V',github:'vlad-a'}]),id([{id:'x',name:'Vladimir  Dolejs'}]),"
-            "id([{id:'x',name:'Someone'}]),id([{id:'a',name:'Vladimir Dolejs'},{id:'b',name:'vladimír dolejš'}])]})()")
-        self.assertEqual(out, ["v", "x", None, None])
+            "id([{id:'x',name:'Someone'}]),id([{id:'a',name:'Vladimir Dolejs'},{id:'b',name:'vladimír dolejš'}]),"
+            "(HP.samePerson([{id:'h',name:'\u05e9\u05dc\u05d5\u05dd'}],{name:'\u05e9\u05c1\u05b8\u05dc\u05d5\u05b9\u05dd'})||{}).id]})()")
+        self.assertEqual(out, ["v", "x", None, None, "h"])
+        from holonlib import subprojects  # the command line folds the same Hebrew points away
+        self.assertEqual(subprojects.same_person([{"id": "h", "name": "\u05e9\u05dc\u05d5\u05dd"}],
+                                                 {"name": "\u05e9\u05c1\u05b8\u05dc\u05d5\u05b9\u05dd"})["id"], "h")
 
     @unittest.skipUnless(shutil.which("node"), "needs node")
     def test_what_waits_on_you_in_sub_projects(self):

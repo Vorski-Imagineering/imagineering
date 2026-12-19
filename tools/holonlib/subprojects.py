@@ -235,10 +235,8 @@ def imagineering(folder):
     open_flows = sum(1 for r in runs if r.get("band") != "finished")
     people = [{k: p[k] for k in ("id", "name", "github") if p.get(k)}
               for p in _records(folder, layout.people(folder))]
-    try:  # the page works out "overdue" itself: this file can be days old
-        waiting = [{k: v for k, v in item.items() if k != "overdue"} for item in queries.owed(runs)]
-    except (KeyError, TypeError, AttributeError):  # a damaged runs file mustn't stop the parent's pages
-        waiting = []
+    # the page works out "overdue" itself: this file can be days old
+    waiting = [{k: v for k, v in item.items() if k != "overdue"} for item in queries.owed(runs)]
     document_types = {"document"} | {e.get("id") for e in _records(folder, layout.IMAGINEERING / "catalogue.js")
                                       if e.get("kind") == "type" and e.get("document")}
     open_todos = documents = 0
