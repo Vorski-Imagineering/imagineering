@@ -13,6 +13,7 @@ line) in .imagineering/guard-allow.txt; a pattern matches the finding or the fil
 """
 
 import argparse
+import io
 import re
 import subprocess
 import sys
@@ -162,8 +163,7 @@ def looks_vendored(path):
 
 def allow_hint(path):
     """The guard-allow.txt line that lets this one file through, and no other."""
-    # Git ends a diff header's name with a tab when the name has a space, and the guard matches that name.
-    return "^" + re.escape(path) + (r"\t?" if " " in path else "") + "$"
+    return "^" + re.escape(path) + "$"
 
 
 def load_allow(root):
@@ -174,21 +174,44 @@ def load_allow(root):
     return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
 
 
-def _git(root, *args):
+def _git(root, *args, keep_newlines=False):
     # quotePath off: Git would otherwise quote names with accents, and the diff parser would miss them.
-    return subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
-                          text=True, check=True).stdout
+    out = subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
+                         text=not keep_newlines, check=True).stdout
+    # Same encoding and strictness as text mode, without turning a lone carriage return into a newline.
+    return io.TextIOWrapper(io.BytesIO(out), newline="").read() if keep_newlines else out
+
+
+C_ESCAPES = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
+
+
+def _unquote(inner):
+    """Git's C-style quoting undone: escapes and octal bytes, the rest as UTF-8."""
+    out, i = bytearray(), 0
+    while i < len(inner):
+        ch = inner[i]
+        if ch == "\\" and i + 1 < len(inner):
+            octal = re.match(r"[0-7]{1,3}", inner[i + 1:i + 4])
+            if octal:
+                out.append(int(octal.group(0), 8) & 0xFF)
+                i += 1 + len(octal.group(0))
+                continue
+            nxt = inner[i + 1]
+            out += bytes([C_ESCAPES[nxt]]) if nxt in C_ESCAPES else nxt.encode("utf-8")
+            i += 2
+            continue
+        out += ch.encode("utf-8")
+        i += 1
+    return out.decode("utf-8", "replace")
 
 
 def _diff_path(target):
-    """The file name in a '+++ b/<name>' header; Git still quotes names with quotes or backslashes."""
-    if target.startswith('"') and target.endswith('"'):
-        inner = target[1:-1]
-        try:
-            inner = inner.encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8")
-        except (UnicodeError, ValueError):
-            pass
-        target = inner
+    """The file name in a '+++ b/<name>' header. Git ends it with a tab when the name has a space, and quotes
+    names with a quote, a backslash or a control character."""
+    if target.endswith("\t"):
+        target = target[:-1]
+    if len(target) >= 2 and target.startswith('"') and target.endswith('"'):
+        target = _unquote(target[1:-1])
     return target[2:] if target.startswith("b/") else target
 
 
@@ -199,9 +222,12 @@ def scan_staged(root):
     for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0"):
         if name and sensitive_name(name) and not _allowed("", name, allow):
             findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
-    diff = _git(root, "diff", "--cached", "-M", "--unified=0", "--no-color", "--diff-filter=ACMR")
+    # The prefixes are fixed whatever the person's diff.mnemonicPrefix or diff.noprefix say. Only a newline
+    # ends a diff line: text after a form feed or a lone carriage return is still part of the added line.
+    diff = _git(root, "diff", "--cached", "-M", "--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/",
+                "--diff-filter=ACMR", keep_newlines=True)
     path, line_no = None, 0
-    for line in diff.splitlines():
+    for line in diff.split("\n"):
         if line.startswith("+++ "):
             target = line[4:]
             path = None if target == "/dev/null" else _diff_path(target)
@@ -211,8 +237,10 @@ def scan_staged(root):
             line_no = int(match.group(1)) if match else 0
             continue
         if path and line.startswith("+"):
-            found = scan_text(line[1:], path, allow, first_line=line_no)
-            if found and len(line) - 1 > LONG_LINE:
+            text = line[1:-1] if line.endswith("\r") else line[1:]
+            # Every part of the line is scanned, and every finding is reported at the line's own number.
+            found = [f._replace(line=line_no) for f in scan_text(text, path, allow, first_line=line_no)]
+            if found and len(text) > LONG_LINE:
                 long_line_paths.add(path)
             findings += found
             line_no += 1
@@ -283,20 +311,12 @@ def main(argv=None):
                 print(describe(finding), file=sys.stderr)
             print("Remove it, or if it isn't sensitive add a pattern to .imagineering/guard-allow.txt.",
                   file=sys.stderr)
-            names = [_diff_path(f.path.rstrip("\t")) if f.path.startswith('"') else f.path.rstrip("\t")
-                     for f in findings]
-            if any(name.lower().endswith((".html", ".htm")) for name in names):
+            if any(f.path.lower().endswith((".html", ".htm")) for f in findings):
                 print("A saved web page? Keep a text copy with the contact details taken out, and the original in "
                       "a folder Git ignores (the do-research skill says how).", file=sys.stderr)
-            # A content finding's path is the one the guard matches: with the tab Git puts after a name with a
-            # space, and still quoted when Git quoted it with a space. Its name is judged without either.
             # Never offered for a file whose name marks it as holding secrets or settings.
-            vendored = set()
-            for f in findings:
-                path = f.path.rstrip("\t")
-                name = _diff_path(path) if path.startswith('"') else path
-                if not sensitive_name(name) and (looks_vendored(name) or f.path in long_line_paths):
-                    vendored.add(path)
+            vendored = {f.path for f in findings
+                        if not sensitive_name(f.path) and (looks_vendored(f.path) or f.path in long_line_paths)}
             for path in sorted(vendored):
                 print(f"{path} looks like a vendored or minified library. If it is third-party code, skip only "
                       "this file (everything else is still scanned) by adding this line to "

@@ -2,6 +2,7 @@
 contains one and the guard never trips on the plugin's own source."""
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -67,6 +68,16 @@ class DetectorTest(unittest.TestCase):
             self.assertTrue(guard.sensitive_name(name), name)
         for name in ("settings/README.md", ".env.example", "docs/settings.md", "src/environment.py"):
             self.assertFalse(guard.sensitive_name(name), name)
+
+    def test_diff_path_rules(self):
+        # #123: Git ends a name with a space with a tab, and quotes names with a quote or backslash.
+        cases = {"b/my file.md\t": "my file.md", '"b/v \\"é\\" x.md"\t': 'v "é" x.md', '"b/a\\\\b.md"': "a\\b.md",
+                 '"b/Reuni\\303\\243o.md"': "Reunião.md", "b/docs/x.md": "docs/x.md"}
+        for header, name in cases.items():
+            self.assertEqual(guard._diff_path(header), name, header)
+
+    def test_allow_hint_has_no_tab(self):
+        self.assertEqual(guard.allow_hint("vendor/a b.js"), "^" + re.escape("vendor/a b.js") + "$")
 
     def test_looks_vendored_paths(self):
         for path in ("a/b.min.js", "x.min.css", "vendor/ol.js", "third-party/x.js", "maps_assets/ol.js",
@@ -234,6 +245,84 @@ class StagedTest(unittest.TestCase):
         result = self.scan()
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("A saved web page?", result.stderr)
+
+    def allow(self, *patterns):
+        (self.repo / ".imagineering").mkdir(exist_ok=True)
+        (self.repo / ".imagineering" / "guard-allow.txt").write_text("".join(p + "\n" for p in patterns),
+                                                                     encoding="utf-8")
+
+    def test_text_after_a_control_character_is_scanned(self):
+        # #123: the diff was split on these too, so what came after one lost its '+' and was never scanned.
+        for sep in ("\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029", "\r"):
+            target = self.repo / "a.md"
+            target.write_bytes(("ok\nx" + sep + ASSIGNED + "\n").encode("utf-8"))
+            git(self.repo, "add", "a.md")
+            result = self.scan()
+            self.assertEqual(result.returncode, 1, repr(sep))
+            self.assertIn("a.md:2", result.stderr, repr(sep))
+            self.assertIn("secret", result.stderr, repr(sep))
+            git(self.repo, "rm", "-q", "--cached", "a.md")
+
+    def test_text_before_a_control_character_still_scanned(self):
+        (self.repo / "a.md").write_bytes((ASSIGNED + "\x0cx\n").encode("utf-8"))
+        git(self.repo, "add", "a.md")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a.md:1", result.stderr)
+
+    def test_windows_line_endings_scan_as_before(self):
+        (self.repo / "a.md").write_bytes(("plain\r\nmail " + EMAIL + "\r\n").encode("utf-8"))
+        git(self.repo, "add", "a.md")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a.md:2", result.stderr)
+        (self.repo / "a.md").write_bytes(b"nothing\r\nto see\r\n")
+        git(self.repo, "add", "a.md")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_allow_line_for_a_name_with_a_space_matches(self):
+        self.stage("my notes.md", ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("my notes.md:1", result.stderr)
+        self.assertNotIn("\t", result.stderr)
+        self.allow(r"^my notes\.md$")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_allow_line_for_a_quoted_accented_name_matches(self):
+        for name in ('ata "ação".md', 'x "€".md', "a\\b c.md"):
+            self.allow()
+            self.stage(name, ASSIGNED + "\n")
+            result = self.scan()
+            self.assertEqual(result.returncode, 1, name)
+            self.assertIn("  " + name + ":1", result.stderr, name)
+            self.allow("^" + re.escape(name) + "$")
+            self.assertEqual(self.scan().returncode, 0, name)
+            git(self.repo, "rm", "-q", "--cached", name)
+
+    def test_mnemonic_prefix_does_not_change_paths(self):
+        git(self.repo, "config", "diff.mnemonicPrefix", "true")
+        self.stage("docs/n.md", ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  docs/n.md:1", result.stderr)
+        self.assertNotIn("i/docs", result.stderr)
+        self.allow("^docs/")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_no_prefix_does_not_change_paths(self):
+        git(self.repo, "config", "diff.noprefix", "true")
+        self.stage("b/n.md", ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  b/n.md:1", result.stderr)
+        self.allow(r"^b/n\.md$")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_an_old_hint_line_with_a_tab_still_matches(self):
+        self.stage("vendor/mapa ação.min.js", VENDORED_SECRET + "\n")
+        self.allow(r"^vendor/mapa\ ação\.min\.js\t?$")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
 
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
