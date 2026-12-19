@@ -78,7 +78,8 @@
   function ownMotif(settle) {
     return {
       place: function (i, n, rng) { return { p: settle(i, n, rng) || [0, 0, 0] }; },
-      at: function (q, b) { return rotY(q.p, b * 0.12); }
+      at: function (q, b) { return rotY(q.p, b * 0.12); },
+      wide: false   // the page's own shape, kept as it drew it
     };
   }
   var DUST = {   // one point in eight stays loose dust, for depth
@@ -94,7 +95,7 @@
   function sampleLogo(img, count, rng) {
     var pts = [];
     try {
-      var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 400 / Math.max(w, h));
+      var w = img.naturalWidth || 400, h = img.naturalHeight || 400, k = 400 / Math.max(w, h);   // an SVG may have no size
       w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
       var c = document.createElement('canvas'); c.width = w; c.height = h;
       var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
@@ -174,7 +175,8 @@
           img.onload = function () { done(img); };
           img.onerror = function () { done(null); };
           img.src = options.logo;
-        }).then(function (img) { build(img || { naturalWidth: 0, naturalHeight: 0 }); });
+        }).then(function (img) { build(img || { naturalWidth: 0, naturalHeight: 0 }); })
+          .catch(function () { P = null; });   // a page's own motif that throws: the words and the confetti instead
       }
       return loading;
     }
@@ -210,7 +212,7 @@
         // 3. The burst: out along a curve into the motif, which keeps turning.
         if (b > 0) {
           var f = o.motif.at(o.q, b), len = Math.hypot(turned[0], turned[1]) || 1, sw = Math.sin(Math.PI * k) * 0.45;
-          f = [f[0] * view.spread, f[1], f[2]];
+          f = [f[0] * (o.motif.wide === false ? 1 : view.spread), f[1], f[2]];
           p = [turned[0] + (f[0] - turned[0]) * k - turned[1] / len * sw, turned[1] + (f[1] - turned[1]) * k + turned[0] / len * sw, turned[2] + (f[2] - turned[2]) * k];
         }
         var depth = CAMERA / Math.max(CAMERA - p[2], 0.4);
@@ -259,6 +261,7 @@
       resize();
       ready().then(function () {
         if (!shown) return;
+        if (!P) { words(false); canvas.hidden = true; return; }
         resize();
         if (still) { words(frozen >= 0 && frozen < T_BURST); draw(frozen >= 0 ? frozen : T_STILL); return; }
         running = true; startedAt = performance.now();
@@ -268,6 +271,7 @@
 
     function stop() {
       running = false; cancelAnimationFrame(raf);
+      document.querySelectorAll('.ws-confetti').forEach(function (bit) { bit.remove(); });   // hidden behind the canvas: never shown after it
       words(false);
       canvas.hidden = true;
     }

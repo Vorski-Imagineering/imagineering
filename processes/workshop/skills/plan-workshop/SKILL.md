@@ -332,9 +332,10 @@ engine beside the page unchanged, `python3 .imagineering/holon template workshop
 the page), its colours (the theme's ink and accent, or the logo's own), and a motif drawn from the workshop's
 subject: `'spiral'` (golden-angle, for something growing), `'orbits'` (three tilted rings, for people or
 parts moving together), or a short settle function of its own, plus a seed of its own. Uncomment the page's
-two celebration script lines at its end. Say in one line what you chose ("The celebration: the project's mark
+two celebration script lines at its end (take the comment marks off each). Say in one line what you chose ("The celebration: the project's mark
 in sage and cream, bursting into a golden-angle spiral, like the spiral in the logo"); the lead can change it
-in the walkthrough. Never copy another workshop's `celebrate.js`, and never add a library: the engine draws
+in the walkthrough (reload the page after changing `celebrate.js` or the logo: the live page does not swap
+scripts). Never copy another workshop's `celebrate.js`, and never add a library: the engine draws
 on a plain canvas and works opened as a file. A workshop that ends on Key points has no celebration.
 
 **Serve it the moment it is filled, and look at it only there.** Start

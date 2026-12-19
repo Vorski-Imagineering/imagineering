@@ -389,7 +389,8 @@ kind of workshop.
   closing workshop's, is a celebration: the theme's logo, "Congratulations", one line on what was achieved,
   one of the team's own framing, What we built (filled from the day), and one step, Publish ("Shall we
   publish it?"), which sets off a short burst of confetti (none with reduced motion). (Replaced the same
-  evening: the celebration has no step, and publishing is asked on the review slide.) The open-questions slide
+  evening: the celebration has no step, and publishing is asked on the review slide; and on 19 December 2026:
+  arriving plays the celebration made for that workshop, the confetti only when the page has none.) The open-questions slide
   is gone from the State of the Nation: points parked during the day sit at the bottom of the review slide
   ("Nothing parked yet." until then) and are settled in its feedback round.
 - **The final learnings from the State of the Nation's preparation** (16 December 2026, the evening before):
@@ -405,7 +406,8 @@ kind of workshop.
   - **Questions, a break, then the document.** In the break the assistant writes the document from the
     slides; the review slide ends on "Ready to publish?".
   - **The celebration is pure celebration.** No step and no checkbox: the confetti comes on arriving at
-    the slide. This replaces the Publish step on the celebration slide described below.
+    the slide. This replaces the Publish step on the celebration slide described below. (Replaced 19 December
+    2026: arriving plays the celebration made for that workshop; the confetti only when the page has none.)
   - **Every slide has a focusable `h2`** (the slide script moves to it); step questions are `h3`.
     `workshop-ready` flags a slide without one.
   - **Served from a terminal tab the host keeps open**, at the localhost address, never the file path; and
