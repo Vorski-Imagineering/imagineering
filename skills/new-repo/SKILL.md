@@ -106,8 +106,14 @@ For a folder that already holds checked-out repositories (an organisation's fold
    ```
    For each, its folder (the `.git`'s parent) and `git -C "<checkout>" remote get-url origin`. Leave out one whose `.git` is a file, not a folder (an extra worktree of another checkout, or a submodule); one with no `origin` (local only); one inside another checkout found (it belongs to that one); and one whose `origin` is the same repository as one already kept, comparing owner and name without case or a trailing `.git`, so an SSH and an HTTPS address match (a second copy). A checkout belongs at the top of the folder or in a folder of its own: if any `.git` found, kept or left out, is inside a folder step 4 lets back in or one the person names (check again once the plan names any), stop and say it has to move first.
 
-   Also list which of the names the ignore list lets back in (step 4) already exist in the folder, such as an `AGENTS.md`, a `CLAUDE.md` or a `Research/` folder: they would be committed. A `.claude/` folder the assistant made here is not listed: its personal settings and worktrees stay out by step 4's lines.
-2. **The plan**, shown with step 3's yes, says in addition: the repository starts in this folder, with no clone; everything in the folder is kept out of Git except the project's own files and any file or folder the person names now; the checkouts that become sub-projects; and those left out, each with why (an extra worktree, no GitHub address, or a second copy of one already listed); and the files and folders already here that would be committed. One of those goes in only when the person names it; for any they don't, stop before anything is made and say it has to move out of the folder first. The one yes covers all of it.
+   That search stops two folders down, so also search each folder step 4 lets back in that exists here (`Documents/`, `Research/`, `Transcripts/`, `.agents/`, `.codex/`, `.imagineering/`), each `.claude/` entry the person names, and each folder the person names, with no depth limit:
+   ```sh
+   find "<folder>/<name>" -name .git
+   ```
+   Any `.git` found there has to move first, as above.
+
+   Also list which of the names the ignore list lets back in (step 4) already exist in the folder, except `.gitignore` (step 4 rewrites it and keeps its lines) and `.claude/` itself (its entries are listed instead), such as an `AGENTS.md`, a `CLAUDE.md` or a `Research/` folder: they would be committed. When `.claude/` exists, list its entries (`ls -A "<folder>/.claude"`) other than `settings.local.json` and `worktrees/`, which stay out by step 4's lines: a person's own `commands/` or `agents/` from earlier sessions here would otherwise be committed unseen.
+2. **The plan**, shown with step 3's yes, says in addition: the repository starts in this folder, with no clone; everything in the folder is kept out of Git except the project's own files and any file or folder the person names now; the checkouts that become sub-projects; and those left out, each with why (an extra worktree, no `origin` (local only), or a second copy of one already listed); and the files and folders already here that would be committed. One of those goes in only when the person names it; for any they don't, stop before anything is made and say it has to move out of the folder first. The `.claude/` entries listed are the exception: one the person doesn't name is kept out of Git on this computer by a `/.claude/<name>` line (step 4), so their own setup keeps working, and nothing stops. `.claude/settings.json` is always committed, because `init` adds the plugin offer to it; when it is already here, the plan says so. The one yes covers all of it.
 3. **On the yes**, make the repository on GitHub without cloning it, and start it in this folder:
    ```sh
    gh repo create <owner>/<repo> --private --description "<sentence>"   # --public if they chose public
@@ -133,15 +139,15 @@ For a folder that already holds checked-out repositories (an organisation's fold
    !/Research/
    !/Transcripts/
    ```
-   Add one `!/<name>` line (a folder ends in `/`) for each file or folder the person named in the plan. When a `.gitignore` is already here, put these lines at its top and keep its own lines below them.
+   Add one `!/<name>` line (a folder ends in `/`) for each file or folder the person named in the plan, and one `/.claude/<name>` line, after `/.claude/worktrees/`, for each `.claude/` entry they did not name, other than `settings.json`. When a `.gitignore` is already here, its own lines go **above** the allow-list, under the line `# This folder's own rules, kept from before (the lines below win).`: the last line that matches a path decides, so its own `*.html` cannot hide `Dashboard.html`, nor its own `!` line let a checkout back in.
 5. Then step 5 (make it a project: `holon.py init` and the rest, from inside this folder) and step 6, as written.
 6. **List each kept checkout** as a sub-project, its path from this folder:
    ```sh
    python3 .imagineering/holon sub-projects add --path "<its folder, from this folder>" \
      --why "in the organisation's folder when it became a project"
    ```
-   It reads each one's GitHub address itself. If one is refused, say why and go on with the rest.
-7. Then step 7 (first commit and push), step 8 and step 9. Before committing, `git status --short` must show none of the checkouts' folders; if it shows one, stop and say which. A repository cloned into the folder later stays out of Git on its own.
+   It reads each one's address from its `origin` itself. If one is refused, say why and go on with the rest.
+7. Then step 7 (first commit and push), step 8 and step 9. After `git add -A` and before committing, `git diff --cached --summary` must show no line with `160000`: that is a repository inside the project's folder, staged as a link to it. If one does, unstage everything with `git reset -q`, stop, and say which folder has to move. A repository cloned into the folder later stays out of Git on its own.
 
 ## When another skill has the answers
 
