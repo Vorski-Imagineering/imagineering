@@ -822,8 +822,11 @@ def _activity_line(a):
     start, end = str(a.get("start") or ""), a.get("end")
     when = start[11:16] + ("–" + str(end)[11:16] if end else "") if "T" in start else "(no time)"
     w = a.get("written") or {}
-    line = (f"- {timelog.activity_day(a)} {when} {a.get('kind')}: {a.get('what')} ({', '.join(a.get('who') or [])}; "
-            f"{a.get('evidence')}, written by {w.get('by')} with {w.get('by_what')})  [{a.get('id')}]")
+    attendees = a.get("attendees") if isinstance(a.get("attendees"), list) else []
+    answers = "; answers: " + ", ".join(f"{x.get('id')} {x.get('response')}" for x in attendees
+                                        if isinstance(x, dict)) if attendees else ""
+    line = (f"- {timelog.activity_day(a)} {when} {a.get('kind')}: {a.get('what')} ({', '.join(a.get('who') or [])}"
+            f"{answers}; {a.get('evidence')}, written by {w.get('by')} with {w.get('by_what')})  [{a.get('id')}]")
     return line + (f"  RETRACTED: {a['retracted'].get('reason')}" if a.get("retracted") else "")
 
 
@@ -843,7 +846,15 @@ def cmd_activity(args):
         record = timelog.retract_activity(project.root, people, args.id, args.reason, block)
         print(f"Retracted {record['id']}.")
         return
-    record = {"id": args.id, "who": split_ids(args.person), "start": args.start, "end": args.end, "kind": args.kind,
+    attendees = None
+    if args.attendee:
+        attendees = []
+        for value in args.attendee:
+            person, sep, response = value.partition("=")
+            if not sep:
+                raise Usage(f"--attendee {value!r} should be <person>=accepted|tentative|declined|unanswered")
+            attendees.append({"id": person.strip(), "response": response.strip()})
+    record = {"id": args.id, "who": split_ids(args.person), "attendees": attendees, "start": args.start, "end": args.end, "kind": args.kind,
               "what": args.what, "source": args.source, "ref": args.ref, "evidence": args.evidence, "written": block}
     record = {k: v for k, v in record.items() if v is not None or k in ("id", "start", "kind", "what", "source")}
     outcome, record = timelog.add_activity(project.root, people, record)
@@ -956,6 +967,9 @@ def register_timelog(sub, common):
     p.add_argument("action", choices=("add", "list", "retract"))
     p.add_argument("--id", help="from the source, so capturing it twice gives the same record: cal:<event>:<start>")
     p.add_argument("--person", help="add: the people it is about, comma separated; list: one person")
+    p.add_argument("--attendee", action="append",
+                   help="add: how one of the people answered the invitation, "
+                        "<person>=accepted|tentative|declined|unanswered (repeat for each)")
     p.add_argument("--start", help="add: when it began (2026-12-08T17:30:00+02:00, or a day)")
     p.add_argument("--end", help="add: when it ended, if the source knows")
     p.add_argument("--from", dest="day_from", help="list: first day (default: today)")
