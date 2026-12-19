@@ -5,7 +5,7 @@ description: Get a person into an Imagineering project they were invited to, wit
 
 # Join a project
 
-The person was invited to a private GitHub repository that is an Imagineering project. Get them from
+The person was invited to a GitHub repository that is an Imagineering project. Get them from
 "invited" to "project folder open with the dashboard showing" in under 15 minutes on a clean Windows or Mac
 computer, without a terminal of their own and without detours. Follow these steps in order; don't invent
 other routes: never Homebrew, never a password typed into a terminal, no installing the `claude` command,
