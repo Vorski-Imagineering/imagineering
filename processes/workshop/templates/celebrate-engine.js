@@ -271,7 +271,7 @@
 
     function stop() {
       running = false; cancelAnimationFrame(raf);
-      document.querySelectorAll('.ws-confetti').forEach(function (bit) { bit.remove(); });   // hidden behind the canvas: never shown after it
+      if (!canvas.hidden) document.querySelectorAll('.ws-confetti').forEach(function (bit) { bit.remove(); });   // hidden behind the canvas: never shown after it
       words(false);
       canvas.hidden = true;
     }
