@@ -67,6 +67,11 @@ step 6 checks it there.
 
 ## 3. Commit and push the gate
 
+First check Git does not ignore the gate: `git check-ignore -q functions/_middleware.js` succeeds when it is
+ignored (a project whose `.gitignore` starts with `/*`, as an organisation's folder made into a project
+does). Then add the line `!/functions/` at the end of the project's own lines of `.gitignore`, just above
+the `# imagineering:start` block (after `/*`, so it wins), and check again.
+
 Commit `functions/_middleware.js` and `.gitignore`, nothing else (never `site/`), with a message that says the
 dashboard is being published behind a password. The guard runs as usual; if it stops the commit, fix the
 cause, never the guard. Push to `main`.
