@@ -10,6 +10,19 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: doc-page keeps hand-made diagrams; saved web pages get a pointer
+
+- **`doc-page`:** a line `<!-- figure: <name> -->` in the Markdown is filled from
+  `<document>.figures/<name>.svg` (or `.html`) beside the document, so a diagram or custom gallery is a source the
+  build reads and survives every rebuild, with no `--force`. A slot with no file, or with two, stops the build
+  and names the file it expected. `place` in `<document>.page.json` may now be a list of place blocks, each in
+  its own section, and a block with `"slot"` goes at a `<!-- place: <name> -->` line instead of the top of its
+  section; one object works as before. The skill now puts diagrams in figure files rather than in the page.
+- **The commit check:** when it refuses a saved web page (`.html`, `.htm`), the refusal adds a line saying to
+  keep a text copy with the contact details taken out and the original in a folder Git ignores. What it refuses
+  is unchanged. `do-research` says how to keep a page as a source that way, with the original in an
+  `originals/` folder the project's `.gitignore` lists. Projects get both with their next plugin update.
+
 ## 19 December 2026: the commit refusal names vendored libraries
 
 - When the pre-commit sensitive-information check refuses a file that looks like a vendored or minified
@@ -846,7 +859,8 @@ No data migration: `approved` is a field every record already has.
 - A document whose files include an HTML page opens as that page: presentation, info and pamphlet pages.
 - `doc-page` makes the first version of such a page; after that the page itself is edited, with diagrams as
   inline SVG. It refuses to rebuild a page that was edited since it made it (or made before this release)
-  unless given `--force`.
+  unless given `--force`. (Replaced 19 December 2026: diagrams go in figure files beside the document, so a
+  rebuild keeps them; see that entry.)
 - Fixed: a line that only looked like the start of a table or block could make `doc-page` loop forever.
 ## 7 December 2026: an upgrade from Claude Code's copy of the plugin names its release
 

@@ -164,5 +164,108 @@ class BuildTest(unittest.TestCase):
             self.assertIn(rule, docpage.CSS)
 
 
+class FigureAndPlaceSlotTest(unittest.TestCase):
+    """#65: hand-made diagrams and galleries were lost on every rebuild, and photos could only sit at the top of
+    one section."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name)
+        self.doc = self.folder / "concept-summer.md"
+        self.doc.write_text(DOC.replace("- **Town:** small and quiet.",
+                                        "- **Town:** small and quiet.\n\n<!-- figure: town -->\n\nAfter the figure."),
+                            encoding="utf-8")
+        self.figures = self.folder / "concept-summer.figures"
+        self.figures.mkdir()
+        (self.figures / "town.svg").write_text("<svg><text>Town</text></svg>", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def settings(self, settings):
+        (self.folder / "concept-summer.page.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    def test_the_slot_is_filled_where_it_stands(self):
+        page = docpage.build(self.doc).read_text(encoding="utf-8")
+        figure = page.index('<div class="figure" data-figure="town"><svg><text>Town</text></svg></div>')
+        self.assertGreater(figure, page.index('id="s7"'))
+        self.assertGreater(figure, page.index("small and quiet"))
+        self.assertLess(figure, page.index("After the figure."))
+        self.assertLess(figure, page.index('id="s11"'))
+        self.assertNotIn("&lt;!-- figure", page)
+
+    def test_a_missing_figure_file_stops_the_build(self):
+        (self.figures / "town.svg").unlink()
+        with self.assertRaises(FileNotFoundError) as caught:
+            docpage.build(self.doc)
+        self.assertIn("town", str(caught.exception))
+        self.assertIn("concept-summer.figures/town.html", str(caught.exception))
+        self.assertFalse((self.folder / "concept-summer.html").exists())
+
+    def test_two_files_for_one_slot_stop_the_build(self):
+        (self.figures / "town.html").write_text("<p>Town</p>", encoding="utf-8")
+        with self.assertRaises(FileNotFoundError) as caught:
+            docpage.build(self.doc)
+        self.assertIn("town.html", str(caught.exception))
+        self.assertIn("town.svg", str(caught.exception))
+
+    def test_the_figure_survives_rebuilds_without_force(self):
+        for badge in ("One", "Two"):
+            self.settings({"badge": badge})
+            page = docpage.build(self.doc).read_text(encoding="utf-8")
+            self.assertIn(badge, page)
+            self.assertIn('<div class="figure" data-figure="town"><svg><text>Town</text></svg></div>', page)
+
+    def test_other_callers_see_the_slot_line_as_today(self):
+        self.assertEqual(docpage.markdown("<!-- figure: town -->"), "<p>&lt;!-- figure: town --&gt;</p>")
+        self.assertEqual(docpage.markdown("text\n<!-- figure: town -->"),
+                         "<p>text &lt;!-- figure: town --&gt;</p>")
+
+    def test_a_slot_right_under_a_line_of_text_starts_its_own_block(self):
+        out = docpage.markdown("Some text.\n<!-- figure: town -->", figure=lambda name: f"[{name}]")
+        self.assertEqual(out, '<p>Some text.</p>\n<div class="figure" data-figure="town">[town]</div>')
+
+    def test_a_slot_indented_under_a_list_item_is_still_a_slot(self):
+        # Review of #65: an indented line under a list item was glued onto the item as text.
+        out = docpage.markdown("- item\n  <!-- figure: town -->", figure=lambda name: f"[{name}]")
+        self.assertEqual(out, '<ul><li>item</li></ul>\n<div class="figure" data-figure="town">[town]</div>')
+        self.assertEqual(docpage.markdown("- item\n  <!-- figure: town -->"), "<ul><li>item &lt;!-- figure: town --&gt;</li></ul>")
+
+    def photos(self, *titles):
+        (self.folder / "media").mkdir(exist_ok=True)
+        for title in titles:
+            (self.folder / "media" / docpage.photo_name(title)).write_bytes(b"jpg")
+
+    def test_place_as_a_list_puts_each_block_in_its_own_section(self):
+        self.photos("File:Hall.jpg", "File:Square.jpg")
+        self.settings({"media": "media", "place": [{"section": "5", "photos": ["File:Square.jpg"]},
+                                                   {"section": "7", "photos": ["File:Hall.jpg"]}]})
+        page = docpage.build(self.doc).read_text(encoding="utf-8")
+        self.assertEqual(page.count('<div class="place">'), 2)
+        first, second = [i for i in range(len(page)) if page.startswith('<div class="place">', i)]
+        self.assertTrue(page.index('id="s5"') < first < page.index('id="s7"') < second < page.index('id="s11"'))
+        self.assertIn(docpage.photo_name("File:Square.jpg"), page[first:second])
+        self.assertIn(docpage.photo_name("File:Hall.jpg"), page[second:])
+
+    def test_a_place_slot_puts_the_block_where_the_line_is(self):
+        self.photos("File:Hall.jpg")
+        self.doc.write_text(self.doc.read_text(encoding="utf-8").replace(
+            "After the figure.", "After the figure.\n\n<!-- place: hall -->\n\n<!-- place: unused -->"),
+            encoding="utf-8")
+        self.settings({"media": "media", "place": [{"section": "7", "name": "Hall", "slot": "hall",
+                                                    "photos": ["File:Hall.jpg"]}]})
+        page = docpage.build(self.doc).read_text(encoding="utf-8")
+        self.assertGreater(page.index('<div class="place">'), page.index("small and quiet"))
+        self.assertGreater(page.index('<div class="place">'), page.index("After the figure."))
+        self.assertLess(page.index('<div class="place">'), page.index('id="s11"'))
+        self.assertNotIn("place: ", page)
+        self.doc.write_text(self.doc.read_text(encoding="utf-8").replace("<!-- place: hall -->", ""),
+                            encoding="utf-8")
+        with self.assertRaises(FileNotFoundError) as caught:
+            docpage.build(self.doc)
+        for word in ("Hall", "hall", "7"):
+            self.assertIn(word, str(caught.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

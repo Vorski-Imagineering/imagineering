@@ -9,9 +9,10 @@ description: Make or change a presentation page (a concept, a proposal, a brief,
 send. Documents of record (notes, decisions, working drafts) stay Markdown: the dashboard already shows them
 formatted, so they need no page.
 
-**The page is the source.** `doc-page` makes the *first version* from a Markdown draft. After that, people
-and the assistant change the HTML page itself: its words, layout and diagrams. Never keep the Markdown and
-the page both alive as sources: they drift apart.
+**The page is the source.** `doc-page` makes the *first version* from a Markdown draft. While the page is still
+built from the Markdown, diagrams and other hand-made blocks live in figure files beside it (step 4), so a
+rebuild keeps them. Once the page is the source, people and the assistant change the HTML page itself: its
+words and layout. Never keep the Markdown and the page both alive as sources: they drift apart.
 
 `python3 .imagineering/holon doc-page <document>.md` writes `<document>.html` beside the document. The page's
 look and CSS are inside it, so it opens by double-click in any browser and in the app's panes, and it needs no
@@ -27,7 +28,9 @@ otherwise): send the folder with the page.
    anyone can rebuild the page later. `python3 .imagineering/holon doc-page --example-settings` prints every
    field: a line above the title, a badge, four colours, a `leaves` or `sun` drawing, fact cards from a
    key-value table, a hero photo, and a place block (maps, distances as the crow flies, photos) at the top of a
-   named section.
+   named section. `place` may also be a list of place blocks, each with its own `section`, so a gallery of one
+   building sits in that building's section and a map in another; a block with `"slot": "<name>"` goes where
+   its section has the line `<!-- place: <name> -->` instead of at the top.
 3. **Maps and photos.** Photos come only from Wikimedia Commons, by their exact file name ("Slavonice, SZ
    01.jpg"); search Commons and pick ones that show the place, then say which you chose. Maps are
    OpenStreetMap tiles around a point at a zoom (7 for a region, 9 for a coast, 14–15 for a town), with marked
@@ -37,15 +40,22 @@ otherwise): send the folder with the page.
 4. **Build and look.** Run the command, open the page (the browser pane takes a `file://` address), and check
    the hero text doesn't run over the photo, the maps' labels don't collide and every picture loads. Fix the
    settings and build again (until the page is edited by hand, building again is fine).
-5. **Keep it.** Commit the page and its media folder. If the document is on record, make the page its file, as
+   - **Anything the generator cannot express** (a diagram, a custom gallery, a hand-made block) goes in a
+     figure file: `<document>.figures/<name>.svg` or `.html` beside the document, and a line
+     `<!-- figure: <name> -->` in the Markdown where it goes (names are lowercase letters, digits and `-`).
+     Rebuild: the build puts the file in at that line, every time. A slot with no file, or with both an `.svg`
+     and an `.html`, stops the build and says which file it expected.
+5. **Keep it.** Commit the page, its media folder and its `.figures/` folder. If the document is on record, make the page its file, as
    below, so the dashboard opens the page.
 
 ## After the first version
 
-- **Change the page itself.** Edit the HTML: wording, sections, layout. Keep to the classes the page already
+- **Change the page itself.** Edit the HTML: wording, sections, layout. (While it is still built from the
+  Markdown, a diagram goes in a figure file instead, step 4, so a rebuild keeps it.) Keep to the classes the page already
   uses, and the project's theme colours, so it doesn't drift into a generic look.
-- **Diagrams are inline SVG** in the page (boxes, arrows, a timeline), with text as real `<text>`, not
-  pictures of text and not Mermaid, which needs a script from the web to draw and fails offline.
+- **Diagrams are inline SVG in a figure file** (`<document>.figures/<name>.svg`, boxes, arrows, a timeline),
+  with text as real `<text>`, not pictures of text and not Mermaid, which needs a script from the web to draw
+  and fails offline.
 - **The record points at the page.** Put the page first in the document's files:
   `python3 .imagineering/holon set <document id> files='["<document>.html","<media>/"]' --why "the page is the document now"`.
   The dashboard then opens the page. Ask before deleting the Markdown draft; if they want to keep it, keep
@@ -58,4 +68,6 @@ otherwise): send the folder with the page.
   print (`class="web-only"` with a print rule hiding it) rather than shrink the type. Open the PDF and look
   at it. If no browser is found, say so: the person can print from their browser with headers and footers off.
 - **Rebuilding from the Markdown** is refused once the page has been edited (or was made before pages were
-  stamped), because it would lose those edits. Only with the person's yes, use `--force`.
+  stamped), because it would lose those edits. Only with the person's yes, use `--force`. A page made before
+  figure files whose diagrams were edited in: move each diagram into a figure file and its slot line once,
+  then rebuild with `--force` on the person's yes.

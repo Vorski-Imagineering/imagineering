@@ -1196,7 +1196,10 @@ def build_parser():
     p.add_argument("to", nargs="?", help="where to copy it (a new file, or a folder)")
     p.set_defaults(func=cmd_template)
 
-    p = sub.add_parser("doc-page", parents=[common], help="make a styled web page from a Markdown document")
+    p = sub.add_parser("doc-page", parents=[common], help="make a styled web page from a Markdown document",
+                       description="Make a styled web page from a Markdown document. A line <!-- figure: name --> is "
+                                   "filled from <document>.figures/name.html or .svg beside it, and 'place' in "
+                                   "<document>.page.json may be a list of place blocks, one per section.")
     p.add_argument("files", nargs="*", help="the Markdown document(s); each page is written beside its document")
     p.add_argument("--fetch", action="store_true", help="download the photos and map tiles its .page.json names")
     p.add_argument("--example-settings", action="store_true", help="print an example <document>.page.json")
