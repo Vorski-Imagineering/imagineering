@@ -4,6 +4,7 @@ The file is derived, never edited: holon.py writes it after every save, and doct
 again (for example after a clash on pull). The same records always give the same bytes.
 """
 
+import os
 from pathlib import Path, PurePosixPath
 
 from . import catalogue, datafile, layout
@@ -148,6 +149,58 @@ def _folders(root):
     return list(DEFAULT_FOLDERS if layout.compact(root) else ("docs", "research", "plan"))
 
 
+def _ignores_case(root):
+    """True when the file system holding root ignores case (as a Mac's usually does). Writes nothing:
+    it looks for an existing entry under its swapped case, and checks the two spellings are one entry."""
+    root = Path(root)
+
+    def same(parent, name):
+        try:  # lstat, not samefile: a broken link is still an entry
+            one, other = os.lstat(parent / name), os.lstat(parent / name.swapcase())
+        except OSError:
+            return False
+        return (one.st_dev, one.st_ino) == (other.st_dev, other.st_ino)
+
+    def cased(name):  # a name its swapped case turns back into ("ß" swaps to "SS", which does not)
+        return name.swapcase() != name and name.swapcase().swapcase() == name
+
+    try:
+        names = os.listdir(root)
+    except OSError:
+        names = []
+    for name in names:
+        if cased(name):
+            return same(root, name)
+    root = root.resolve()
+    if cased(root.name):
+        return same(root.parent, root.name)
+    return False
+
+
+def _real_folder(root, folder):
+    """folder as it is spelled on disk under root ("Research" -> "research" where the file system ignores
+    case), or None when it is not there."""
+    root = Path(root)
+    ignores = _ignores_case(root)
+    real = []
+    for segment in PurePosixPath(str(folder).strip("/")).parts:
+        try:
+            names = os.listdir(root.joinpath(*real))
+        except OSError:
+            return None
+        if segment in names:
+            real.append(segment)
+            continue
+        matches = [n for n in names if n.casefold() == segment.casefold()] if ignores else []
+        if len(matches) == 1:
+            real.append(matches[0])
+        elif root.joinpath(*real, segment).is_dir():
+            real.append(segment)  # found by the file system under another spelling (accents stored apart)
+        else:
+            return None
+    return "/".join(real) if real else None
+
+
 TRANSCRIPT_SUFFIXES = (".vtt", ".srt")
 GROUP = 5  # this many unrecorded files in one folder are reported as one line
 
@@ -163,14 +216,22 @@ def file_problems(root):
     """Plain sentences for files in the document folders with no record, and records whose file is gone."""
     root = Path(root)
     records = all_artifact_records(root)
-    recorded = {}
+    ignores = _ignores_case(root)
+    # Where the file system ignores case (a Mac, usually), Research/x.md and research/x.md are one file,
+    # so a record covers it whatever the capitals; elsewhere they are two, and matching stays exact.
+    key = str.casefold if ignores else str
+    recorded = {}  # key -> (the path as the record spells it, the record)
     for record in records:
         for rel in paths(record):
             if "://" not in str(rel):
-                recorded.setdefault(str(rel).lstrip("/"), record)
+                rel = str(rel).lstrip("/")
+                recorded.setdefault(key(rel), (rel, record))
     on_disk = set()
     for folder in _folders(root):
-        base = root / folder
+        real = _real_folder(root, folder)
+        if real is None:
+            continue
+        base = root / real
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
@@ -180,9 +241,9 @@ def file_problems(root):
             on_disk.add(rel.as_posix())
     # A record can name a folder (a path ending in "/"): it covers every file inside, for material
     # kept as one document, such as a meeting archive or a data set.
-    folders = tuple(rel for rel in recorded if rel.endswith("/"))
+    folders = tuple(k for k in recorded if k.endswith("/"))
     problems = []
-    unrecorded = [rel for rel in sorted(on_disk - set(recorded)) if not rel.startswith(folders)]
+    unrecorded = [rel for rel in sorted(on_disk) if key(rel) not in recorded and not key(rel).startswith(folders)]
     groups = {}
     for rel in unrecorded:
         groups.setdefault(Path(rel).parent.as_posix(), []).append(rel)
@@ -206,10 +267,10 @@ def file_problems(root):
             continue
         problems.append(f"{rel} has no record. Ask the assistant to add it as a document "
                         "(a whole folder can be one document: list it in files with a closing /).")
-    for rel in sorted(set(recorded) - on_disk):
+    disk_keys = {key(rel) for rel in on_disk}
+    for rel, record in sorted((v for k, v in recorded.items() if k not in disk_keys), key=lambda v: v[0]):
         if (root / rel).is_file() or (rel.endswith("/") and (root / rel).is_dir()):
             continue  # recorded and present (a file outside the document folders, or a folder)
-        record = recorded[rel]
         title = record.get("title") or record.get("id")
         problems.append(f"{title} points at {rel}, which isn't there. If it moved, run "
                         f"holon.py set {record.get('id')} files='[\"<new path>\"]'.")
