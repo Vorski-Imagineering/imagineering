@@ -157,16 +157,16 @@ def _day_mon(iso):
 
 
 def _series(sources):
-    """At most four series: the sources in order, the fourth and later summed as "other" when there are
-    more than four, so every series keeps a colour of its own."""
-    if len(sources) <= len(COLOURS):
-        return [(s["name"], s["per_week"]) for s in sources]
-    kept = [(s["name"], s["per_week"]) for s in sources[:len(COLOURS) - 1]]
-    other = {}
-    for source in sources[len(COLOURS) - 1:]:
-        for week, n in source["per_week"].items():
-            other[week] = other.get(week, 0) + n
-    return kept + [(OTHER, dict(sorted(other.items())))]
+    """[(name, per_week, colour)]: the first four sources in order, each in its own colour, and the fifth and
+    later summed as "other" in the last colour."""
+    series = [(s["name"], s["per_week"], colour) for s, colour in zip(sources, COLOURS)]
+    if len(sources) > len(COLOURS):
+        other = {}
+        for source in sources[len(COLOURS):]:
+            for week, n in source["per_week"].items():
+                other[week] = other.get(week, 0) + n
+        series.append((OTHER, dict(sorted(other.items())), COLOURS[-1]))
+    return series
 
 
 def _changes(n):
@@ -180,14 +180,14 @@ def chart_html(result):
     series = _series(result["sources"])
     e = html.escape
     title_id = f"year-chart-{year}-title"
-    totals = [sum(per_week.values()) for _, per_week in series]
+    totals = [sum(per_week.values()) for _, per_week, _ in series]
     if not sum(totals):
         return (f'<figure class="year-chart">\n  <p class="year-chart-empty">No changes recorded in {year}.</p>\n'
                 f'</figure>\n')
     left, top, bar, gap, height = 30, 44, 9, 3, 120
     step = bar + gap
     width = left + step * len(weeks) + 8
-    peak = max(sum(per_week.get(w, 0) for _, per_week in series) for w in weeks)
+    peak = max(sum(per_week.get(w, 0) for _, per_week, _ in series) for w in weeks)
     scale = height / peak
     base = top + height
     out = [f'<figure class="year-chart">',
@@ -206,7 +206,7 @@ def chart_html(result):
             month = thursday.month
             out.append(f'    <text class="tick" x="{x}" y="{base + 18}">{MONTHS[month - 1]}</text>')
         y = base
-        for (name, per_week), colour in zip(series, COLOURS):
+        for name, per_week, colour in series:
             n = per_week.get(week, 0)
             if not n:
                 continue
@@ -229,14 +229,14 @@ def chart_html(result):
                    f'</title></g>')
     out.append('  </svg>')
     legend = "".join(f'<span class="key"><span class="swatch" style="background:{colour}"></span>{e(name)}: '
-                     f'{_changes(total)}</span> ' for (name, _), colour, total in zip(series, COLOURS, totals))
+                     f'{_changes(total)}</span> ' for (name, _, colour), total in zip(series, totals))
     out.append(f'  <figcaption>Changes per week in {year}. {legend.strip()}</figcaption>')
     out.append('  <details class="web-only">')
     out.append('    <summary>The numbers behind the chart</summary>')
-    head = "".join(f'<th scope="col">{e(name)}</th>' for name, _ in series)
+    head = "".join(f'<th scope="col">{e(name)}</th>' for name, _, _ in series)
     out.append(f'    <table>\n      <thead><tr><th scope="col">Week of</th>{head}</tr></thead>\n      <tbody>')
     for week in weeks:
-        counts = [per_week.get(week, 0) for _, per_week in series]
+        counts = [per_week.get(week, 0) for _, per_week, _ in series]
         if any(counts):
             cells = "".join(f"<td>{n}</td>" for n in counts)
             out.append(f'        <tr><th scope="row">{_day_mon(week)} {week[:4]}</th>{cells}</tr>')

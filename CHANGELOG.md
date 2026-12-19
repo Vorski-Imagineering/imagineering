@@ -17,7 +17,7 @@ change it makes, and `migrations.json` lists them in order.
   history of the project and each sub-project checked out here as a repository of its own, and the year's
   documents, meeting notes and finished flows, each with its source. A sub-project that is not checked out
   is named as "not counted". `--chart` writes the report's activity chart: inline SVG bars stacked by source
-  in the theme's colours (at most four series; more are summed as "other"), a tooltip per bar, milestone
+  in the theme's colours (four sources in their own colours, a fifth and later summed as "other"), a tooltip per bar, milestone
   pins, a legend, and the numbers behind it in a folded, web-only table. It refuses a chart file inside
   `.imagineering/`.
 - The report template's section 2 has four to six number tiles (`class="stat"`, `data-stat`), a line where

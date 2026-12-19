@@ -133,9 +133,11 @@ class ChartTest(unittest.TestCase):
         result["sources"] = [{"name": f"r{i}", "path": f"r{i}", "per_week": {"2026-01-05": 1}, "total": 1}
                              for i in range(6)]
         html = yearstats.chart_html(result)
-        self.assertIn("other, week of 5 Jan: 3 changes", html)
+        self.assertIn("r3, week of 5 Jan: 1 change", html)  # four sources keep their own colour
+        self.assertIn("other, week of 5 Jan: 2 changes", html)  # the fifth and later, in the last colour
         self.assertNotIn("r4, week of", html)
-        self.assertEqual(len(re.findall(r"<rect\b", html)), 4)
+        self.assertEqual(len(re.findall(r"<rect\b", html)), 5)
+        self.assertEqual(html.count("fill:var(--r-muted)"), 2)
 
     def test_no_changes_says_so(self):
         result = two_sources()

@@ -61,12 +61,6 @@ so people spend their time on meaning and direction, not on retelling facts.
   plan that changed shape, a workshop's "what we'd do differently". Write each as what we now know or do
   differently, never as what went wrong.
 - **Who we worked with:** organisations, communities and kinds of people, without contact details.
-- **Year in numbers:** run `python3 .imagineering/holon year-stats --year <year> --milestone
-  <YYYY-MM-DD>:<turning point> ...`, with the arc's turning points as milestones. It counts changes per week
-  from the Git history of the project and each checked-out sub-project, and the year's documents, meeting
-  notes and finished flows, each with its source. Add public output (articles or posts listed on the
-  project's site) and the team agent's own counts by hand, each with where it comes from. Keep counts that
-  read as unfinished business in public, such as proposed against agreed decisions, in the baseline only.
 - **What was already said about next year:** intentions, hopes and plans voiced in the record, with who
   said them and when.
 
@@ -82,8 +76,15 @@ so people spend their time on meaning and direction, not on retelling facts.
 **What you make:**
 
 - **The baseline**, for everyone, sent with the invitation: the arc, what we built, where we stand, what we
-  learned, who we worked with and the year in numbers, each cited, with its gaps as questions. It holds **no statements about
-  next year**, so nobody's answers are steered by what was said before.
+  learned, who we worked with and the year in numbers, each cited, with its gaps as questions. It holds **no
+  statements about next year**, so nobody's answers are steered by what was said before.
+- **The year in numbers**, for the baseline: run `python3 .imagineering/holon year-stats --year <year>
+  --milestone <YYYY-MM-DD>:<turning point> ...`, with the arc's turning points as milestones. It counts
+  changes per week from the Git history of the project and each checked-out sub-project, and the year's
+  documents, meeting notes and finished flows, each with its source. Add public output (articles or posts
+  listed on the project's site) and the team agent's own counts by hand, each with where it comes from. Keep
+  counts that read as unfinished business in public, such as proposed against agreed decisions, in the
+  baseline only.
 - **The record's points**, for the synthesiser only, written straight into the theme map for all five
   questions: what was already said about next year, and every other point the questions will ask about,
   one idea a row, Who `record (where, when; who said it)`, "emerging" until the answers come. Where the
