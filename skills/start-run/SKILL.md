@@ -24,5 +24,5 @@ A flow is one time the team goes through a journey, with its own record: its ste
 ## Rules
 
 - Only start a flow after the person says yes to it.
-- One lead per flow. A change of lead is a handover, recorded with `holon.py set <run id> responsible=<person id> --why "<reason>"`.
+- One lead per flow. A change of lead is a handover, recorded with `holon.py set <run id> responsible=<person id> --why "<reason>"`. The lead's own steps that are not yet given move to the new lead, and the command lists any step the old lead still owes because someone asked them by name: ask whether to move it.
 - Members are told by the people involved, or by `remind`; nothing is sent from here.
