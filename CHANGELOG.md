@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: the commit guard reads every added line and file name right (#123)
+
+- Text after a form feed, vertical tab, a lone carriage return or a Unicode line or paragraph separator in
+  an added line is now scanned; before, it was skipped, so a secret written there could be committed. Every
+  finding on such a line is reported at the line's own number.
+- An allow line in `.imagineering/guard-allow.txt` now matches a file's real name when the name has a space,
+  a quote, a backslash or an accent, and when a person's Git sets `diff.mnemonicPrefix` or `diff.noprefix`.
+  The refusal names such files plainly, and the hint for a vendored library no longer ends in `\t?`. An
+  allow line copied from the old hint for a name with a space still matches; one copied for a name with a
+  quote (the `^"b/…"` form) no longer does: write the plain name, as the refusal now shows it.
+- Nothing else the guard refuses changed. Projects need no sync: the guard runs from the plugin.
+
 ## 19 December 2026: `changes --since` and `find --since` compare a time as a moment (#119)
 
 - `holon changes --since` and `holon find --since` given a time with its offset (2026-12-08T21:00:00+00:00)
