@@ -61,6 +61,10 @@ that way. **Everything the room reads and reacts to is on the screen**, and the 
   missing: ask them by name.
 - **For each discussion, the host presses record in Claude.** When the talk ends, the recording arrives in
   the chat as the host's message: what everyone said, in one transcript. That is your material.
+- **Keep the transcript, word for word, from the first recording.** Append each recording's transcript, as
+  it arrived, to `<page>-transcript.md` beside the page, under a heading naming the slide and the time
+  (`## <slide title>, <HH:MM>`). Never shorten or tidy it: the document written in the break and after the
+  workshop takes its wording from it, and a gist of a gist loses the room's strongest lines.
 - **The host checks the steps off** on screen, with the round button on each step, and **a check means
   everyone has agreed**: a proposal checked off is recorded as agreed by everyone on the slide, and checked
   back it is proposed again. An agreed step or one left open is checked off by itself.
@@ -167,8 +171,11 @@ Variations, when the group asks or the slide calls for it:
 ## Reviewing a document, in rounds, until we agree
 
 Wherever a workshop produces a written document (the State of the Nation's report), after the question
-slides and **a break**, never in their place. In the break, write the document from the slides (for the State
-of the Nation, report v1 from the agreed answers), so the review slide shows what the room just said. The **review slide** shows the document itself on the left, live in a
+slides and **a break**, never in their place. In the break, write the document with the agreed answers on the
+slides as the backbone (what to say and what to weigh) and the members' own words for the wording: the
+answers log (`<page>-answers.md`) and the transcript (`<page>-transcript.md`). For the State of the Nation,
+that is report v1 rewritten as pass 3 of its prompts says. So the review slide shows what the room just said,
+in their words. The **review slide** shows the document itself on the left, live in a
 frame, and on the right the steps: **Read** (quietly, about five minutes), **Feedback, round 1** ("What must
 change?", in the speaking order) and **Endorse** ("Ready to publish?"). When
 you save the document, the workshop server tells the page, which reloads only the frame and keeps its
@@ -289,7 +296,8 @@ still open is already in the review slide's Parked points, settled there or into
    `python3 .imagineering/holon give <run id> hold --person <id> --why "took part in the workshop"` for each.
    For State of the Nation, answers given in the room become those people's responses (read back to them
    and approved), and each endorsement is on the `workshop` step.
-3. Commit the page, its state, its log (`<page>.log.jsonl`) and the answers log (`<page>-answers.md`), push
+3. Commit the page, its state, its log (`<page>.log.jsonl`), the answers log (`<page>-answers.md`) and the
+   transcript (`<page>-transcript.md`), push
    on the host's yes so the absent can see it, say who still owes an endorsement, and go on to the kind's
    **After** (for the Workshop journey, offer `write-up-workshop` now). `workshop summary <run id>` gives the
    time on each slide, the words and turns on each slide, who spoke first and what stayed open: the material

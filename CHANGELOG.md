@@ -45,6 +45,22 @@ change it makes, and `migrations.json` lists them in order.
   copying anything. Projects get it in their `AGENTS.md` on their next `sync` (or `upgrade`); no data-format
   change.
 
+## 19 December 2026: State of the Nation report v1 is written from the members' own words
+
+- Report v1 is now written from each member's own answers (and, in the workshop's break, from the answers
+  log and a word-for-word transcript of the day), with the theme map as the checklist of what to cover and how
+  much weight it gets. Before, it was written from the themes, a summary of a summary, and came out flat, with
+  the team's strongest lines missing.
+- "Quote nobody" is gone: the report quotes two to five members by name, a short line each, marked
+  `<q data-by="<person id>">…</q>`. `holon publish-check` lets a member's own sentence through only inside a
+  quote marked with them; the same words anywhere else, under someone else's name, or from the exploration
+  notes are still caught.
+- The synthesiser writes two drafts with different shapes (along the five questions, and a call-to-action
+  arc); the lead picks one before anything is recorded, and only that one is kept.
+- `run-workshop` keeps `<page>-transcript.md` beside the page from the first recording, word for word, and
+  commits it with the page. It is the team's material and is never published.
+- No data-format change and no sync needed: prompts, skills and templates are read from the installed plugin.
+
 ## 19 December 2026: assistants are told how to write time reports
 
 - **Project instructions (`AGENTS.md`):** a new **Time and activities** paragraph says activities are evidence,

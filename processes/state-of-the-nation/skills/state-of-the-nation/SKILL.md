@@ -121,7 +121,8 @@ then `python3 .imagineering/holon step <run id> draft-report --why "drafting the
 ## 3. Draft the report
 
 Three passes, each in the synthesiser prompt: points, the theme map, then report v1. The map is what makes
-the draft trustworthy: the team can see why each sentence is there.
+the draft trustworthy: the team can see why each sentence is there. The map is the checklist; the report is
+written from the members' own words, their responses read word for word.
 
 Before writing any of the report, load the project's voice and the `writing` and `writing-report-section`
 prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If the voice still says
@@ -134,25 +135,35 @@ prompts (`python3 .imagineering/holon prompt voice`, and the same for each). If 
    group the points into themes question by question and sort each by the rule: **shared** (two or more
    people, nobody against), **emerging** (one person or only the record, nobody against), **explore**
    (people pull apart), **gap**. Check that every person's points are somewhere; name missing voices.
-3. **Report v1.** Start from v0 (step 1) if it's there: add the answers' themes to the sections it wrote
-   and write the rest. Otherwise copy the templates: `python3 .imagineering/holon template
+3. **Report v1, two drafts.** Start from v0 (step 1) if it's there: add what the answers say to the sections
+   it wrote and write the rest. Otherwise copy the templates: `python3 .imagineering/holon template
    state-of-the-nation/report.html <folder>/`, the same for `report-print.css` and `exploration-notes.md`.
-   Write the page's five sections,
-   keeping their ids, each from the themes of the question that feeds it (the table at the top of
-   `prompts.md`), and the baseline's facts:
+   Write two drafts with different shapes, in parallel, as pass 3 in `prompts.md` says: shape A in
+   `<folder>/report.html`, following the five questions; shape B in `<folder>/report-b.html`, a
+   call-to-action arc. Both keep the five sections, their ids and their `data-section` numbers. Write each
+   section from the members' own answers to the question that feeds it (the table at the top of
+   `prompts.md`), with that question's themes as the checklist of what to cover and how much weight it gets,
+   and the baseline's facts:
    - **shared direction**: plain text, the backbone, in the team's "we";
    - **emerging possibilities**: `<p class="possibility">`, written as explorations or invitations;
    - **for future exploration**: not in the report. Into the exploration notes, each view by name, in its
      owner's words.
    Fill each section's `<!-- from: -->` comment with the themes it was built from. About a hundred words a
-   section in the short form; richer text in `web-only` paragraphs. Write in the team's voice: no sentence
-   lifted word for word from anyone's answers. Ambitions, not promises; no numbers or dates nobody chose.
+   section in the short form; richer text in `web-only` paragraphs. Write in the team's voice, with the
+   members' own wording where it is strongest, and quote two to five members by name in the whole report:
+   a short line each, marked `<q data-by="<person id>">…</q>` with their name beside it. Never quote the
+   exploration notes or put one person's words under another's name. While any member still owes their
+   answers (they answer in the room, say), quote nobody, unless the lead lifted the seal: v1 goes to everyone before the workshop, and the
+   seal holds until they have given theirs. Ambitions, not promises; no numbers or dates nobody chose.
 4. **Mark the three to five places** where answers differed or were thin: an
-   `<aside class="workshop-only to-discuss">` in the section, and the same list under "To discuss in the
+   `<aside class="workshop-only to-discuss">` in the section, in both drafts, and the same list under "To discuss in the
    workshop" in the notes. Name anyone who hadn't answered under "Missing voices".
-5. **Fill the endorsement grid** with one row per member (`data-person` = their id), cells empty. Set the
-   version line to "Report v1".
-6. **Record them:**
+5. **Fill the endorsement grid** with one row per member (`data-person` = their id), cells empty, in both
+   drafts. Set the version line to "Report v1".
+6. **The lead picks a shape**, before anything is recorded: show both drafts side by side (or one after the
+   other) and ask which shape to keep; it takes a minute. If they pick B, save `report-b.html` over
+   `report.html`. Delete `report-b.html` either way: only the chosen draft is kept and recorded.
+7. **Record them:**
 
 ```bash
 python3 .imagineering/holon add artifact --type document --title "State of the Nation <year>" --slug state-of-the-nation-<year> \
@@ -164,13 +175,14 @@ python3 .imagineering/holon add artifact --type document --title "State of the N
 python3 .imagineering/holon add artifact --type summary --title "State of the Nation <year>: theme map" \
   --run <run id> --step draft-report --set body="<one paragraph: how many themes of each kind, missing voices>" \
   --set from='[<response ids>]' --set missing='[<ids of anyone who didn't answer>]' \
-  --set files='["<folder>/theme-map.md"]' --why "the themes report v1 is written from"
+  --set files='["<folder>/theme-map.md"]' --why "the checklist report v1 is written against"
 ```
 
-7. **Check it:** `python3 .imagineering/holon publish-check <report id> --draft` runs the guard on the page
-   and looks for any sentence from a response or the notes that reached it word for word. Reword what it
-   finds in the team's voice.
-8. **The lead reads it** (about five minutes) and corrects it. Then
+8. **Check it:** `python3 .imagineering/holon publish-check <report id> --draft` runs the guard on the page
+   and looks for any sentence from a response or the notes that reached it word for word. A member's own
+   words pass only inside a quote marked with them (`<q data-by="<their id>">`); anything else it finds,
+   reword in the team's voice, or mark it as that member's quote if it is one of the two to five and nobody still owes their answers.
+9. **The lead reads it** (about five minutes) and corrects it. Then
    `python3 .imagineering/holon give <run id> draft-report --artifact <report id> --why "v1 checked by <lead>"`.
    Draft a short note for the lead to send with it, a day or two before the workshop: the page to read, the
    day, and the places marked to discuss. Commit and push on their yes, so everyone can open the page.
@@ -190,8 +202,8 @@ place of the discussion, and the report never replaces the workshop.
    <question>" as its heading, everyone's written answers on the left with a Said today slot under each, and
    on the right the steps: one or two short questions for the report section it feeds, designed backwards
    from what that section needs, with the open discussion first only where they differ from the written
-   question, those who haven't answered speaking first), then a break in which you write report v1 from the
-   slides, then its review (the report itself on the left, live in a frame; on the right: read, feedback in
+   question, those who haven't answered speaking first), then a break in which you rewrite report v1 from the
+   members' words (the answers log and the transcript), with the slides' agreed answers as the backbone, then its review (the report itself on the left, live in a frame; on the right: read, feedback in
    rounds, "Ready to publish?"; parked points at its bottom), and the celebration: "Congratulations", with no
    step to check. It ends on celebration, never planning. Before building it,
    say in a few lines what the page will hold and get the lead's yes.
@@ -205,7 +217,7 @@ place of the discussion, and the report never replaces the workshop.
    page that isn't approved. It is held live in Claude: the host serves the page with `holon workshop serve` and records each discussion, the
    assistant puts each person's words and a proposed answer on the slide with `holon workshop` and asks for
    the yes there, and the host checks each step off; the server pushes each change with no reload. It follows the kind's agenda: the question slides, a break in which you
-   rewrite report v1 from them, then its review: the room reads it, gives feedback in rounds while the assistant changes the
+   rewrite report v1 from the members' words (the answers log and the transcript) with the agreed answers as the backbone, then its review: the room reads it, gives feedback in rounds while the assistant changes the
    report in the frame, and endorses it by name; another feedback round follows until everyone endorses.
 5. **Missing answers** are settled in `plan-workshop`'s readiness stage, not on the day. The lead chooses,
    and the choice is recorded on the Reflect step
@@ -231,11 +243,13 @@ missing; then close the step:
 1. **Tidy the page**: remove every `workshop-only` element, every `changed` class, every `<!-- from: -->`
    comment; set `data-focus=""`. Update the footer's date.
 2. **The publish check:** `python3 .imagineering/holon publish-check <report id>`. It runs the guard on the
-   page, looks for any sentence from a response or the exploration notes that appears word for word, checks
+   page, looks for any sentence from a response or the exploration notes that appears word for word outside
+   a quote marked with the member who said it, checks
    every member's endorsement on the `workshop` step, and that no workshop parts or unfilled `{{...}}` are
    left. Fix what it finds,
    in the page; never weaken the check. If the lead has decided to go on without someone's endorsement, add
-   `--without <ids>`.
+   `--without <ids>`, and take that person's quotes out of the report first: their words go public only
+   with their own yes.
 3. **The PDF:** `python3 .imagineering/holon doc-page --pdf <folder>/report.html --pages 2` writes `report.pdf`
    beside it and says how many pages it has. Two at most: if it runs over, mark longer passages
    `class="web-only"` (they stay in the web report) and print again. Open the PDF and look at it.
@@ -258,7 +272,11 @@ python3 .imagineering/holon give <run id> publish --artifact <report id> --why "
 ## Rules
 
 - Nothing is sent in anyone's name. The invitation, the draft's covering note and reminders are drafts.
-- The exploration notes, the theme map and the answers are the team's. They are never published, and the report never
-  quotes them.
+- The exploration notes, the theme map and the answers are the team's. They are never published. The report
+  quotes two to five members by name, each in a short line of their own answer, marked with who said it
+  (nobody while any member still owes their answers, unless the lead lifted the seal; going on without
+  someone takes out only their quotes); it
+  never quotes the exploration notes or the theme map. Only a member's endorsement of the report makes their
+  quote public.
 - Facts are cited; gaps are questions. Ambitions are ambitions, not promises.
 - Silence is not agreement.

@@ -45,7 +45,8 @@ Every slide has one focusable `h2`, its title (`id="<slide>-title"`, `tabindex="
 moves to it, and breaks on a slide without one. On a question slide it is "We answered: ...".
 
 Where the workshop produces a written document (the State of the Nation's report), the question slides are
-followed by **a break**, in which you write the document from the slides, and then a **review slide**: the
+followed by **a break**, in which you write the document with the agreed answers as the backbone and the
+answers log and the transcript for the words (`run-workshop` keeps both), and then a **review slide**: the
 document itself on the left, live in a frame, and the steps on the right: Read (quietly, about five
 minutes), "Feedback, round 1" ("What must change?", in rounds), and "Ready to publish?". Parked points sit at
 its bottom, settled in the feedback round. The document must not reload itself (take out its reload
