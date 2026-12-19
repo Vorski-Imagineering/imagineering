@@ -204,14 +204,29 @@ def cmd_set(args):
     refused = [p for p in decisions.problems(project, wanted) if p not in before]  # older data stays editable
     if refused:
         raise Refused("; ".join(refused))
+    handing_over = ":run/" in record.get("id", "") and "responsible" in change and fields["responsible"] is not None
+    if handing_over:
+        project.require(fields["responsible"], "person")
     record.update(fields)
     if "updated" in record:
         record["updated"] = model.today()
+    moved, still_owed = [], []
+    if handing_over:  # in the same save and log entry as the new lead, so no reader sees one without the other
+        old_lead, new_lead = change["responsible"]
+        moved, still_owed = runs.hand_over(project, record, old_lead, new_lead)
     superseded = decisions.supersede(project, record)
     project.save()
     project.log(who, "changed " + ", ".join(change), [args.id], why, change=change)
     log_superseded(project, who, record, superseded)
     print(f"Changed {args.id}: " + ", ".join(change))
+
+    def name(person_id):
+        return (project.get(person_id) or {}).get("name", person_id)
+    if moved:
+        print(f"Moved to {name(new_lead)}: {', '.join(moved)}.")
+    if still_owed:
+        print(f"Still owed by {name(old_lead)}: {', '.join(still_owed)}. "
+              f'To move one: holon.py step {args.id} <step> --ask {new_lead} --why "..."')
 
 
 def _mentions(value, record_id):

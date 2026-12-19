@@ -10,6 +10,12 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: a change of lead moves the lead's own steps
+
+- `holon set <run id> responsible=<person>` now moves the lead's own steps that are not yet given (those the journey gives to the starter, such as research's "Approve the plan") to the new lead, in the same save and log entry, and says so: `Moved to Ana: Approve the plan.` Parts already given stay as they were, and a new lead who was already asked keeps one part, not two. A step the old lead still owes because someone asked them by name is listed, not moved: `Still owed by Victor: …`. An unknown new lead is refused.
+- `plan-research` gives the approval for the person the step is owed to, read from the flow's status, not for the starter.
+- No data-format change; projects get this with their next plugin update.
+
 ## 19 December 2026: research hands in its summary without a refusal; the guard check shows its input
 
 - **`do-research`:** "Bring it together" now closes the research step, opens "Bring it together", records the
