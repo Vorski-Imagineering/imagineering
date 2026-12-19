@@ -382,8 +382,9 @@ class HandOverTest(RunCase, unittest.TestCase):
 
     def test_unknown_new_lead_refused(self):
         self.start()
-        code, _, _ = cli(self.root, "set", self.RUN, "responsible=nobody", "--why", "x", who="victor")
-        self.assertEqual(code, 1)
+        for value in ("nobody", ""):
+            code, _, _ = cli(self.root, "set", self.RUN, f"responsible={value}", "--why", "x", who="victor")
+            self.assertEqual(code, 1, value)
         run = self.run_record()
         self.assertEqual(run["responsible"], "victor")
         self.assertEqual([p["person"] for p in self.step("draft")["people"]], ["victor"])
