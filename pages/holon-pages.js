@@ -422,6 +422,51 @@
     return out;
   };
 
+  /* The person in another project's people who is this one, as holon.py's same_person: by GitHub username,
+     then id, then name without case, accents or extra spaces; each only when exactly one person matches. */
+  var MARKS;
+  try { MARKS = new RegExp("\\p{Mn}", "gu"); } catch (e) { MARKS = /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g; }  /* older browsers */
+  function fold(text) {
+    var t = String(text === null || text === undefined ? "" : text);
+    if (t.normalize) t = t.normalize("NFKD").replace(MARKS, "");
+    return t.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+  }
+  function handle(p) { return String((p && p.github) || "").toLowerCase().replace(/^@+/, ""); }
+  HP.samePerson = function (people, person) {
+    if (!person) return null;
+    var github = handle(person);
+    var tests = [function (p) { return github && handle(p) === github; },
+                 function (p) { return p.id === person.id; },
+                 function (p) { return fold(p.name) === fold(person.name); }];
+    for (var i = 0; i < tests.length; i++) {
+      var found = (people || []).filter(function (p) { return p && tests[i](p); });
+      if (found.length === 1) return found[0];
+    }
+    return null;
+  };
+
+  /* What waits on this person in the sub-projects on this computer, as last looked at (sub-projects.js):
+     [{sub, item, overdue}], overdue first, then by due date, then sub-project name. */
+  HP.subWaiting = function (personId) {
+    var me = personId ? HP.get(personId) : null, today = HP.today(), out = [];
+    if (!me) return out;
+    HP.subProjects().forEach(function (sub) {
+      var info = sub.imagineering;
+      if (!sub.listed || sub.here !== true || !info || !info.waiting) return;
+      var them = HP.samePerson(info.people || [], me);
+      if (!them) return;
+      info.waiting.forEach(function (item) {
+        if (item && item.person === them.id) out.push({ sub: sub, item: item, overdue: !!(item.due && item.due < today) });
+      });
+    });
+    out.sort(function (a, b) {
+      if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+      var due = (a.item.due || "9999").localeCompare(b.item.due || "9999");
+      return due || String(a.sub.name || "").localeCompare(String(b.sub.name || ""));
+    });
+    return out;
+  };
+
   /* The same three plain suggestions as holon.py suggest. */
   HP.suggest = function () {
     var out = [], today = HP.today();

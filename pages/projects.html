@@ -105,10 +105,13 @@ HP.load(function () {
     var body = [E("h3", { "class": "item-title" }, title), E("div", { "class": "item-meta" }, state)];
     var about = s.description || (ours && ours.description);
     if (about) body.push(E("p", {}, about));
+    var mine = ours && HP.me() ? HP.subWaiting(HP.me()).filter(function (w) {
+      return w.sub === s || (w.sub.path || w.sub.name) === (s.path || s.name);
+    }).length : 0;
     if (ours) body.push(E("div", { "class": "item-meta" }, [
       plural(ours.flows || 0, "flow under way", "flows under way"), " · ",
       plural(ours.todos || 0, "open to-do", "open to-dos"), " · ",
-      plural(ours.documents || 0, "document", "documents")]));
+      plural(ours.documents || 0, "document", "documents")].concat(mine ? [" · " + mine + " waiting on you"] : [])));
     if (s.path) body.push(E("div", { "class": "muted" }, s.path));
 
     var links = [];

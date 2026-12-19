@@ -501,6 +501,21 @@ class SyncTest(unittest.TestCase):
         self.assertIn("Keep this.", text)
         self.assertEqual(text.count(sync.AGENTS_START), 1)
 
+    def test_agents_text_says_how_to_write_time_reports(self):
+        text = (PLUGIN / "project" / "AGENTS.md").read_text(encoding="utf-8")
+        for phrase in ("**Time and activities:**", "holon time current", "holon time totals", "holon time export",
+                       "--by-what", "--asked-by", "--writer-version", "Never add up `hours`"):
+            self.assertIn(phrase, text)
+        committing = next(line for line in text.splitlines() if line.startswith("**Committing:**"))
+        self.assertIn("time report is the exception", committing)
+        self.assertEqual([line for line in text.splitlines() if "EMET" in line], [])
+
+    def test_sync_carries_the_time_reports_paragraph_into_the_project(self):
+        self.init()
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        block = text.split(sync.AGENTS_START, 1)[1].split(sync.AGENTS_END, 1)[0]
+        self.assertIn("**Time and activities:**", block)
+
     def test_doctor_fix_sets_git_config(self):
         self.init()
         self.assertEqual(git(self.root, "config", "core.hooksPath").stdout.strip(), ".imagineering/hooks")

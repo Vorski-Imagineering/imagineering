@@ -59,19 +59,41 @@ HP.load(function () {
       box.appendChild(E("p", {}, HP.picker(drawYours)));
       return;
     }
-    var items = HP.waiting(me);
-    if (!items.length) {
+    var items = HP.waiting(me), inSubs = HP.subWaiting(me);
+    function dueText(due, late) {
+      return due ? (late ? E("span", { "class": "overdue" }, "Due " + HP.date(due) + ", overdue")
+        : "Due " + HP.date(due)) : "No date set";
+    }
+    if (!items.length && !inSubs.length) {
       box.appendChild(E("p", { "class": "empty" }, "Nothing is waiting on you, " + HP.person(me) + "."));
     } else {
-      count.appendChild(E("span", { "class": "tag" }, String(items.length)));
+      count.appendChild(E("span", { "class": "tag" }, String(items.length + inSubs.length)));
+    }
+    if (items.length) {
       box.appendChild(E("ul", { "class": "list" }, items.map(function (w) {
-        var due = w.part.due ? (w.overdue ? E("span", { "class": "overdue" }, "Due " + HP.date(w.part.due) + ", overdue")
-          : "Due " + HP.date(w.part.due)) : "No date set";
         return E("li", { "class": "item" }, [
           E("div", { "class": "item-title" }, HP.link(w.run.id, w.run.title + ": " + w.step.name)),
-          E("div", { "class": "item-meta" }, ["Asked for: ", w.part.asked + ". ", due])
+          E("div", { "class": "item-meta" }, ["Asked for: ", w.part.asked + ". ", dueText(w.part.due, w.overdue)])
         ]);
       })));
+    }
+    if (inSubs.length) {
+      /* What waits on you in the sub-projects on this computer, as last looked at: their file is rewritten
+         when this project changes, not when they do. */
+      box.appendChild(E("h3", { "class": "panel-sub" }, "In sub-projects"));
+      box.appendChild(E("ul", { "class": "list" }, inSubs.map(function (w) {
+        var href = w.sub.dashboard ? HP.fileHref(w.sub.dashboard) : null;
+        var name = href ? E("a", { href: href }, w.sub.name) : w.sub.name;
+        return E("li", { "class": "item" }, [
+          E("div", { "class": "item-title" }, [name, ": " + w.item.run_title + ": " + w.item.step_name]),
+          E("div", { "class": "item-meta" }, ["Asked for: ", w.item.asked + ". ", dueText(w.item.due, w.overdue)])
+        ]);
+      })));
+      var seen = HP.subProjectsSeen();
+      box.appendChild(E("p", { "class": "muted" }, "Sub-projects last looked at " + HP.date(seen && seen.checked) +
+        ". A flow started in one since then shows after the next change here."));
+    }
+    if (items.length || inSubs.length) {
       box.appendChild(E("p", { "class": "muted" }, "To give your part, ask the assistant in your session: what's waiting on me?"));
     }
     box.appendChild(E("p", { "class": "muted" }, HP.picker(drawYours)));
