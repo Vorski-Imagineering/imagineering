@@ -108,7 +108,7 @@ class DocumentTextTest(unittest.TestCase):
         self.assertIn("New words.", self.texts()[self.concept]["html"])
 
     def test_packed_into_the_single_file_dashboard(self):
-        packed = (self.root / bundle.NAME).read_text(encoding="utf-8")
+        packed = bundle.unpack((self.root / bundle.NAME).read_text(encoding="utf-8"))
         self.assertIn("doc-texts", packed)
         self.assertIn('"document.html"', packed)
 
