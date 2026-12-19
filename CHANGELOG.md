@@ -10,6 +10,12 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: the unrecorded-files check on a Mac
+
+- The unrecorded-files check (session start, `holon doctor`) now finds records whose folder name differs only in
+  capitals on a Mac: a record for `research/…` covers a folder the defaults call `Research`, and its messages
+  name the folder as it is spelled on disk. On a file system that tells capitals apart, matching stays exact.
+
 ## 18 December 2026: idea threads
 
 - A new flow, **Idea** (`processes/idea/`), keeps an idea raised in a meeting as a thread of its own: **Raise the
