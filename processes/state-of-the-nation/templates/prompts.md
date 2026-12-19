@@ -180,7 +180,8 @@ It is not a strategy, a plan, a roadmap or a set of KPIs.
 - **Quote two to five members by name in the whole report**, each a short line in their own words, the ones
   that carry the year best. Mark each as `<q data-by="<person id>">…</q>` with their name beside it, so the
   publish check knows whose words they are. Everything else is written in the team's "we". Never quote the
-  exploration notes or a view parked there, and never put one person's words under another's name.
+  exploration notes or a view parked there, and never put one person's words under another's name. While any
+  member still owes their answers, quote nobody: until they have given their own, they see no one else's.
 - **Length:** about a hundred words a section in the short form that goes in the PDF. Anything richer goes in
   `web-only` paragraphs, for the web report.
 - **Trace it:** behind each paragraph, a comment naming the themes it was built from, so the editor can say

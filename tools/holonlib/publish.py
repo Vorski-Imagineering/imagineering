@@ -29,6 +29,7 @@ NOTES_NAME = "exploration-notes.md"
 SKIP_NOTES_HEADINGS = ("workshop change log",)  # the editor's log describes changes to the public text
 ENDORSED = re.compile(r"^\s*endorsed\b", re.I)
 LEFTOVER_CLASSES = ("workshop-only", "changed")
+BLOCKS = ("p", "li", "div", "section", "h1", "h2", "h3", "h4", "td", "th", "br", "aside", "blockquote")
 RELOAD = re.compile(r"location\.reload\s*\(")
 LIVE = re.compile(r"<script\b[^>]*\bdata-workshop-live\b")
 PLACEHOLDER = re.compile(r"\{\{[^{}\n]{0,80}\}\}")
@@ -50,11 +51,13 @@ class _Text(HTMLParser):
         if tag in ("script", "style"):
             self._skip += 1
         if tag == "q":
-            self._quotes.append(_who(dict(attrs).get("data-by")))
+            self._quotes.append((dict(attrs).get("data-by") or "").strip())
         for name, value in attrs:
             if name == "class" and value:
                 self.classes += [c for c in value.split() if c in LEFTOVER_CLASSES]
-        if tag in ("p", "li", "div", "section", "h1", "h2", "h3", "h4", "td", "th", "br", "aside", "blockquote"):
+        if tag in BLOCKS:
+            if tag != "br":
+                self._quotes.clear()  # a quote never spans blocks: an unclosed <q> ends with its paragraph
             self._add("\n")
 
     def handle_endtag(self, tag):
@@ -62,16 +65,12 @@ class _Text(HTMLParser):
             self._skip -= 1
         if tag == "q" and self._quotes:
             self._quotes.pop()
+        if tag in BLOCKS:
+            self._quotes.clear()
 
     def handle_data(self, data):
         if not self._skip:
             self._add(data)
-
-
-def _who(value):
-    """A person as a `data-by` or a response's `by` names them: `ana` and `demo:person/ana` are the same."""
-    value = str(value or "").strip().lower()
-    return value.rsplit("/", 1)[-1].rsplit(":", 1)[-1]
 
 
 def _parse(text, html=True):
@@ -79,7 +78,6 @@ def _parse(text, html=True):
         return [text], [frozenset()], []
     parser = _Text()
     parser.feed(text)
-    parser.close()
     return parser.parts, parser.quoted, parser.classes
 
 
@@ -88,9 +86,11 @@ def page_text(text, html=True):
     return "".join(parts), classes
 
 
-def _text_outside_quotes_of(parts, quoted, person):
-    """The text with every quote marked with this person taken out (a line break in its place)."""
-    return "".join("\n" if person in by else part for part, by in zip(parts, quoted))
+def _split_by_quotes_of(parts, quoted, person):
+    """The text inside this person's quotes, and the text outside them (a line break where the other was)."""
+    inside = "".join(part if person in by else "\n" for part, by in zip(parts, quoted))
+    outside = "".join("\n" if person in by else part for part, by in zip(parts, quoted))
+    return " " + normalise(inside) + " ", " " + normalise(outside) + " "
 
 
 def normalise(text):
@@ -206,24 +206,29 @@ def check(project, record_id, run_id=None, step_id="workshop", without=(), draft
         if other.get("type") == "response":
             responses += 1
             text = "\n".join(str(a.get("text") or "") for a in other.get("answers") or [] if isinstance(a, dict))
-            sources.append((other["id"], text, _who(other.get("by"))))
+            sources.append((other["id"], text, str(other.get("by") or "").strip()))
         for rel in _paths(other):
             if Path(rel).name == NOTES_NAME and (root / rel).is_file():
                 notes_files += 1
                 kept = (root / rel).read_text(encoding="utf-8", errors="replace")
                 sources.append((rel, _without_sections(kept, SKIP_NOTES_HEADINGS), None))
-    copied, counted, outside = [], 0, {}
+    copied, counted, quoted_ok, split = [], 0, 0, {}
     for source, text, person in sources:
-        # A member's own words may stand inside a quote marked with them; anywhere else on the page they count.
-        if person and person not in outside:
-            outside[person] = " " + normalise(_text_outside_quotes_of(parts, quoted, person)) + " "
-        seen = outside[person] if person else haystack
+        if person and person not in split:
+            split[person] = _split_by_quotes_of(parts, quoted, person)
         for sentence in sentences(text):
             counted += 1
-            if " " + normalise(sentence) + " " in seen:
-                copied.append(f"from {source}: \"{sentence}\"")
+            needle = " " + normalise(sentence) + " "
+            if needle not in haystack:
+                continue
+            # A member's own sentence may stand whole inside a quote marked with them; anywhere else it counts.
+            if person and needle in split[person][0] and needle not in split[person][1]:
+                quoted_ok += 1
+                continue
+            copied.append(f"from {source}: \"{sentence}\"")
     said = (f"{counted} sentences from {responses} response{'s' if responses != 1 else ''} and "
-            f"{notes_files} exploration notes file{'s' if notes_files != 1 else ''}; none on the page")
+            f"{notes_files} exploration notes file{'s' if notes_files != 1 else ''}; none on the page"
+            + (f" outside a quote marked with who said it ({quoted_ok} quoted)" if quoted_ok else ""))
     if not notes_files:
         notes.append(f"the flow has no {NOTES_NAME} among its documents' files, so only responses were compared")
     results["word for word"] = {"ok": not copied, "lines": copied or [said]}

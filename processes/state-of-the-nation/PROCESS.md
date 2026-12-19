@@ -33,7 +33,7 @@ Calendar: invite on day 1, answers by day 5, the draft goes out on day 6, the le
 - the **invitation** (a draft in the lead's name) and the **questions**
 - the **baseline**: what the year's record already says
 - one **response** per person
-- the **theme map** (the team only): what the report is written from
+- the **theme map** (the team only): the checklist the report is written against (what to cover, and how much weight each part gets); the report itself is written from the members' own answers
 - the **report** (public): a page and a two-page PDF, endorsed by everyone
 - the **exploration notes** (the team only): what was parked, and the workshop's change log
 

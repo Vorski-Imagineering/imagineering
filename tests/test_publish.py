@@ -217,6 +217,20 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("from demo:response/ana-answers", out)
 
+    def test_a_few_quoted_words_do_not_cover_the_rest_of_the_sentence(self):
+        start, rest = ANA_SAYS.split(" to open ", 1)
+        self.write_report(CLEAN.replace("</main>", f'<p><q data-by="ana">{start}</q> to open {rest}</p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 1, out)
+        self.assertIn("from demo:response/ana-answers", out)
+
+    def test_an_unclosed_quote_ends_with_its_paragraph(self):
+        self.write_report(CLEAN.replace("</main>", '<p>Ana: <q data-by="ana">We built the barn ourselves.</p>'
+                                                   f'<p>{ANA_SAYS}</p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 1, out)
+        self.assertIn("from demo:response/ana-answers", out)
+
     def test_json(self):
         self.endorse("ana")
         self.endorse("ben")
