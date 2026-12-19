@@ -994,15 +994,39 @@ def register_timelog(sub, common):
 # ---- parser ---------------------------------------------------------------------------------
 
 
-def build_parser():
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--root", default=".", help="the project folder (default: here or above)")
-    common.add_argument("--who", help="person id making the change (default: your Me setting)")
-    common.add_argument("--why", help="why this change is made; required for every change")
-    common.add_argument("--via", choices=model.VIA, help="how the change is made (default: guessed)")
+COMMON_OPTIONS = (
+    ("root", {"help": "the project folder (default: here or above)"}),
+    ("who", {"help": "person id making the change (default: your Me setting)"}),
+    ("why", {"help": "why this change is made; required for every change"}),
+    ("via", {"choices": model.VIA, "help": "how the change is made (default: guessed)"}),
+)
+COMMON_DEFAULTS = {"root": "."}
 
+
+def merge_common(args):
+    """Put each common option given before the command together with the same option given after it."""
+    for name, _ in COMMON_OPTIONS:
+        before = getattr(args, "top_" + name, None)
+        after = getattr(args, name, None)
+        if before is not None and after is not None and before != after:
+            raise Usage(f"--{name} was given twice with different values ({before!r} before the command, "
+                        f"{after!r} after it); give it once")
+        value = after if after is not None else before
+        setattr(args, name, value if value is not None else COMMON_DEFAULTS.get(name))
+        if hasattr(args, "top_" + name):
+            delattr(args, "top_" + name)
+
+
+def build_parser():
+    # The common options are taken before the command as well as after it (holon.py --root X waiting).
+    # After the command they set nothing unless given (SUPPRESS), so argparse cannot overwrite a value
+    # given before it with a default; merge_common puts the two together after parsing.
+    common = argparse.ArgumentParser(add_help=False)
     parser = argparse.ArgumentParser(prog="holon.py", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name, extra in COMMON_OPTIONS:
+        common.add_argument(f"--{name}", default=argparse.SUPPRESS, **extra)
+        parser.add_argument(f"--{name}", dest=f"top_{name}", default=None, **extra)
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("init", parents=[common], help="start a project in this folder")
@@ -1648,8 +1672,9 @@ def refresh_single_file(args):
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    log.set_via(getattr(args, "via", None))
     try:
+        merge_common(args)
+        log.set_via(getattr(args, "via", None))
         refuse_older_plugin(args)
         args.func(args)
         refresh_single_file(args)
