@@ -418,6 +418,9 @@ class NoOldRuleLeftTest(unittest.TestCase):
         self.assertFalse([l for l in prompts.splitlines() if "Quote nobody" in l])
         self.assertIn("data-by", prompts)
         self.assertIn("two drafts", prompts)
+        for text in (prompts, (sotn / "PROCESS.md").read_text(encoding="utf-8"),
+                     (sotn / "templates" / "report.html").read_text(encoding="utf-8")):
+            self.assertIn("still owes their answers", " ".join(text.split()))  # the seal: no quotes while anyone owes theirs
         steer = (sotn / "skills" / "state-of-the-nation" / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("no sentence lifted word for word", steer)
         kind = (sotn / "templates" / "workshop-kind.md").read_text(encoding="utf-8")

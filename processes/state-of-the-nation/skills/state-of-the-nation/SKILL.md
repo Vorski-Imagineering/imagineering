@@ -181,7 +181,7 @@ python3 .imagineering/holon add artifact --type summary --title "State of the Na
 8. **Check it:** `python3 .imagineering/holon publish-check <report id> --draft` runs the guard on the page
    and looks for any sentence from a response or the notes that reached it word for word. A member's own
    words pass only inside a quote marked with them (`<q data-by="<their id>">`); anything else it finds,
-   reword in the team's voice, or mark it as that member's quote if it is one of the two to five.
+   reword in the team's voice, or mark it as that member's quote if it is one of the two to five and nobody still owes their answers.
 9. **The lead reads it** (about five minutes) and corrects it. Then
    `python3 .imagineering/holon give <run id> draft-report --artifact <report id> --why "v1 checked by <lead>"`.
    Draft a short note for the lead to send with it, a day or two before the workshop: the page to read, the
@@ -273,7 +273,8 @@ python3 .imagineering/holon give <run id> publish --artifact <report id> --why "
 
 - Nothing is sent in anyone's name. The invitation, the draft's covering note and reminders are drafts.
 - The exploration notes, the theme map and the answers are the team's. They are never published. The report
-  quotes two to five members by name, each in a short line of their own answer, marked with who said it; it
+  quotes two to five members by name, each in a short line of their own answer, marked with who said it,
+  and nobody while any member still owes their answers; it
   never quotes the exploration notes or the theme map. Only a member's endorsement of the report makes their
   quote public.
 - Facts are cited; gaps are questions. Ambitions are ambitions, not promises.

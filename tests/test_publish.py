@@ -231,6 +231,12 @@ class PublishCheckTest(PublishCheckCase, unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("from demo:response/ana-answers", out)
 
+    def test_a_line_break_inside_a_quote_keeps_it_open(self):
+        start, rest = ANA_SAYS.split(" where ", 1)
+        self.write_report(CLEAN.replace("</main>", f'<p>Ana: <q data-by="ana">{start}<br/>where {rest}</q></p></main>'))
+        code, out, _ = self.check("--draft")
+        self.assertEqual(code, 0, out)
+
     def test_json(self):
         self.endorse("ana")
         self.endorse("ben")

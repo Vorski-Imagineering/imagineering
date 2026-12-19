@@ -65,7 +65,7 @@ class _Text(HTMLParser):
             self._skip -= 1
         if tag == "q" and self._quotes:
             self._quotes.pop()
-        if tag in BLOCKS:
+        if tag in BLOCKS and tag != "br":
             self._quotes.clear()
 
     def handle_data(self, data):
