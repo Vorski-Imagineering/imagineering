@@ -451,9 +451,23 @@ def cmd_step(args):
 def cmd_give(args):
     project = Project.find(args.root)
     who = log.who_am_i(project.root, args.who)
+    before = project.require(args.run, "run")
+    was = next((s["band"] for s in before["steps"] if s["id"] == args.step), None)
     run = runs.give(project, args.run, args.step, args.person or who, who, need_why(args),
                     artifact=args.artifact, note=args.note)
-    print(f"{args.run}: {run['state']}")
+    step = next(s for s in run["steps"] if s["id"] == args.step)
+    if was == "finished" or step["band"] != "finished":
+        print(f"{args.run}: {run['state']}")
+        return
+    # The run's state is now the next step's, so name both steps: a give that finishes one is never silent.
+    finished = f'{args.run}: step "{step["name"]}" finished; '
+    current = next((s for s in run["steps"] if s["id"] == run.get("step")), None)
+    if run.get("band") == "finished":
+        print(finished + f"the flow stays finished ({run['state']})")
+    elif current is not None and current["band"] != "finished":
+        print(finished + f'the flow moved to "{current["name"]}" ({current["state"]})')
+    else:
+        print(finished + f"no step is left ({run['state']})")
 
 
 def show(args, data, lines):
