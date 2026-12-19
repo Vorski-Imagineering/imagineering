@@ -10,6 +10,18 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 19 December 2026: the action log merges in time order across timezones
+
+- When Git merges two people's action logs, the actions are now ordered by the moment they happened,
+  whatever timezone wrote them. Before, the times were compared as text, so an action written at
+  22:00+02:00 (20:00 UTC) came after one written at 21:30+00:00, and the Activity page and the home
+  page's latest action could show them out of order. Two actions at the same moment written with
+  different offsets keep one fixed order on every machine; a time that cannot be read sorts by its
+  text, as before.
+- Times are never rewritten: the pages still show each time as it was written, with its own offset.
+- Projects get this with their next plugin update; no sync is needed, since the merge driver runs the
+  plugin's own code.
+
 ## 19 December 2026: the unrecorded-files check on a Mac
 
 - The unrecorded-files check (session start, `holon doctor`) now finds records whose folder name differs only in
