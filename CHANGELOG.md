@@ -17,7 +17,7 @@ change it makes, and `migrations.json` lists them in order.
   refused it ("hasn't started yet").
 - **The text check (`guard scan-text`):** every skill and prompt that asks for it now shows how to feed it,
   `… guard scan-text < <file>` or `echo "<text>" | … guard scan-text`: it reads text on stdin and takes no file
-  names, so passing a file name failed. `do-research`, `look-back`, `answer-questionnaire` and the build-in-public,
+  names, so passing a file name failed. `do-research`, `look-back`, `answer-questionnaire`, `handover` and the build-in-public,
   LinkedIn article and transcript summary prompts changed. What the guard checks is unchanged. Projects get it
   with their next plugin update.
 

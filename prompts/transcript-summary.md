@@ -139,8 +139,9 @@ Read the transcripts in <folder> and sum up the themes across them: where people
 - **Quote sparingly and exactly,** with who said it. Short quotes only.
 - **Plain words,** the project's own (journey, flow, step, lead, document), short sentences, no padding.
 - **Keep private things private.** Before keeping or sharing a summary, pass it through the guard
-  (`python3 .imagineering/holon guard scan-text < <summary file>`) and leave out contact details, money details and anything
-  said in confidence. What people say about their own money, health or private life stays out unless it
+  (`python3 .imagineering/holon guard scan-text < <summary file>`, or
+  `echo "<summary>" | python3 .imagineering/holon guard scan-text` for one given only in chat) and leave out
+  contact details, money details and anything said in confidence. What people say about their own money, health or private life stays out unless it
   bears on the project, and then only in general words.
 
 ## Shapes
