@@ -273,6 +273,96 @@ class SkillsTest(unittest.TestCase):
         for name in sorted(names):
             self.assertIn(f"!/{name}", section, name)
 
+    def _allow_list(self):
+        section = self._existing_folder_section()
+        fence = section[section.index("```gitignore") + len("```gitignore"):]
+        return [l.strip() for l in fence[:fence.index("```")].strip().splitlines() if l.strip()]
+
+    @staticmethod
+    def _git_repo(tmp, ignore_lines):
+        import subprocess
+        from pathlib import Path
+        subprocess.run(["git", "init", "-q", "-b", "main", tmp], check=True)
+        Path(tmp, ".gitignore").write_text("\n".join(ignore_lines) + "\n", encoding="utf-8")
+
+    @staticmethod
+    def _ignored(tmp, path):
+        import subprocess
+        return subprocess.run(["git", "-C", tmp, "check-ignore", "-q", path]).returncode == 0
+
+    def test_new_repo_existing_gitignore_goes_above_the_allow_list(self):
+        # #131: a folder's own lines below the allow-list could hide Dashboard.html or let a checkout back in.
+        import tempfile
+        from pathlib import Path
+        section = self._existing_folder_section()
+        self.assertNotIn("keep its own lines below them", section)
+        self.assertIn("own lines go **above** the allow-list", section)
+        with tempfile.TemporaryDirectory() as tmp:
+            self._git_repo(tmp, ["*.html", "!/Archive/"] + self._allow_list())
+            Path(tmp, "Dashboard.html").write_text("x", encoding="utf-8")
+            Path(tmp, "Archive").mkdir()
+            Path(tmp, "Archive", "x").write_text("x", encoding="utf-8")
+            self.assertFalse(self._ignored(tmp, "Dashboard.html"))
+            self.assertTrue(self._ignored(tmp, "Archive/x"))
+
+    def test_new_repo_lists_claude_folder_but_not_gitignore(self):
+        # #131: a person's own .claude/commands/ was committed unseen, and an existing .gitignore stopped the run.
+        section = self._existing_folder_section()
+        step1 = section[section.index("1. **Find the checkouts**"):section.index("2. **The plan**")]
+        for needed in ("except `.gitignore`", '`ls -A "<folder>/.claude"`', "`settings.local.json`", "`worktrees/`"):
+            self.assertIn(needed, step1)
+        self.assertNotIn("A `.claude/` folder the assistant made here is not listed", section)
+        self.assertIn("/.claude/<name>", section)
+
+    def test_new_repo_finds_deep_checkouts_and_staged_links(self):
+        # #131: a checkout four levels down was not found, and `git add -A` staged it as a link (mode 160000).
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        section = self._existing_folder_section()
+        deep = [l for l in section.splitlines() if "-name .git" in l and "-maxdepth" not in l]
+        self.assertTrue(deep, "a search for .git with no depth limit")
+        self.assertIn("git reset -q", section)
+        self.assertLess(section.index("Then step 7"), section.index("160000"))
+        with tempfile.TemporaryDirectory() as tmp:
+            self._git_repo(tmp, self._allow_list())
+            inner = Path(tmp, "Research", "old", "site")
+            inner.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q", str(inner)], check=True)
+            subprocess.run(["git", "-C", str(inner), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                            "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+            subprocess.run(["git", "-C", tmp, "add", "-A"], check=True, capture_output=True)
+            summary = subprocess.run(["git", "-C", tmp, "diff", "--cached", "--summary"], check=True,
+                                     capture_output=True, text=True).stdout
+        self.assertIn("160000 Research/old/site", summary)
+
+    def test_new_repo_leaves_out_only_checkouts_with_no_origin(self):
+        # #131: the plan said "no GitHub address" while step 1 kept any origin, a GitLab one too.
+        section = self._existing_folder_section()
+        self.assertNotIn("no GitHub address", section)
+        self.assertNotIn("GitHub address itself", section)
+        step1 = section[section.index("1. **Find the checkouts**"):section.index("2. **The plan**")]
+        plan = section[section.index("2. **The plan**"):section.index("3. **On the yes**")]
+        for part in (step1, plan):
+            self.assertIn("no `origin` (local only)", part)
+
+    def test_publish_dashboard_unignores_functions_before_committing(self):
+        # #131: in a project whose .gitignore starts with /*, `git add functions/_middleware.js` failed as ignored.
+        import tempfile
+        from pathlib import Path
+        text = (PLUGIN / "skills" / "publish-dashboard" / "SKILL.md").read_text(encoding="utf-8")
+        step = text[text.index("## 3. Commit and push the gate"):text.index("## 4.")]
+        push = step.index("Push to `main`")
+        self.assertLess(step.index("git check-ignore -q functions/_middleware.js"), push)
+        self.assertLess(step.index("!/functions/"), push)
+        with tempfile.TemporaryDirectory() as tmp:
+            self._git_repo(tmp, self._allow_list())
+            Path(tmp, "functions").mkdir()
+            Path(tmp, "functions", "_middleware.js").write_text("x", encoding="utf-8")
+            self.assertTrue(self._ignored(tmp, "functions/_middleware.js"))
+            self._git_repo(tmp, self._allow_list() + ["!/functions/"])
+            self.assertFalse(self._ignored(tmp, "functions/_middleware.js"))
+
     def test_wrap_up_records_only_what_is_confirmed_and_ends_with_check_in(self):
         text = (PLUGIN / "skills" / "wrap-up" / "SKILL.md").read_text(encoding="utf-8")
         for needed in ('"Session started"', "holon changes --since", "git status --porcelain",

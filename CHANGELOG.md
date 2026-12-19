@@ -22,6 +22,24 @@ change it makes, and `migrations.json` lists them in order.
   quote (the `^"b/…"` form) no longer does: write the plain name, as the refusal now shows it.
 - Nothing else the guard refuses changed. Projects need no sync: the guard runs from the plugin.
 
+## 19 December 2026: an organisation's folder made into a project, five follow-ups
+
+Skill text only (new-repo's *An existing folder that holds other repositories*, and publish-dashboard);
+projects need no sync.
+
+- A `.gitignore` already in the folder keeps its lines **above** the allow-list, so the allow-list wins: the
+  folder's own `*.html` no longer hides `Dashboard.html`, nor its own `!` line lets a checkout back in. It is
+  no longer among the existing files that stop the run.
+- The let-back-in folders (`Research/` and the rest) and any folder the person names are searched for
+  checkouts with no depth limit, and before the first commit `git diff --cached --summary` must show no
+  `160000` line (a repository staged as a link); that replaces the `git status --short` check.
+- An existing `.claude/` folder's entries, other than `settings.local.json` and `worktrees/`, are listed in
+  the plan; one the person does not name is kept out of Git with a `/.claude/<name>` line.
+- A checkout is left out only for having no `origin` (local only); one hosted outside GitHub is kept, and
+  the plan says the same.
+- publish-dashboard checks that Git does not ignore `functions/_middleware.js` before committing it, and adds
+  `!/functions/` to the project's own `.gitignore` lines when it does.
+
 ## 19 December 2026: the State of the Nation report shows the year in numbers
 
 - New read-only command `holon year-stats [--year YYYY] [--repo PATH ...] [--milestone YYYY-MM-DD:label ...]
