@@ -1,14 +1,18 @@
 """The single-file dashboard: every page, the theme and the data in one file that needs nothing beside it."""
 
+import base64
+import os
+import random
 import re
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
 from tests.support import PLUGIN, cli
 from tests.test_sync import git
-from holonlib import bundle, datafile, doctext, layout
+from holonlib import bundle, datafile, doctext, layout, model
 
 
 class _Project(unittest.TestCase):
@@ -27,6 +31,9 @@ class _Project(unittest.TestCase):
     def html(self):
         return self.file.read_text(encoding="utf-8")
 
+    def unpacked(self):
+        return bundle.unpack(self.html())
+
 
 class BundleTest(_Project):
     def test_built_with_the_pages_and_kept_out_of_git(self):
@@ -41,14 +48,15 @@ class BundleTest(_Project):
         outer = re.sub(r"<script>.*?</script>", "", html, flags=re.S)
         self.assertNotRegex(outer, r"<script[^>]+src=")
         self.assertNotRegex(outer, r"<link[^>]+stylesheet")
-        # The packed pages' own tags are swapped for inline copies when shown; the swap must find them.
-        self.assertIn('<script src=\\"holon-pages.js\\"', html)
-        self.assertNotRegex(html, r'url\(\\?"?theme/')
-        for page in ("index.html", "documents.html", "about.html", "run.html", "decisions.html"):
-            self.assertIn(f'"{page}":', html, page)
-        self.assertNotIn('"registry.html":', html)
-        self.assertIn('HOLON.data(\\"holon\\"', html)
         self.assertIn("HOLON_APP", html)
+        # The packed pages' own tags are swapped for inline copies when shown; the swap must find them.
+        packed = self.unpacked()
+        self.assertIn('<script src=\\"holon-pages.js\\"', packed)
+        self.assertNotRegex(packed, r'url\(\\?"?theme/')
+        for page in ("index.html", "documents.html", "about.html", "run.html", "decisions.html"):
+            self.assertIn(f'"{page}":', packed, page)
+        self.assertNotIn('"registry.html":', packed)
+        self.assertIn('HOLON.data(\\"holon\\"', packed)
 
     def test_text_from_data_cannot_close_the_script(self):
         code, _, err = cli(self.root, "add", "person", "--name", "Ana </script><b>", "--organisation", "Acme", "--role", "Tester", "--why", "test")
@@ -57,11 +65,31 @@ class BundleTest(_Project):
         self.assertEqual(html.count("</script>"), 1)  # only the file's own closing tag
         self.assertIn("<title>Demo &lt;Village&gt;: dashboard</title>", html)  # the title is escaped
 
+    def test_pack_is_compressed_and_unpacks(self):
+        html = self.html()
+        self.assertIn('var HOLON_PACKED = "', html)
+        self.assertNotIn("var HOLON_PACK = {", html)
+        unpacked = bundle.unpack(html)
+        self.assertIn("var HOLON_PACK = {", unpacked)
+        self.assertIn('HOLON.data(\\"holon\\"', unpacked)
+        with mock.patch.object(bundle, "datetime") as clock:  # the note's "made" minute stays the same
+            clock.now.return_value = datetime(2026, 12, 19, 10, 0)
+            bundle.write(self.root)
+            before = self.file.stat().st_mtime_ns
+            os.utime(self.file, ns=(before - 10 ** 9, before - 10 ** 9))  # older, so a rewrite would show
+            bundle.write(self.root)
+        self.assertEqual(self.file.stat().st_mtime_ns, before - 10 ** 9)  # the same project gives the same file
+
+    def test_app_unpacks_before_routing(self):
+        html = self.html()
+        self.assertIn('DecompressionStream("gzip")', html)
+        self.assertIn("open Dashboard.html in the project folder instead", html)
+
     def test_rewritten_after_every_change(self):
-        self.assertNotIn("Ana Lima", self.html())
+        self.assertNotIn("Ana Lima", self.unpacked())
         code, _, err = cli(self.root, "add", "person", "--name", "Ana Lima", "--organisation", "Acme", "--role", "Tester", "--why", "test")
         self.assertEqual(code, 0, err)
-        self.assertIn("Ana Lima", self.html())
+        self.assertIn("Ana Lima", self.unpacked())
 
     def test_not_written_where_git_would_pick_it_up(self):
         self.file.unlink()
@@ -87,7 +115,12 @@ class FitTest(_Project):
     def setUp(self):
         super().setUp()
         self.viewer = self.root / layout.viewer(self.root)
-        texts = [{"id": f"demo:document/{n}", "path": f"{n}.md", "html": "<p>" + n[0] * size + "</p>"}
+        noise = random.Random(113)  # each text carries random words too, so compression keeps their order of size
+
+        def text(letter, size):
+            return "<p>" + letter * size + " " + base64.b64encode(noise.randbytes(size)).decode() + "</p>"
+
+        texts = [{"id": f"demo:document/{n}", "path": f"{n}.md", "html": text(n[0], size)}
                  for n, size in (("short", 100), ("middle", 3000), ("long", 40000))]
         texts.append({"id": "demo:document/gone", "path": "gone.md", "missing": True})
         datafile.write(self.viewer / doctext.NAME, "doc-texts", texts, order=bundle.TEXT_ORDER)
@@ -100,7 +133,7 @@ class FitTest(_Project):
     def test_everything_goes_in_when_it_fits(self):
         bundle.write(self.root)
         self.assertLessEqual(self.file.stat().st_size, bundle.LIMIT)
-        self.assertIn("l" * 40000, self.html())
+        self.assertIn("l" * 40000, self.unpacked())
         self.assertNotIn("leaves out", self.html())
         self.assertEqual(bundle.last_left_out, {})
 
@@ -112,8 +145,8 @@ class FitTest(_Project):
         self.assertGreater(self.size_without(texts=self.texts), limit)
         with mock.patch.object(bundle, "LIMIT", limit):
             bundle.write(self.root)
-        html = self.html()
-        self.assertLessEqual(len(html.encode("utf-8")), limit)
+        self.assertLessEqual(self.file.stat().st_size, limit)
+        html = self.unpacked()
         self.assertIn("s" * 100, html)
         self.assertIn("m" * 3000, html)
         self.assertNotIn("l" * 1000, html)
@@ -125,16 +158,17 @@ class FitTest(_Project):
 
     def test_pictures_go_when_documents_are_not_enough(self):
         (self.viewer / "theme").mkdir(exist_ok=True)
-        (self.viewer / "theme" / "big.png").write_bytes(b"\x89PNG" + b"\0" * 30000)
-        (self.viewer / "theme" / "small.png").write_bytes(b"\x89PNG" + b"\0" * 100)
+        noise = random.Random(126)  # random bytes, so compression cannot shrink the pictures away
+        (self.viewer / "theme" / "big.png").write_bytes(b"\x89PNG" + noise.randbytes(30000))
+        (self.viewer / "theme" / "small.png").write_bytes(b"\x89PNG" + noise.randbytes(100))
         (self.viewer / "theme.css").write_text('.a { background: url("theme/big.png"); }\n'
                                                '.b { background: url("theme/small.png"); }\n', encoding="utf-8")
         stubs = [bundle._stub(t) if t.get("html") else t for t in self.texts]
         limit = self.size_without(texts=stubs) - 20000  # the big picture must go, the small one can stay
         with mock.patch.object(bundle, "LIMIT", limit):
             bundle.write(self.root)
-        html = self.html()
-        self.assertLessEqual(len(html.encode("utf-8")), limit)
+        self.assertLessEqual(self.file.stat().st_size, limit)
+        html = self.unpacked()
         self.assertEqual(html.count("data:image/png;base64"), 1)
         self.assertEqual(bundle.last_left_out, {"documents": 3, "pictures": 1})
         self.assertIn("the text of its 3 longest documents and the theme's pictures;", html)
@@ -145,6 +179,68 @@ class FitTest(_Project):
         self.assertTrue(self.file.is_file())
         self.assertIn("HOLON_APP", self.html())
         self.assertEqual(bundle.last_left_out["documents"], 3)
+
+    def test_a_year_of_time_and_activities_fits(self):
+        """Sized like EMET-docs: three months of activities, a year of time reports and a long actions log."""
+        words = ("workshop concept budget village meeting draft review garden water school roof visit call plan "
+                 "survey photos report notes partner grant map route tender design permit contract fieldwork "
+                 "interview summary agenda invoice minutes timber solar well path market").split()
+        rng = random.Random(113)
+
+        def said(n):
+            return " ".join(rng.choice(words) for _ in range(n)) + f" #{rng.randrange(10 ** 6)}"
+
+        def stamp(day):
+            return f"{day}T{rng.randrange(8, 19):02d}:{rng.randrange(60):02d}:00+01:00"
+
+        year, month = (int(x) for x in model.today().split("-")[:2])
+        months = []
+        for _ in range(bundle.TIME_MONTHS):
+            months.append((year, month))
+            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+        people = [f"demo:person/{name}" for name in ("ana", "bo", "chris", "dana", "eli")]
+        for y, m in months:
+            records, size = [], 0
+            while size < 87000:
+                day = f"{y:04d}-{m:02d}-{rng.randrange(1, 29):02d}"
+                record = {"id": f"demo:activity/{rng.randrange(16 ** 8):08x}", "who": rng.choice(people),
+                          "start": stamp(day), "end": stamp(day), "kind": rng.choice(["meeting", "work", "call"]),
+                          "what": said(8), "source": "calendar", "ref": f"cal-{rng.randrange(10 ** 9)}",
+                          "written": {"by": rng.choice(people), "via": "assistant", "at": stamp(day)}}
+                records.append(record)
+                size += len(str(record))
+            datafile.write(self.root / layout.ACTIVITIES / f"{y:04d}-{m:02d}.js", f"activities/{y:04d}-{m:02d}",
+                           records, order=model.ORDER["activity"], compact=True)
+        reports, size = [], 0
+        while size < 64000:
+            day = f"{months[0][0]:04d}-{rng.randrange(1, 13):02d}-{rng.randrange(1, 29):02d}"
+            reports.append({"id": f"demo:time/{rng.randrange(16 ** 8):08x}", "who": rng.choice(people), "day": day,
+                            "tz": "Europe/Prague", "hours": rng.randrange(1, 33) / 4,
+                            "lines": [{"hours": rng.randrange(1, 9) / 4, "what": said(6)} for _ in range(2)],
+                            "confirmed": stamp(day)})
+            size += len(str(reports[-1]))
+        datafile.write(self.root / layout.TIME / f"{months[0][0]:04d}.js", f"time/{months[0][0]:04d}", reports,
+                       order=model.ORDER["time"], compact=True)
+        actions, size = [], 0
+        while size < 150000:
+            day = f"{months[0][0]:04d}-{rng.randrange(1, 13):02d}-{rng.randrange(1, 29):02d}"
+            actions.append({"when": stamp(day), "who": rng.choice(people), "did": rng.choice(["add", "update"]),
+                            "on": f"demo:decision/{rng.randrange(16 ** 6):06x}", "why": said(10)})
+            size += len(str(actions[-1]))
+        datafile.write(self.root / layout.ACTIONS, "actions", actions, order=model.ORDER["action"])
+        bundle.write(self.root)
+        self.assertGreater(len(bundle.unpack(self.html()).encode("utf-8")), bundle.LIMIT)  # the case is real
+        self.assertLessEqual(self.file.stat().st_size, bundle.LIMIT)
+        self.assertNotIn("too_big", bundle.last_left_out)
+
+    def test_too_big_says_so(self):
+        with mock.patch.object(bundle, "LIMIT", 1000):
+            bundle.write(self.root)
+        self.assertTrue(self.file.is_file())
+        self.assertTrue(bundle.last_left_out["too_big"])
+        self.assertIn("too big for the Claude app's preview even so", self.html())
+        self.assertIn("even compressed; open Dashboard.html", bundle.size_line(bundle.last_left_out))
+        self.assertIn("leaves out 2 documents' text", bundle.size_line({"documents": 2, "pictures": 0}))
 
     def test_document_page_says_when_its_text_is_left_out(self):
         page = (PLUGIN / "pages" / "document.html").read_text(encoding="utf-8")

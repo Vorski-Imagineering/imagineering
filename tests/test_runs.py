@@ -186,6 +186,53 @@ class GiveTest(RunCase, unittest.TestCase):
         self.assertEqual(self.step("draft")["people"][0]["artifact"], "demo:questionnaire/goals-questions")
 
 
+class FinishedRunTest(RunCase, unittest.TestCase):
+    """A finished run (parked, dropped, grown, decided) stays finished; only step --band active|waiting reopens it."""
+
+    RUN = "demo:run/goals-questionnaire"
+
+    def park(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        self.ok("set", self.RUN, "band=finished", "state=parked: later", "--why", "park")
+
+    def assert_parked(self):
+        run = self.run_record()
+        self.assertEqual((run["band"], run["state"]), ("finished", "parked: later"))
+
+    def test_give_keeps_a_finished_run(self):
+        self.park()
+        self.ok("give", self.RUN, "answer", "--why", "mine", who="ana")
+        self.assert_parked()
+
+    def test_step_without_band_keeps_a_finished_run(self):
+        self.park()
+        self.ok("step", self.RUN, "answer", "--state", "nudged", "--why", "nudge")
+        self.assert_parked()
+
+    def test_step_finishing_keeps_a_finished_run(self):
+        self.park()
+        # finishing the last steps too, as grow --apply finishes Grow: closing steps is not a reopen
+        self.ok("step", self.RUN, "answer", "--band", "finished", "--state", "skipped", "--why", "skip")
+        self.ok("step", self.RUN, "bring-together", "--band", "finished", "--state", "skipped", "--why", "skip")
+        self.assert_parked()
+
+    def test_step_band_active_reopens(self):
+        self.park()
+        self.ok("step", self.RUN, "answer", "--band", "active", "--state", "back", "--why", "reopen")
+        run = self.run_record()
+        self.assertEqual((run["band"], run["state"], run["step"]), ("active", "back", "answer"))
+
+    def test_never_finished_run_still_ends_all_steps_done(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        for who in ("ana", "ben"):
+            self.ok("give", self.RUN, "answer", "--why", "mine", who=who)
+        self.ok("give", self.RUN, "bring-together", "--why", "summary")
+        run = self.run_record()
+        self.assertEqual((run["state"], run["band"]), ("all steps done", "active"))
+
+
 class OpenStepTest(RunCase, unittest.TestCase):
     def test_open_step_with_people(self):
         self.ok("start-run", "plan-a-chapter", "--title", "Chapter 3", "--participants", "ana", "--why", "x")
