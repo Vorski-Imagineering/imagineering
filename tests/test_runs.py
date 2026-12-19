@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests.support import PLUGIN, ProjectCase, cli
-from holonlib import datafile, layout
+from holonlib import datafile, layout, runs
 from holonlib.project import Project
 
 FIXTURE = PLUGIN / "tests" / "fixtures" / "catalogue.js"
@@ -179,6 +179,32 @@ class GiveTest(RunCase, unittest.TestCase):
         self.assertEqual(run["state"], "all steps done")
         self.assertEqual(run["band"], "active")
 
+    def test_give_leaving_the_step_open_says_who_is_owed(self):
+        self.draft_done()
+        out = self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "mine", who="ana")
+        self.assertEqual(out, "demo:run/goals-questionnaire: waiting on Ben for answers")
+        self.assertNotIn("finished", out)
+
+    def test_give_finishing_the_step_says_where_the_flow_moved(self):
+        self.draft_done()
+        self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "mine", who="ana")
+        out = self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "mine", who="ben")
+        self.assertEqual(out, 'demo:run/goals-questionnaire: step "Everyone answers" finished; '
+                              'the flow moved to "Bring the answers together" (open: anyone can do this)')
+
+    def test_give_finishing_the_last_step_says_none_is_left(self):
+        self.draft_done()
+        for who in ("ana", "ben"):
+            self.ok("give", "demo:run/goals-questionnaire", "answer", "--why", "mine", who=who)
+        out = self.ok("give", "demo:run/goals-questionnaire", "bring-together", "--why", "summary")
+        self.assertEqual(out, 'demo:run/goals-questionnaire: step "Bring the answers together" finished; '
+                              'no step is left (all steps done)')
+
+    def test_give_on_a_finished_step_prints_no_finished_line(self):
+        self.draft_done()
+        out = self.ok("give", "demo:run/goals-questionnaire", "draft", "--why", "again")
+        self.assertNotIn("finished;", out)
+
     def test_artifact_given_is_linked(self):
         self.draft_done()
         art = Project(self.root).get("demo:questionnaire/goals-questions")
@@ -203,6 +229,13 @@ class FinishedRunTest(RunCase, unittest.TestCase):
     def test_give_keeps_a_finished_run(self):
         self.park()
         self.ok("give", self.RUN, "answer", "--why", "mine", who="ana")
+        self.assert_parked()
+
+    def test_give_finishing_a_step_of_a_finished_run_does_not_say_it_moved(self):
+        self.park()
+        self.ok("give", self.RUN, "answer", "--why", "mine", who="ana")
+        out = self.ok("give", self.RUN, "answer", "--why", "mine", who="ben")
+        self.assertEqual(out, f'{self.RUN}: step "Everyone answers" finished; the flow stays finished (parked: later)')
         self.assert_parked()
 
     def test_step_without_band_keeps_a_finished_run(self):
@@ -245,6 +278,42 @@ class OpenStepTest(RunCase, unittest.TestCase):
         self.assertEqual(goals["people"][1]["due"], "2099-12-10")
         self.assertEqual(goals["band"], "waiting")
         self.assertEqual(goals["state"], "waiting on Ana and Ben for their goals")
+
+    RUN = "demo:run/goals-questionnaire"
+
+    def answers_given(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        for who in ("ana", "ben"):
+            self.ok("give", self.RUN, "answer", "--why", "mine", who=who)
+        self.assertEqual(self.step("answer")["state"], "done")
+
+    def test_reopened_step_works_its_state_out_again(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--band", "waiting", "--ask", "ana", "--why", "look again")
+        project = Project(self.root)
+        answer = next(s for s in project.get(self.RUN)["steps"] if s["id"] == "answer")
+        self.assertNotEqual(answer["state"], "done")
+        self.assertEqual(answer["state"], runs.derived_state(project, answer))
+        self.assertEqual(answer["state"], "open: anyone can do this")
+
+    def test_reopened_active_step_works_its_state_out_again(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--band", "active", "--why", "look again")
+        self.assertEqual(self.step("answer")["state"], "open: anyone can do this")
+
+    def test_finished_band_without_state_reads_done(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--band", "waiting", "--state", "a second look", "--why", "again")
+        self.ok("step", self.RUN, "answer", "--band", "finished", "--why", "looked")
+        self.assertEqual(self.step("answer")["state"], "done")
+
+    def test_given_state_wins(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--band", "finished", "--state", "not needed", "--why", "skip")
+        self.assertEqual(self.step("answer")["state"], "not needed")
+        self.ok("step", self.RUN, "answer", "--band", "waiting", "--state", "a second look", "--why", "again")
+        self.assertEqual(self.step("answer")["state"], "a second look")
 
 
 class ResearchBringTogetherTest(RunCase, unittest.TestCase):
