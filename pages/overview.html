@@ -12,7 +12,6 @@
 <main class="page" id="main">
   <h1>Overview</h1>
   <p class="lede">What this project is: where it is going, what it stands for, who is in it, who it serves and how it talks to them.</p>
-  <div class="prose" id="intro"></div>
   <div id="sections"></div>
   <footer class="footer" id="source">People are drawn from the people recorded in the project; the other parts come from the project's overview document once it is written. To write it, ask the assistant in your session: fill in the overview.</footer>
 </main>
@@ -37,29 +36,36 @@ HP.load(function () {
   });
   var entry = doc ? HP.data("doc-texts").filter(function (t) { return t.id === doc.id; })[0] : null;
 
-  /* The document's formatted text, cut at its level-2 headings: {heading: [nodes]}, in the document's order. */
-  var parts = {}, order = [], intro = [];
-  if (entry && entry.html && !entry.missing && !entry.left_out) {
+  /* The document's formatted text, cut at its level-2 headings: {parts: {key: {name, nodes}}, order}, in the
+     document's order. Blank text between blocks is not text, so a heading with nothing under it stays empty. */
+  function splitParts(nodes) {
+    var parts = {}, order = [], here = null;
+    nodes.forEach(function (node) {
+      if (node.nodeName === "H2") {
+        here = key(node.textContent);
+        if (!parts[here]) { parts[here] = { name: node.textContent.trim(), nodes: [] }; order.push(here); }
+      } else if (here !== null && !(node.nodeType === 3 && !node.textContent.trim())) {
+        parts[here].nodes.push(node);
+      }
+    });
+    return { parts: parts, order: order };
+  }
+  var readable = !!(entry && entry.html && !entry.missing && !entry.left_out);
+  var split = { parts: {}, order: [] };
+  if (readable) {
     var holder = document.createElement("div");
     holder.innerHTML = entry.html;  /* made on this computer from the project's own file, with its text escaped */
-    if (path) HP.fixDocLinks(holder, path);
-    var here = null;
-    Array.prototype.slice.call(holder.childNodes).forEach(function (node) {
-      if (node.nodeName === "H2") {
-        here = node.textContent.trim();
-        if (!parts[key(here)]) { parts[key(here)] = { name: here, nodes: [] }; order.push(key(here)); }
-        return;
-      }
-      if (here === null) { if (node.nodeName !== "H1") intro.push(node); return; }
-      parts[key(here)].nodes.push(node);
-    });
+    HP.fixDocLinks(holder, path);
+    split = splitParts(Array.prototype.slice.call(holder.childNodes));
   }
+  var parts = split.parts, order = split.order;
 
   var box = document.getElementById("sections");
   function section(name, body) {
-    box.appendChild(E("section", { "class": "section", id: HP.slug(name) }, [E("h2", { "class": "section-title" }, name)].concat(body)));
+    box.appendChild(E("section", { "class": "section", id: "part-" + HP.slug(name) }, [E("h2", { "class": "section-title" }, name)].concat(body)));
   }
   function notYet() {
+    if (doc && !readable) return [E("p", { "class": "empty" }, "Not shown here: see the note above.")];
     return [E("p", { "class": "empty" }, "Not written yet"), E("p", { "class": "muted" }, "Ask the assistant to fill in the overview.")];
   }
   function written(part) {
@@ -76,9 +82,10 @@ HP.load(function () {
     }))];
   }
 
-  intro.forEach(function (n) { document.getElementById("intro").appendChild(n); });
-  if (entry && (entry.missing || entry.left_out)) {
-    box.appendChild(E("p", { "class": "banner" }, entry.left_out ?
+  if (doc && !readable) {
+    box.appendChild(E("p", { "class": "banner" }, !entry ?
+      "The overview\u2019s text isn\u2019t ready on this computer yet. Ask the assistant to show the dashboard, then open this page again." :
+      entry.left_out ?
       "The overview’s text is left out of the dashboard in one file, to keep it small enough for the app’s preview. Open Dashboard.html in your own browser to read it here." :
       "The file " + entry.path + " isn’t in this folder. It may not be pulled yet, or it was moved."));
   }

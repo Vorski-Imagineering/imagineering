@@ -19,7 +19,7 @@ ask the person once where documents go and record it with `holon documents-folde
 - **The project's voice**, `python3 .imagineering/holon prompt voice` (when it is not the template): who we are,
   who we serve and our story. Read it as a source; never copy the overview into it or the other way round.
 - **The project's documents**: its README, vision and strategy documents, plans and decisions
-  (`python3 .imagineering/holon find vision`, `find goal`, `find customer`, `find channel`), and recent
+  (`python3 .imagineering/holon find --text vision`, and the same with `goal`, `customer` and `channel`), and recent
   meeting notes for goals and channels the team has agreed.
 - **What the person says in this session.** Their words outrank every source.
 

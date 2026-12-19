@@ -80,6 +80,21 @@ class PagesTest(unittest.TestCase):
         self.assertIn("HP.docFiles(", text)
         self.assertNotRegex(text, r'\.title\s*===\s*"Overview"')
 
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_overview_heading_with_nothing_under_it_is_not_written(self):
+        # #75 review: the formatted text has line breaks between blocks; a heading followed only by one is empty.
+        text = (PAGES / "overview.html").read_text(encoding="utf-8")
+        found = re.search(r"\n  function splitParts\(nodes\) \{\n.*?\n  \}\n", text, re.S)
+        self.assertIsNotNone(found, "overview.html splits its text with splitParts(nodes)")
+        nodes = [{"nodeName": "H2", "nodeType": 1, "textContent": "Values"}, {"nodeName": "#text", "nodeType": 3, "textContent": "\n"},
+                 {"nodeName": "H2", "nodeType": 1, "textContent": "Goals"}, {"nodeName": "#text", "nodeType": 3, "textContent": "\n"},
+                 {"nodeName": "OL", "nodeType": 1, "textContent": "Run four markets"}]
+        script = (found.group(0) + "function key(t){return String(t||'').trim().toLowerCase();}"
+                  "const r=splitParts(" + json.dumps(nodes) + ");"
+                  "console.log(JSON.stringify(r.order.map(k=>[k,r.parts[k].nodes.length])))")
+        out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [["values", 0], ["goals", 1]])
+
     def test_each_page_is_headed_by_its_menu_name(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         for page, label in re.findall(r'\["([a-z-]+\.html)", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js):
