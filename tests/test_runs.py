@@ -316,5 +316,62 @@ class OpenStepTest(RunCase, unittest.TestCase):
         self.assertEqual(self.step("answer")["state"], "a second look")
 
 
+class HandOverTest(RunCase, unittest.TestCase):
+    RUN = "demo:run/goals-questionnaire"
+
+    def hand_over(self, to="ana"):
+        return self.ok("set", self.RUN, f"responsible={to}", "--why", "hand over")
+
+    def test_lead_steps_move_to_the_new_lead(self):
+        self.start()
+        out = self.hand_over()
+        run = Project(self.root).get(self.RUN)
+        draft = next(s for s in run["steps"] if s["id"] == "draft")
+        self.assertEqual([p["person"] for p in draft["people"]], ["ana"])
+        self.assertEqual(draft["state"], "waiting on Ana for the questions")
+        self.assertEqual(run["state"], "waiting on Ana for the questions")
+        self.assertEqual(run["responsible"], "ana")
+        self.assertEqual(run["started_by"], "victor")
+        self.assertIn("Moved to Ana: Draft the questions", out)
+
+    def test_new_lead_already_asked_gets_one_part(self):
+        self.start()
+        self.ok("step", self.RUN, "draft", "--ask", "ana", "--why", "help")
+        self.hand_over()
+        self.assertEqual([p["person"] for p in self.step("draft")["people"]], ["ana"])
+
+    def test_given_part_stays_as_it_was(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        out = self.hand_over()
+        part = self.step("draft")["people"][0]
+        self.assertEqual((part["person"], part["done"]), ("victor", True))
+        self.assertNotIn("Moved to", out)
+
+    def test_named_request_is_listed_not_moved(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        self.ok("step", self.RUN, "answer", "--ask", "victor", "--why", "join in")
+        out = self.hand_over()
+        parts = {p["person"]: p for p in self.step("answer")["people"]}
+        self.assertEqual(set(parts), {"ana", "ben", "victor"})
+        self.assertFalse(parts["victor"]["done"])
+        self.assertIn("Still owed by Victor: Everyone answers", out)
+
+    def test_hand_over_is_one_action(self):
+        self.start()
+        before = len(self.actions())
+        self.hand_over()
+        self.assertEqual(len(self.actions()), before + 1)
+
+    def test_unknown_new_lead_refused(self):
+        self.start()
+        code, _, _ = cli(self.root, "set", self.RUN, "responsible=nobody", "--why", "x", who="victor")
+        self.assertEqual(code, 1)
+        run = self.run_record()
+        self.assertEqual(run["responsible"], "victor")
+        self.assertEqual([p["person"] for p in self.step("draft")["people"]], ["victor"])
+
+
 if __name__ == "__main__":
     unittest.main()

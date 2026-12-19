@@ -382,5 +382,11 @@ class FiguresAndSourcePagesTest(unittest.TestCase):
         self.assertIn("originals/", text)
 
 
+class HandOverSkillTest(unittest.TestCase):
+    def test_plan_research_gives_for_whom_the_step_is_owed(self):
+        text = (PLUGIN / "processes/research/skills/plan-research/SKILL.md").read_text()
+        self.assertNotIn("--person <starter id>", text)
+
+
 if __name__ == "__main__":
     unittest.main()
