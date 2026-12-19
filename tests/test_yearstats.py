@@ -127,6 +127,16 @@ class StatsTest(YearStatsCase, unittest.TestCase):
         result = yearstats.stats(Project(self.root), 2026, repos=["website"])
         self.assertEqual([s["total"] for s in result["sources"]], [1])
 
+    def test_a_git_folder_or_bare_repository_is_not_a_source(self):
+        commit(self.root, "2026-02-02")
+        bare = Path(self._tmp.name).parent / (Path(self._tmp.name).name + "-mirror.git")
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.root), str(bare)], check=True)
+        try:
+            result = yearstats.stats(Project(self.root), 2026, repos=[".", ".git", str(bare)])
+        finally:
+            shutil.rmtree(bare)
+        self.assertEqual([(s["name"], s["total"]) for s in result["sources"]], [("demo", 1)])
+
 
 def two_sources():
     weeks = yearstats.weeks_of(2026)
