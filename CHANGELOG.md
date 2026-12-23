@@ -15,8 +15,8 @@ change it makes, and `migrations.json` lists them in order.
 - A command that changed nothing `Dashboard (single file).html` is made from leaves the file alone. Before, it
   was built again after every command, and written again each minute. The time in its grey line now says when
   the project (or the plugin) last changed there.
-- When the documents' text is over the app preview's 512 KB, finding how much of it fits takes three or four
-  short tries instead of up to nine full ones. What is left out, in which order, and the notes are as before.
+- When the documents' text is over the app preview's 512 KB, finding how much of it fits takes a few short
+  tries instead of up to nine full ones. What is left out, in which order, and the notes are as before.
 - Projects need no sync: the file is written from the plugin. The first command after the update writes it once.
 
 ## 19 December 2026: the commit guard reads every added line and file name right (#123)

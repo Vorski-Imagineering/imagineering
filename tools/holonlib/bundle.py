@@ -184,8 +184,7 @@ def _fit(parts):
         left = {"too_big": True}
         return _assemble(parts, texts, (), left), left
     texts = texts or []
-    lengths = {e["id"]: len(json.dumps(e["html"])) for e in texts if e.get("html")}
-    long = sorted((e for e in texts if e.get("html")), key=lambda e: lengths[e["id"]])  # shortest first
+    long = sorted((e for e in texts if e.get("html")), key=lambda e: len(json.dumps(e["html"])))  # shortest first
 
     def attempt(keep, pictures=()):
         """(html, left, rate) with this many documents' text; html is None when that is over LIMIT."""
@@ -198,8 +197,9 @@ def _fit(parts):
 
     # The most documents that fit, shortest first: compressed sizes are not additive, so counts are tried, until
     # one fits and the next doesn't. The last try's compression says which count to try; after three, halve.
-    totals = list(itertools.accumulate(lengths[e["id"]] for e in long))
-    fixed = len(whole) - (totals[-1] if totals else 0)
+    # Lengths are the bytes that get compressed, whatever the alphabet.
+    totals = list(itertools.accumulate(_size(json.dumps(e["html"], ensure_ascii=False)) for e in long))
+    fixed = _size(whole) - (totals[-1] if totals else 0)
     best, low, high, tries = None, 1, len(long) - 1, 0  # all of them did not fit
     while low <= high:
         middle = (low + high) // 2
@@ -222,8 +222,8 @@ def _fit(parts):
     return _assemble(parts, [_stub(e) if e.get("html") else e for e in texts] or None, pictures, left), left
 
 
-def _size(html):
-    return len(html.encode("utf-8"))
+def _size(text):
+    return len(text.encode("utf-8"))
 
 
 def _parts(root):

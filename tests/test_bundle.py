@@ -206,8 +206,14 @@ class FitTest(_Project):
         self.assertGreater(limit, self.size_without(texts=stubs))
 
     def test_as_many_documents_as_fit_found_in_few_tries(self):
+        self.few_tries("abcdefghijklmnopqrstuvwxyz", (0, 1, 23, 58))
+
+    def test_few_tries_in_any_alphabet(self):
+        self.few_tries("абвгдежзийклмнопрстуфхцчшщъьюя", (23,))  # two bytes a letter, six characters escaped
+
+    def few_tries(self, letters, keeps):
         noise = random.Random(148)
-        words = [base64.b64encode(noise.randbytes(5)).decode() for _ in range(3000)]
+        words = ["".join(noise.choices(letters, k=7)) for _ in range(3000)]
         texts = [{"id": f"demo:document/d{n}", "path": f"d{n}.md",
                   "html": "<p>" + " ".join(noise.choice(words) for _ in range(200 + 40 * n)) + "</p>"}
                  for n in range(60)]
@@ -221,7 +227,7 @@ class FitTest(_Project):
             return bundle._size(bundle._assemble(parts, [t if t["id"] in kept else bundle._stub(t) for t in texts],
                                                  (), {"documents": 60 - keep, "pictures": 0}))
 
-        for keep in (0, 1, 23, 58):
+        for keep in keeps:
             limit = size(keep) + 10
             self.assertGreater(size(keep + 1), limit)
             with mock.patch.object(bundle, "LIMIT", limit), \
