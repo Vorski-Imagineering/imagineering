@@ -161,6 +161,9 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
                     part["asked"] = asked or part["asked"]
                     part["due"] = due or part["due"]
                 elif band not in ("finished", "not started"):
+                    if run.get("band") == "finished" and not band:
+                        raise Refused(f"{run_id} is finished ({run['state']}). To reopen it and ask "
+                                      f"{_names(project, [person])} again, add --band active.")
                     before = dict(part)
                     part.update({"done": False, "asked": asked or part["asked"], "due": due})
                     again[f"{step_id}.{person}"] = [before, dict(part)]  # the next give replaces the note
@@ -179,8 +182,9 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
     if step["band"] in ("active", "waiting"):
         run["step"] = step_id
     _sync_run(run, reopen=band in ("active", "waiting"))
-    project.save()
+    # Logged before saving: the entry holds what was given, so a log that can't be written changes nothing.
     project.log(who, "opened step " + step_id, [run_id], why, change=again or None)
+    project.save()
     return run
 
 
@@ -208,7 +212,8 @@ def give(project, run_id, step_id, person, who, why, artifact=None, note=None):
         note = part.get("note")
     part.update({"done": True, "given": model.today(), "artifact": artifact or part.get("artifact"), "note": note})
 
-    _refresh_step(project, step)
+    if step["band"] != "finished" or not any(_asked_again(p) for p in step["people"]):
+        _refresh_step(project, step)  # a step closed without someone asked again stays closed
     if step["band"] == "finished":
         _move_on(project, run)
     _sync_run(run)

@@ -227,7 +227,8 @@ def cmd_set(args):
         print(f"Moved to {name(new_lead)}: {', '.join(moved)}.")
     if still_owed:
         print(f"Still owed by {name(old_lead)}: {', '.join(still_owed)}. "
-              f'To move one: holon.py step {args.id} <step> --ask {new_lead} --why "..."')
+              f'To move one: holon.py step {args.id} <step> --ask {new_lead} --why "..." '
+              f"(if {name(new_lead)} already gave their part, this asks for it again)")
 
 
 def _mentions(value, record_id):

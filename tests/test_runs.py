@@ -417,6 +417,44 @@ class AskAgainTest(RunCase, unittest.TestCase):
         self.assertEqual([(p["person"], p["note"]) for p in self.step("draft")["people"]], [("victor", "the draft")])
         self.assertIn("Still owed by Victor: Draft the questions", out)
 
+    def test_after_a_hand_over_the_advice_says_asking_again_is_asking_again(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--ask", "victor", "--why", "join in")
+        out = self.ok("set", self.RUN, "responsible=ana", "--why", "hand over")
+        self.assertIn("if Ana already gave their part, this asks for it again", out)
+
+    def test_ask_again_on_a_finished_flow_needs_a_band(self):
+        self.answers_given()
+        self.ok("set", self.RUN, "band=finished", "state=published", "--why", "done")
+        before = self.run_record()
+        code, _, err = cli(self.root, "step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+        self.assertEqual(code, 1)
+        self.assertIn("--band active", err)
+        self.assertEqual(self.run_record(), before)
+        self.ok("step", self.RUN, "answer", "--band", "active", "--ask", "ana", "--why", "look again")
+        self.assertEqual(self.run_record()["state"], "waiting on Ana for answers")
+        self.assertIn("answers", self.ok("waiting", "--person", "ana"))
+
+    def test_a_step_closed_without_someone_asked_again_stays_closed(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--band", "active", "--ask", "ana", "--why", "look again")
+        self.ok("step", self.RUN, "answer", "--band", "finished", "--state", "went on without Ana", "--why", "time")
+        self.ok("give", self.RUN, "answer", "--why", "one more thing", who="ben")
+        self.assertEqual(self.step("answer")["band"], "finished")
+        self.assertEqual(self.step("answer")["state"], "went on without Ana")
+
+    def test_an_unreadable_log_leaves_the_part_as_it_was(self):
+        self.answers_given()
+        path = self.root / layout.actions(self.root)
+        text = path.read_text(encoding="utf-8")
+        path.write_text("<<<<<<< ours\n" + text, encoding="utf-8")
+        code, _, _ = cli(self.root, "step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+        self.assertEqual(code, 1)
+        path.write_text(text, encoding="utf-8")
+        self.assertTrue(self.part("ana")["done"])
+        self.ok("step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+        self.assertEqual(self.actions()[-1]["change"]["answer.ana"][0]["note"], "first")
+
     def test_closing_a_step_asks_nobody_again(self):
         self.answers_given()
         self.ok("step", self.RUN, "answer", "--band", "finished", "--ask", "ana", "--why", "closed")
