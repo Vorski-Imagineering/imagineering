@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 23 December 2026: the commit guard reads what is really being committed (#144)
+
+- Four ways an added line could be hidden from the guard are closed: after an added line starting with `++ `,
+  behind a person's own external diff program (`diff.external`), in a text file marked `-diff` or `binary` in
+  `.gitattributes`, and behind a converter (`textconv`) that leaves lines out.
+- A text file marked that way, such as a minified library or a lock file, can now be refused like any other. If
+  what it holds isn't sensitive, add a line to `.imagineering/guard-allow.txt`, as the refusal says.
+- Real binary files (a picture, a PDF) commit as before, and what a converter shows is still checked too.
+- Projects need no sync: the guard runs from the plugin.
+
 ## 23 December 2026: asking someone again on a flow's step owes their part again (#148)
 
 - `holon step <run> <step> --ask <people>` now asks everyone it names, also someone who already gave: they
