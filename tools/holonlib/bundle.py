@@ -15,16 +15,21 @@ file), then the theme's pictures, and the note at the top of the file says what 
 and its note says it is too big for the app's preview.
 
 It is built from the project's viewer folder (the pages `build_pages` put there, and the project's own pages
-beside them) and its data files, so it can be rewritten cheaply after any change. It is never committed: the
-root .gitignore block lists it, and it is only written once that line is there.
+beside them) and its data files. A comment in its head carries a fingerprint of everything it was made from, so
+a command that changed none of it leaves the file alone, unless the file was cut short. It is never committed:
+the root .gitignore block lists it, and it is only written once that line is there.
 """
 from __future__ import annotations
 
 import base64
+import bisect
 import gzip
+import hashlib
+import itertools
 import json
 import mimetypes
 import re
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -95,18 +100,15 @@ def _time_files(root, today=None):
     return [n for n in names if (Path(root) / n).is_file()]
 
 
-def _data(root, texts):
-    """Every data file the pages read, as the HOLON.data(...) calls they already are, with these documents' text."""
+def _data(root):
+    """Every data file the pages read, as the HOLON.data(...) calls they already are; the documents' text apart."""
     root = Path(root)
     files = [layout.HOLON, layout.RUNS, layout.PEOPLE, layout.ACTIONS, layout.IMAGINEERING / "catalogue.js",
              layout.IMAGINEERING / "pages.js", layout.SETTINGS / "me.js"]
     files += sorted(p.relative_to(root) for p in (root / layout.ARTIFACTS).glob("*/records.js"))
     files += _time_files(root)
     files.append(layout.viewer(root) / subprojects.NAME)  # made on this computer, when there are sub-projects
-    parts = [(root / name).read_text(encoding="utf-8") for name in files if (root / name).is_file()]
-    if texts is not None:
-        parts.append(datafile.dumps("doc-texts", texts, order=TEXT_ORDER, compact=True))
-    return "\n".join(parts).replace("</script", "<\\/script")
+    return [(root / name).read_text(encoding="utf-8") for name in files if (root / name).is_file()]
 
 
 def _texts(root):
@@ -125,12 +127,26 @@ def _stub(entry):
     return {k: entry[k] for k in ("id", "path") if k in entry} | {"left_out": True}
 
 
+LOOKED = re.compile(r'("checked": "\d{4}-\d\d-\d\d)T[^"]*')  # subprojects.write's "about" line
+MADE_FROM = re.compile(r"<!-- made from ([0-9a-f]{64}) (\{.*?\}) -->")
 PACKED = re.compile(r'var HOLON_PACKED = "([A-Za-z0-9+/=]*)";')
+CHUNK = 64 * 1024  # how much text is compressed between two looks at the size
 
 
-def _packed(text):
-    """The pack's JSON text, gzipped (no timestamp: the same project gives the same file) and base64'd."""
-    return base64.b64encode(gzip.compress(text.encode("utf-8"), 9, mtime=0)).decode("ascii")
+def _packed(text, room=None):
+    """(the pack's JSON text, gzipped at level 9 and base64'd; compressed bytes per byte of text).
+
+    Nothing dates the gzip, so the same project gives the same pack. With `room`, compressing stops as soon as
+    the pack alone is longer than that, and the first value is None: the rest could only make it longer."""
+    raw = text.encode("utf-8")
+    squeeze = zlib.compressobj(9, zlib.DEFLATED, 31)  # 31: a gzip header and trailer
+    out = bytearray()
+    for start in range(0, len(raw), CHUNK):
+        out += squeeze.compress(raw[start:start + CHUNK])
+        if room is not None and len(out) * 4 // 3 > room:
+            return None, len(out) / (start + CHUNK)
+    out += squeeze.flush()
+    return base64.b64encode(out).decode("ascii"), len(out) / len(raw)
 
 
 def unpack(html):
@@ -152,44 +168,58 @@ def fit(root):
     shortest first, while there is room: the most documents stay readable. Only if it still doesn't fit
     without any document's text are the theme's pictures left out, biggest first. A file that still doesn't
     fit is written whole anyway, saying so (left_out carries "too_big"): a real browser opens it. Every size
-    is the compressed file's, as it is written."""
-    root = Path(root).resolve()
-    parts = _parts(root)
-    texts = _texts(root)
-    html = _assemble(parts, texts)
-    if _size(html) <= LIMIT:
+    is the compressed file's, as it is written; a try that is already over LIMIT is not compressed to its end."""
+    return _fit(_parts(Path(root).resolve()))
+
+
+def _fit(parts):
+    texts = parts["texts"]
+    whole = _payload(parts, texts)
+    pack, rate = _packed(whole, LIMIT)
+    html = pack and _page(parts, pack)
+    if html and _size(html) <= LIMIT:
         return html, {}
     if not texts and not parts["assets"]:
         left = {"too_big": True}
         return _assemble(parts, texts, (), left), left
     texts = texts or []
-    long = sorted((e for e in texts if e.get("html")), key=lambda e: len(json.dumps(e["html"])))  # shortest first
+    lengths = {e["id"]: len(json.dumps(e["html"])) for e in texts if e.get("html")}
+    long = sorted((e for e in texts if e.get("html")), key=lambda e: lengths[e["id"]])  # shortest first
 
-    def attempt(keep, pictures=(), **more):
+    def attempt(keep, pictures=()):
+        """(html, left, rate) with this many documents' text; html is None when that is over LIMIT."""
         kept = {e["id"] for e in long[:keep]}
         chosen = [e if not e.get("html") or e["id"] in kept else _stub(e) for e in texts]
-        left = dict({"documents": len(long) - keep, "pictures": len(pictures)}, **more)
-        return _assemble(parts, chosen if texts else None, pictures, left), left
+        left = {"documents": len(long) - keep, "pictures": len(pictures)}
+        pack, rate = _packed(_payload(parts, chosen if texts else None, pictures), LIMIT)
+        html = pack and _page(parts, pack, left)
+        return html if html and _size(html) <= LIMIT else None, left, rate
 
-    # The most documents that fit, shortest first: compressed sizes are not additive, so each count is tried.
-    best = attempt(0)
-    if _size(best[0]) <= LIMIT:
-        low, high = 1, len(long) - 1  # none (0) fits, and all of them did not
-        while low <= high:
-            middle = (low + high) // 2
-            tried = attempt(middle)
-            if _size(tried[0]) <= LIMIT:
-                best, low = tried, middle + 1
-            else:
-                high = middle - 1
+    # The most documents that fit, shortest first: compressed sizes are not additive, so counts are tried, until
+    # one fits and the next doesn't. The last try's compression says which count to try; after three, halve.
+    totals = list(itertools.accumulate(lengths[e["id"]] for e in long))
+    fixed = len(whole) - (totals[-1] if totals else 0)
+    best, low, high, tries = None, 0, len(long) - 1, 0  # all of them did not fit
+    while low <= high:
+        middle = (low + high) // 2
+        if tries < 3:
+            middle = min(max(bisect.bisect_right(totals, LIMIT * 3 / 4 / rate - fixed), low), high)
+        tries += 1
+        html, left, rate = attempt(middle)
+        if html:
+            best, low = (html, left), middle + 1
+        else:
+            high = middle - 1
+    if best:
         return best
     pictures = []
     for asset in parts["assets"]:
         pictures.append(asset)
-        best = attempt(0, pictures)
-        if _size(best[0]) <= LIMIT:
-            return best
-    return attempt(0, pictures, too_big=True)
+        html, left, _ = attempt(0, pictures)
+        if html:
+            return html, left
+    left = {"documents": len(long), "pictures": len(pictures), "too_big": True}
+    return _assemble(parts, [_stub(e) if e.get("html") else e for e in texts] or None, pictures, left), left
 
 
 def _size(html):
@@ -197,7 +227,8 @@ def _size(html):
 
 
 def _parts(root):
-    """What every version of the file shares: the pages, the theme, the library, the title and the time."""
+    """What every version of the file shares: the pages, the theme, the library, the data, the title, the time and
+    the fingerprint of it all; and the documents' text, which a version may leave out."""
     viewer = root / layout.viewer(root)
     pages = {}
     for page in sorted(viewer.glob("*.html")):
@@ -211,12 +242,21 @@ def _parts(root):
     css = theme.read_text(encoding="utf-8") if theme.is_file() else ""
     match = re.search(r'"name":\s*("(?:[^"\\]|\\.)*")', (root / layout.HOLON).read_text(encoding="utf-8"))
     now = datetime.now()
-    return {
+    parts = {
         "root": root, "viewer": viewer, "pages": pages, "css": css, "assets": _assets(css, viewer),
+        "data": _data(root), "texts": _texts(root),
         "library": (viewer / "holon-pages.js").read_text(encoding="utf-8"),
         "title": (json.loads(match.group(1)) if match else "Project") + ": dashboard",
         "made": f"{now.day} {now:%b %Y, %H:%M}",
     }
+    # Everything the file is made from but the time: what goes in it, the limit it must fit, and this module.
+    # The sub-projects are looked for by every command, so of when that was only the day counts.
+    data = [LOOKED.sub(r"\1", text, count=1) if text.startswith('HOLON.data("sub-projects"') else text
+            for text in parts["data"]]
+    made_from = [_payload(dict(parts, data=data), parts["texts"]), parts["title"], str(LIMIT),
+                 Path(__file__).read_text(encoding="utf-8")]
+    parts["fingerprint"] = hashlib.sha256("\0".join(made_from).encode("utf-8")).hexdigest()
+    return parts
 
 
 def _left_note(left):
@@ -250,19 +290,30 @@ def size_line(left):
     return "\n".join(lines)
 
 
-def _assemble(parts, texts, pictures=(), left=None):
-    root = parts["root"]
-    payload = {
+def _payload(parts, texts, pictures=()):
+    """The pack's JSON text: the pages, theme, library and data, with these documents' text."""
+    data = list(parts["data"])
+    if texts is not None:
+        data.append(datafile.dumps("doc-texts", texts, order=TEXT_ORDER, compact=True))
+    return json.dumps({
         "pages": parts["pages"],
         "css": _inline_css(parts["css"], parts["viewer"], pictures),
         "library": parts["library"],
-        "data": _data(root, texts),
-        "base": root.as_uri() + "/",
+        "data": "\n".join(data).replace("</script", "<\\/script"),
+        "base": parts["root"].as_uri() + "/",
         "viewer": parts["viewer"].as_uri() + "/",
-    }
-    script = f'var HOLON_PACKED = "{_packed(json.dumps(payload, ensure_ascii=False))}";'
+    }, ensure_ascii=False)
+
+
+def _page(parts, pack, left=None):
+    """The file's HTML around a compressed pack."""
     return TEMPLATE.replace("{{title}}", _html(parts["title"])).replace("{{made}}", _html(parts["made"])).replace(
-        "{{left}}", _html(_left_note(left))).replace("{{pack}}", script).replace("{{app}}", APP)
+        "{{from}}", f"{parts['fingerprint']} {json.dumps(left or {})}").replace(
+        "{{left}}", _html(_left_note(left))).replace("{{pack}}", f'var HOLON_PACKED = "{pack}";').replace("{{app}}", APP)
+
+
+def _assemble(parts, texts, pictures=(), left=None):
+    return _page(parts, _packed(_payload(parts, texts, pictures))[0], left)
 
 
 def _html(text):
@@ -275,12 +326,23 @@ def write(root):
     if not wanted(root):
         return None
     target = path(root)
-    html, left = fit(root)
+    parts = _parts(root.resolve())
+    left = _left_if_current(target, parts["fingerprint"])
+    if left is None:
+        html, left = _fit(parts)
+        target.write_text(html, encoding="utf-8")
     last_left_out.clear()
     last_left_out.update(left)
-    if not target.is_file() or target.read_text(encoding="utf-8") != html:
-        target.write_text(html, encoding="utf-8")
     return target
+
+
+def _left_if_current(target, fingerprint):
+    """What the file on disk left out, when it is whole and made from exactly this; None when it must be written."""
+    html = target.read_text(encoding="utf-8") if target.is_file() else ""
+    match = MADE_FROM.search(html)
+    if not match or match.group(1) != fingerprint or not html.endswith("</html>\n"):
+        return None
+    return json.loads(match.group(2))
 
 
 def refresh(root):
@@ -305,6 +367,7 @@ TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="imagineering">
+<!-- made from {{from}} -->
 <title>{{title}}</title>
 <style>
 html, body { margin: 0; height: 100%; }

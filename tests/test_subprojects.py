@@ -2,9 +2,11 @@
 and which of them are on this computer (the viewer's sub-projects.js, never committed)."""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.support import PLUGIN, cli
 from tests.test_sync import git
@@ -207,6 +209,19 @@ class RecordTest(_Parent):
         html = bundle.unpack((self.root / bundle.NAME).read_text(encoding="utf-8"))
         self.assertIn("projects.html", html)
         self.assertIn('HOLON.data(\\"sub-projects\\"', html)
+
+    def test_looking_again_the_same_day_does_not_rewrite_the_single_file(self):
+        self.sub("add", "--path", "elsewhere", "--name", "Elsewhere", "--why", "x")
+
+        def compressions(now):
+            with mock.patch.dict(os.environ, HOLON_NOW=now), \
+                    mock.patch.object(bundle, "_packed", wraps=bundle._packed) as packed:
+                bundle.refresh(self.root)
+            return packed.call_count
+
+        self.assertEqual(compressions("2026-12-22T10:00:00+01:00"), 1)
+        self.assertEqual(compressions("2026-12-22T10:07:00+01:00"), 0)
+        self.assertEqual(compressions("2026-12-23T10:07:00+01:00"), 1)  # the page says which day it looked
 
 
 class PortfolioTest(_Parent):

@@ -10,6 +10,15 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 23 December 2026: commands stay quick in a project with a big single-file dashboard (#149)
+
+- A command that changed nothing `Dashboard (single file).html` is made from leaves the file alone. Before, it
+  was built again after every command, and written again each minute. The time in its grey line now says when
+  the project (or the plugin) last changed there.
+- When the documents' text is over the app preview's 512 KB, finding how much of it fits takes three or four
+  short tries instead of up to nine full ones. What is left out, in which order, and the notes are as before.
+- Projects need no sync: the file is written from the plugin. The first command after the update writes it once.
+
 ## 19 December 2026: the commit guard reads every added line and file name right (#123)
 
 - Text after a form feed, vertical tab, a lone carriage return or a Unicode line or paragraph separator in
