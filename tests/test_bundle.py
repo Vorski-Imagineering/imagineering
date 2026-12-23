@@ -1,6 +1,7 @@
 """The single-file dashboard: every page, the theme and the data in one file that needs nothing beside it."""
 
 import base64
+import gzip
 import os
 import random
 import re
@@ -80,6 +81,54 @@ class BundleTest(_Project):
             bundle.write(self.root)
         self.assertEqual(self.file.stat().st_mtime_ns, before - 10 ** 9)  # the same project gives the same file
 
+    def write_at(self, minute):
+        """bundle.write as if at this minute; how many times it compressed."""
+        with mock.patch.object(bundle, "datetime") as clock, \
+                mock.patch.object(bundle, "_packed", wraps=bundle._packed) as packed:
+            clock.now.return_value = datetime(2026, 12, 23, 10, minute)
+            bundle.write(self.root)
+        return packed.call_count
+
+    def test_a_project_that_did_not_change_leaves_the_file_alone(self):
+        holon = self.root / layout.HOLON
+        holon.write_text(holon.read_text(encoding="utf-8") + "\n// one\n", encoding="utf-8")
+        self.assertEqual(self.write_at(0), 1)
+        before = self.html()
+        self.assertEqual(self.write_at(5), 0)  # nothing compressed, nothing written, though the minute moved on
+        self.assertEqual(self.html(), before)
+        self.assertIn("made 23 Dec 2026, 10:00 on this computer", before)
+        holon.write_text(holon.read_text(encoding="utf-8") + "\n// two\n", encoding="utf-8")
+        self.assertEqual(self.write_at(6), 1)
+        self.assertIn("// two", self.unpacked())
+        self.assertIn("made 23 Dec 2026, 10:06 on this computer", self.html())
+
+    def test_a_damaged_file_is_written_again(self):
+        whole = self.html()
+        self.file.write_text(whole[:len(whole) // 2], encoding="utf-8")
+        bundle.write(self.root)
+        self.assertTrue(self.html().endswith("</html>\n"))
+        self.assertIn('HOLON.data(\\"holon\\"', self.unpacked())
+
+    def test_packing_is_gzip_level_9_and_stops_early_when_too_long(self):
+        rng = random.Random(9)
+        text = " ".join(rng.choice(("village", "garden", "water", "school", "příroda")) + str(rng.randrange(999))
+                        for _ in range(60000))
+        pack, _ = bundle._packed(text)
+        self.assertEqual(gzip.decompress(base64.b64decode(pack)).decode("utf-8"), text)
+        self.assertEqual(len(base64.b64decode(pack)), len(gzip.compress(text.encode("utf-8"), 9, mtime=0)))
+        self.assertEqual(bundle._packed(text, len(pack))[0], pack)
+        self.assertIsNone(bundle._packed(text, len(pack) - 1)[0])
+        chunks = []
+        real = bundle.zlib.compressobj
+
+        def spied(*args):
+            squeeze = real(*args)
+            return mock.Mock(compress=lambda c: chunks.append(c) or squeeze.compress(c), flush=squeeze.flush)
+
+        with mock.patch.object(bundle.zlib, "compressobj", spied):
+            self.assertIsNone(bundle._packed(text, len(pack) // 8)[0])
+        self.assertLess(sum(map(len, chunks)), len(text) / 2)  # the rest is never compressed
+
     def test_app_unpacks_before_routing(self):
         html = self.html()
         self.assertIn('DecompressionStream("gzip")', html)
@@ -155,6 +204,53 @@ class FitTest(_Project):
         self.assertIn("leaves out the text of its 1 longest document;", html)
         self.assertEqual(bundle.last_left_out, {"documents": 1, "pictures": 0})
         self.assertGreater(limit, self.size_without(texts=stubs))
+
+    def test_as_many_documents_as_fit_found_in_few_tries(self):
+        self.few_tries("abcdefghijklmnopqrstuvwxyz", (0, 1, 23, 58))
+
+    def test_few_tries_in_any_alphabet(self):
+        self.few_tries("абвгдежзийклмнопрстуфхцчшщъьюя", (23,))  # two bytes a letter, six characters escaped
+
+    def few_tries(self, letters, keeps):
+        noise = random.Random(148)
+        words = ["".join(noise.choices(letters, k=7)) for _ in range(3000)]
+        texts = [{"id": f"demo:document/d{n}", "path": f"d{n}.md",
+                  "html": "<p>" + " ".join(noise.choice(words) for _ in range(200 + 40 * n)) + "</p>"}
+                 for n in range(60)]
+        noise.shuffle(texts)
+        datafile.write(self.viewer / doctext.NAME, "doc-texts", texts, order=bundle.TEXT_ORDER)
+        shortest = sorted(texts, key=lambda t: len(t["html"]))
+        parts = bundle._parts(self.root.resolve())
+
+        def size(keep):
+            kept = {t["id"] for t in shortest[:keep]}
+            return bundle._size(bundle._assemble(parts, [t if t["id"] in kept else bundle._stub(t) for t in texts],
+                                                 (), {"documents": 60 - keep, "pictures": 0}))
+
+        for keep in keeps:
+            limit = size(keep) + 10
+            self.assertGreater(size(keep + 1), limit)
+            with mock.patch.object(bundle, "LIMIT", limit), \
+                    mock.patch.object(bundle, "_packed", wraps=bundle._packed) as packed:
+                html, left = bundle.fit(self.root)
+            self.assertEqual(left, {"documents": 60 - keep, "pictures": 0})
+            self.assertLessEqual(bundle._size(html), limit)
+            if keep == 23:
+                self.assertLessEqual(packed.call_count, 5)  # everything, then a few; halving takes seven
+
+    def test_what_was_left_out_is_still_told_when_nothing_changed(self):
+        with mock.patch.object(bundle, "LIMIT", self.size_without(texts=self.texts) - 2000):
+            bundle.write(self.root)
+            left = dict(bundle.last_left_out)
+            self.assertEqual(left, {"documents": 1, "pictures": 0})
+            bundle.last_left_out.clear()
+            with mock.patch.object(bundle, "_packed", wraps=bundle._packed) as packed:
+                bundle.write(self.root)
+            self.assertEqual(packed.call_count, 0)
+            self.assertEqual(bundle.last_left_out, left)
+        bundle.write(self.root)  # another limit is a change
+        self.assertEqual(bundle.last_left_out, {})
+        self.assertIn("l" * 40000, self.unpacked())
 
     def test_pictures_go_when_documents_are_not_enough(self):
         (self.viewer / "theme").mkdir(exist_ok=True)
