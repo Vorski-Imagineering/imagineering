@@ -258,7 +258,8 @@ def _holds_text(root, blob):
     """False for a real binary file: one with a NUL byte, or a PDF, which may have none."""
     with subprocess.Popen(["git", "-C", str(root), "cat-file", "blob", blob], stdout=subprocess.PIPE) as process:
         chunk = process.stdout.read(65536)
-        text = not chunk.startswith(b"%PDF-")
+        # Some exports put a byte-order mark or a blank line before the PDF's own first line.
+        text = not chunk.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"%PDF-")
         while text and chunk:
             text = b"\0" not in chunk
             chunk = process.stdout.read(65536)

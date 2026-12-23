@@ -422,6 +422,7 @@ class StagedTest(unittest.TestCase):
         link = b"%PDF-1.4\n\xe2\xe3\xcf\xd3\n/URI(mailto:" + EMAIL.encode() + b")\n"
         self.stage(".gitattributes", "* binary\n")
         self.stage_bytes("none.pdf", link)
+        self.stage_bytes("mark first.pdf", b"\xef\xbb\xbf\r\n" + link)
         self.stage_bytes("late.bin", link[5:] + b"x" * 9000 + b"\0\n")
         self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
 
