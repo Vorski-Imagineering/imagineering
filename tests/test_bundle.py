@@ -117,6 +117,7 @@ class BundleTest(_Project):
         self.assertEqual(gzip.decompress(base64.b64decode(pack)).decode("utf-8"), text)
         self.assertEqual(len(base64.b64decode(pack)), len(gzip.compress(text.encode("utf-8"), 9, mtime=0)))
         self.assertEqual(bundle._packed(text, len(pack))[0], pack)
+        self.assertIsNone(bundle._packed(text, len(pack) - 1)[0])
         chunks = []
         real = bundle.zlib.compressobj
 

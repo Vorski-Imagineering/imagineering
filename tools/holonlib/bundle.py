@@ -146,7 +146,8 @@ def _packed(text, room=None):
         if room is not None and len(out) * 4 // 3 > room:
             return None, len(out) / (start + CHUNK)
     out += squeeze.flush()
-    return base64.b64encode(out).decode("ascii"), len(out) / len(raw)
+    pack = base64.b64encode(out).decode("ascii")
+    return pack if room is None or len(pack) <= room else None, len(out) / len(raw)
 
 
 def unpack(html):
@@ -199,7 +200,7 @@ def _fit(parts):
     # one fits and the next doesn't. The last try's compression says which count to try; after three, halve.
     totals = list(itertools.accumulate(lengths[e["id"]] for e in long))
     fixed = len(whole) - (totals[-1] if totals else 0)
-    best, low, high, tries = None, 0, len(long) - 1, 0  # all of them did not fit
+    best, low, high, tries = None, 1, len(long) - 1, 0  # all of them did not fit
     while low <= high:
         middle = (low + high) // 2
         if tries < 3:
@@ -212,13 +213,12 @@ def _fit(parts):
             high = middle - 1
     if best:
         return best
-    pictures = []
-    for asset in parts["assets"]:
-        pictures.append(asset)
-        html, left, _ = attempt(0, pictures)
+    pictures = list(parts["assets"])
+    for gone in range(len(pictures) + 1):
+        html, left, _ = attempt(0, pictures[:gone])
         if html:
             return html, left
-    left = {"documents": len(long), "pictures": len(pictures), "too_big": True}
+    left["too_big"] = True
     return _assemble(parts, [_stub(e) if e.get("html") else e for e in texts] or None, pictures, left), left
 
 
