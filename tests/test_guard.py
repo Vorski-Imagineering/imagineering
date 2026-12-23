@@ -375,6 +375,7 @@ class StagedTest(unittest.TestCase):
         self.stage("a.md", body + "clean\n")
         self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
         git(self.repo, "mv", "a.md", 'b "é" x.md')
+        self.stage('b "é" x.md', body + "clean\nclean too\n")
         self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
         self.stage('b "é" x.md', body + "mail " + EMAIL + "\n")
         result = self.scan()
@@ -417,7 +418,7 @@ class StagedTest(unittest.TestCase):
         self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
 
     def test_a_finding_is_reported_once_with_a_converter(self):
-        self.converter("sed -e '1s/^/title /' -e 's/plain/a b/'")
+        self.converter("awk 'BEGIN { print \"title\" } 1'")
         self.stage("a.md", "plain\n" + ASSIGNED + "\n")
         result = self.scan()
         self.assertEqual(result.returncode, 1)
