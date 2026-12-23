@@ -20,6 +20,24 @@ change it makes, and `migrations.json` lists them in order.
 - Real binary files (a picture, a PDF) commit as before, and what a converter shows is still checked too.
 - Projects need no sync: the guard runs from the plugin.
 
+## 23 December 2026: asking someone again on a flow's step owes their part again (#148)
+
+- `holon step <run> <step> --ask <people>` now asks everyone it names, also someone who already gave: they
+  owe their part again and the step waits for them. Before, they were skipped, so a reopened step waited on
+  nobody and finished itself at the next answer. Name only the people you are asking now. With `--band
+  finished` or `--band "not started"` nobody is asked again.
+- The step stays open until each person asked again has given, also where one answer is normally enough.
+  `--band finished` still closes it, and a later give from someone else leaves it closed.
+- On a finished flow, asking someone again needs `--band active` (or `waiting`), which reopens the flow;
+  without it the command is refused and nothing changes.
+- What they gave before is kept: it stays on their part until they give anew, and the whole earlier part is in
+  the log entry for the reopening. A new part starts with no due date unless `--due` gives one, and with no
+  note unless they give one, so an earlier "endorsed" never counts for a changed report.
+- `holon set <run id> responsible=<person>` leaves a part someone was asked to give again with that person,
+  and says it is still owed. The advice it prints says that `--ask` asks the new lead again if they already
+  gave.
+- No data changes, and projects need no sync.
+
 ## 19 December 2026: the commit guard reads every added line and file name right (#123)
 
 - Text after a form feed, vertical tab, a lone carriage return or a Unicode line or paragraph separator in
