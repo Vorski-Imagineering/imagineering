@@ -157,13 +157,13 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
             for part in step["people"]:
                 if part["person"] != person:
                     continue
+                if part.get("given") and run.get("band") == "finished" and not band:
+                    raise Refused(f"{run_id} is finished ({run['state']}). To reopen it and ask "
+                                  f"{_names(project, [person])} again, add --band active.")
                 if not part.get("done"):
                     part["asked"] = asked or part["asked"]
                     part["due"] = due or part["due"]
                 elif band not in ("finished", "not started"):
-                    if run.get("band") == "finished" and not band:
-                        raise Refused(f"{run_id} is finished ({run['state']}). To reopen it and ask "
-                                      f"{_names(project, [person])} again, add --band active.")
                     before = dict(part)
                     part.update({"done": False, "asked": asked or part["asked"], "due": due})
                     again[f"{step_id}.{person}"] = [before, dict(part)]  # the next give replaces the note

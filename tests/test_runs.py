@@ -434,6 +434,9 @@ class AskAgainTest(RunCase, unittest.TestCase):
         self.ok("step", self.RUN, "answer", "--band", "active", "--ask", "ana", "--why", "look again")
         self.assertEqual(self.run_record()["state"], "waiting on Ana for answers")
         self.assertIn("answers", self.ok("waiting", "--person", "ana"))
+        self.ok("set", self.RUN, "band=finished", "state=published", "--why", "went on")
+        code, _, _ = cli(self.root, "step", self.RUN, "answer", "--ask", "ana", "--why", "once more")
+        self.assertEqual(code, 1)  # asked again before and never gave: refused the same way
 
     def test_a_step_closed_without_someone_asked_again_stays_closed(self):
         self.answers_given()
