@@ -220,24 +220,23 @@ STAGED = ("diff", "--cached", "-M", "--diff-filter=ACMR")
 STAGED_LINES = (*STAGED, "--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
 # What is committed, not what the person's external diff program or a converter in .gitattributes shows of it.
 RAW = ("--no-ext-diff", "--no-textconv")
-GIT_LOOKS_AT = 8000  # Git takes a file for binary when these first bytes hold a NUL.
-PATHS_PER_CALL = 100
 
 
-def _scan_diff(diff, allow, headers_anywhere=False):
+def _scan_diff(diff, allow, headers_anywhere=False, name=None):
     """(findings, long_line_paths) for the added lines of a diff. A '+++ ' line names a file only before a file's
     first hunk: in a hunk it is an added line that starts with '++ '. headers_anywhere is for the output of an
-    external diff program, which need not start each file with 'diff --git'."""
+    external diff program, which need not start each file with 'diff --git'. name is the file's, for
+    _marked_lines, whose headers hold no name."""
     findings, long_line_paths = [], set()
-    path, line_no, in_header = None, 0, True
+    path, line_no, in_header = name, 0, True
     # Only a newline ends a diff line: text after a form feed or a lone carriage return is still part of it.
     for line in diff.split("\n"):
         if line.startswith("diff --git "):
-            path, in_header = None, True
+            path, in_header = name, True
             continue
         if line.startswith("+++ ") and (in_header or headers_anywhere):
             target = line[4:]
-            path = None if target == "/dev/null" else _diff_path(target)
+            path = None if target == "/dev/null" else name or _diff_path(target)
             continue
         if line.startswith("@@"):
             in_header = False
@@ -255,31 +254,50 @@ def _scan_diff(diff, allow, headers_anywhere=False):
     return findings, long_line_paths
 
 
-def _staged_start(root, path):
-    """The staged file's first bytes; none when Git can't read it (a submodule), so it is scanned, not skipped."""
-    # ':0:' and not ':', which would read a name like '1:x' as a merge stage.
-    with subprocess.Popen(["git", "-C", str(root), "cat-file", "blob", ":0:" + path], stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL) as process:
-        start = process.stdout.read(GIT_LOOKS_AT)
+def _holds_text(root, blob):
+    """False for a real binary file: one with a NUL byte, or a PDF, which may have none."""
+    with subprocess.Popen(["git", "-C", str(root), "cat-file", "blob", blob], stdout=subprocess.PIPE) as process:
+        chunk = process.stdout.read(65536)
+        text = not chunk.startswith(b"%PDF-")
+        while text and chunk:
+            text = b"\0" not in chunk
+            chunk = process.stdout.read(65536)
         process.kill()
-    return start
+    return text
 
 
 def _marked_binary(root):
-    """The staged text files Git shows as 'Binary files differ', because .gitattributes marks them or because the
-    file they replace was binary: (path,) each, or (old, new) for a renamed one."""
-    fields = iter(_git(root, *STAGED, *RAW, "--numstat", "-z", keep_newlines=True,
+    """(path, old id or None, new id) of each staged text file Git shows as 'Binary files differ', because
+    .gitattributes marks it or because the file it replaces was binary. Ids, since a name handed back to Git can
+    match nothing (accents, on a Mac) or a whole folder."""
+    fields = iter(_git(root, *STAGED, *RAW, "--raw", "--no-abbrev", "--numstat", "-z", keep_newlines=True,
                        errors="surrogateescape").split("\0"))
-    marked = []
+    ids, marked = {}, []
     for entry in fields:
-        if not entry:
-            continue
-        added, _, path = entry.split("\t", 2)
-        # A renamed file's entry has no path; its old and new names follow.
-        paths = (path,) if path else (next(fields), next(fields))
-        if added == "-" and b"\0" not in _staged_start(root, paths[-1]):
-            marked.append(paths)
+        if entry.startswith(":"):
+            _, _, old, new, status = entry.split(" ")
+            path = next(fields)
+            if status[0] in "RC":  # the old name comes first
+                path = next(fields)
+            ids[path] = (old if old.strip("0") else None, new)
+        elif entry:
+            added, _, path = entry.split("\t", 2)
+            if not path:  # a renamed file: its old and new names follow
+                next(fields)
+                path = next(fields)
+            if added == "-" and _holds_text(root, ids[path][1]):
+                marked.append((path, *ids[path]))
     return marked
+
+
+def _marked_lines(root, old, new):
+    """The diff between two versions of a file, as text whatever .gitattributes says; all of it when it is new.
+    Undecodable bytes are replaced: the file may be a binary one with no NUL byte."""
+    if old:
+        return _git(root, "diff", "--unified=0", "--no-color", *RAW, "--text", old, new, keep_newlines=True,
+                    errors="replace")
+    text = _git(root, "cat-file", "blob", new, keep_newlines=True, errors="replace")
+    return "@@ -0,0 +1 @@\n" + "\n".join("+" + line for line in text.split("\n"))
 
 
 def scan_staged(root):
@@ -294,11 +312,8 @@ def scan_staged(root):
     raw = _git(root, *STAGED_LINES, *RAW, keep_newlines=True, errors="replace")
     found, long_line_paths = _scan_diff(raw, allow)
     findings += found
-    marked = _marked_binary(root)
-    for i in range(0, len(marked), PATHS_PER_CALL):
-        paths = [path for pair in marked[i:i + PATHS_PER_CALL] for path in pair]
-        found, long_lines = _scan_diff(_git(root, "--literal-pathspecs", *STAGED_LINES, *RAW, "--text", "--",
-                                            *paths, keep_newlines=True, errors="replace"), allow)
+    for path, old, new in _marked_binary(root):
+        found, long_lines = _scan_diff(_marked_lines(root, old, new), allow, name=path)
         findings += found
         long_line_paths |= long_lines
     if shown != raw:

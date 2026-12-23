@@ -417,6 +417,48 @@ class StagedTest(unittest.TestCase):
         self.converter("true", "*.pdf")
         self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
 
+    def test_a_real_pdf_commits_whatever_it_holds(self):
+        # Many PDFs have no NUL byte early on, or none at all, and hold contact links in plain text.
+        link = b"%PDF-1.4\n\xe2\xe3\xcf\xd3\n/URI(mailto:" + EMAIL.encode() + b")\n"
+        self.stage(".gitattributes", "* binary\n")
+        self.stage_bytes("none.pdf", link)
+        self.stage_bytes("late.bin", link[5:] + b"x" * 9000 + b"\0\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_a_marked_file_that_becomes_a_folder_leaves_its_binaries_unread(self):
+        body = "".join("line %d\n" % n for n in range(20))
+        self.stage(".gitattributes", "data* -diff\n")
+        self.stage("data", body)
+        git(self.repo, "commit", "-qm", "a file")
+        git(self.repo, "rm", "-q", "data")
+        self.stage("data/data.txt", body + "clean\n")
+        self.stage_bytes("data/p.png", b"\0\n" + ASSIGNED.encode() + b"\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_a_marked_file_with_a_decomposed_accent_is_scanned(self):
+        # Git on a Mac recomposes names it is given, so such a name handed back to it matches nothing.
+        name = "ac\u0327a\u0303o.md"
+        self.stage("a.md", ASSIGNED + "\n")
+        blob = subprocess.run(["git", "-C", str(self.repo), "rev-parse", ":a.md"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+        git(self.repo, "rm", "-q", "--cached", "a.md")
+        git(self.repo, "-c", "core.precomposeunicode=false", "update-index", "--add", "--cacheinfo",
+            "100644," + blob + "," + name)
+        git(self.repo, "config", "core.precomposeunicode", "true")
+        self.stage(".gitattributes", "*.md -diff\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  " + name + ":1  secret", result.stderr)
+
+    def test_a_marked_accented_file_is_scanned_when_python_does_not_read_utf_8(self):
+        self.stage(".gitattributes", "*.md -diff\n")
+        self.stage("notação.md", ASSIGNED + "\n")
+        env = dict(os.environ, PYTHONUTF8="0", LC_ALL="en_US.ISO8859-1")
+        result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-staged"], cwd=self.repo, env=env,
+                                capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"Commit refused: 1 possible", result.stderr)
+
     def test_a_finding_is_reported_once_with_a_converter(self):
         self.converter("awk 'BEGIN { print \"title\" } 1'")
         self.stage("a.md", "plain\n" + ASSIGNED + "\n")
