@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -150,10 +151,26 @@ class SiteTest(unittest.TestCase):
         own = (self.root / "site" / ".imagineering" / "pages.js").read_text(encoding="utf-8")
         self.assertNotIn("site/", own)
 
+    def assert_filled_in(self, text):
+        """No placeholder is left, by its shape: the gate carries the folder's name, which may have __ in it."""
+        self.assertNotRegex(text, r"__[A-Z][A-Z0-9_]*__")
+
+    def test_a_folder_name_is_not_taken_for_a_placeholder(self):
+        folder = self.root / "tmpa__b__c"
+        folder.mkdir()
+        text = site.gate_text(folder)
+        self.assertIn("tmpa__b__c", text)
+        self.assert_filled_in(text)
+        placeholders = re.findall(r'"(__\w+__)"', site.GATE_TEMPLATE.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(placeholders), 5)
+        for left in placeholders:
+            with self.subTest(left), self.assertRaises(AssertionError):
+                self.assert_filled_in(text.replace("tmpa__b__c", left))
+
     def test_the_gate_is_filled_in_and_kept(self):
         text = (self.root / "functions" / "_middleware.js").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("// imagineering site gate v1"))
-        self.assertNotIn("__", text.replace("/__login", ""))
+        self.assert_filled_in(text)
         self.assertIn('const SITE_NAME = "Demo & Co";', text)
         self.assertIn('const COOKIE = "demo_gate";', text)
         self.assertIn('const SIGNED = "imagineering-site-gate-v1:', text)
