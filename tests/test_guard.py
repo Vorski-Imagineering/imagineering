@@ -324,6 +324,106 @@ class StagedTest(unittest.TestCase):
         self.allow(r"^vendor/mapa\ ação\.min\.js\t?$")
         self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
 
+    def stage_bytes(self, name, data):
+        (self.repo / name).write_bytes(data)
+        git(self.repo, "add", "-f", "--", ":(literal)" + name)
+
+    def converter(self, command, files="*.md"):
+        git(self.repo, "config", "diff.conv.textconv", command)
+        self.stage(".gitattributes", files + " diff=conv\n")
+
+    def test_an_added_line_starting_with_plus_plus_is_not_a_file_header(self):
+        # #144: in the diff it reads '+++ tests/x', so what followed was judged as that file's.
+        self.allow("^tests/")
+        self.stage("a.md", "++ tests/x\n" + ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.md:2  secret", result.stderr)
+
+    def test_a_secret_on_a_plus_plus_line_is_scanned(self):
+        self.stage("a.md", "++ " + ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.md:1  secret", result.stderr)
+
+    def test_an_external_diff_program_does_not_hide_lines(self):
+        git(self.repo, "config", "diff.external", "true")
+        self.stage("a.md", ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.md:1  secret", result.stderr)
+
+    def test_a_text_file_marked_binary_is_scanned(self):
+        for mark in ("-diff", "binary"):
+            self.stage(".gitattributes", "* " + mark + "\n")
+            for name in ("notes.md", "my notes.md", 'ata "ação".md', "a[1].md", "1:x.md"):
+                with self.subTest(mark=mark, name=name):
+                    self.allow()
+                    self.stage_bytes(name, (ASSIGNED + "\n").encode("utf-8"))
+                    result = self.scan()
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("  " + name + ":1  secret", result.stderr)
+                    self.allow("^" + re.escape(name) + "$")
+                    self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+                    git(self.repo, "rm", "-q", "--cached", "--", ":(literal)" + name)
+
+    def test_a_marked_file_is_scanned_for_added_lines_only(self):
+        body = ASSIGNED + "\n" + "".join("line %d\n" % n for n in range(20))
+        self.stage(".gitattributes", "*.md -diff\n")
+        self.stage("a.md", body)
+        git(self.repo, "commit", "-qm", "already there")
+        self.stage("a.md", body + "clean\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        git(self.repo, "mv", "a.md", 'b "é" x.md')
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.stage('b "é" x.md', body + "mail " + EMAIL + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('  b "é" x.md:22  email', result.stderr)
+        self.assertNotIn("secret", result.stderr)
+        git(self.repo, "rm", "-qf", 'b "é" x.md')
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_a_binary_file_replaced_by_text_is_scanned(self):
+        self.stage_bytes("a.md", b"x\0\xff\n")
+        git(self.repo, "commit", "-qm", "binary")
+        self.stage("a.md", ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.md:1  secret", result.stderr)
+
+    def test_a_converter_does_not_hide_lines(self):
+        self.converter("sed -e /hunter/d")
+        self.stage("a.md", "plain\n" + ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.md:2  secret", result.stderr)
+
+    def test_what_a_converter_shows_is_still_scanned(self):
+        # Reading only the raw file would let this through: Git shows a file with a NUL byte as binary.
+        self.converter("tr -d '\\000' <", "*.doc")
+        self.stage_bytes("a.doc", b"x\0y\n" + ASSIGNED.encode() + b"\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.doc:2  secret", result.stderr)
+
+    def test_real_binary_files_still_commit(self):
+        self.stage_bytes("a.png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\xff\xfe\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.stage(".gitattributes", "*.png binary\n*.pdf binary\n")
+        self.stage_bytes("b.pdf", b"%PDF-1.4\n\xe2\xe3\xcf\xd3\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.converter("true", "*.pdf")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_a_finding_is_reported_once_with_a_converter(self):
+        self.converter("sed -e '1s/^/title /' -e 's/plain/a b/'")
+        self.stage("a.md", "plain\n" + ASSIGNED + "\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("1 possible sensitive item(s)", result.stderr)
+        self.assertIn("  a.md:2  secret", result.stderr)
+
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
                                 capture_output=True, text=True)

@@ -174,12 +174,12 @@ def load_allow(root):
     return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
 
 
-def _git(root, *args, keep_newlines=False):
+def _git(root, *args, keep_newlines=False, errors="strict"):
     # quotePath off: Git would otherwise quote names with accents, and the diff parser would miss them.
     out = subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
                          text=not keep_newlines, check=True).stdout
-    # Same encoding and strictness as text mode, without turning a lone carriage return into a newline.
-    return io.TextIOWrapper(io.BytesIO(out), newline="").read() if keep_newlines else out
+    # Same encoding as text mode, without turning a lone carriage return into a newline.
+    return io.TextIOWrapper(io.BytesIO(out), errors=errors, newline="").read() if keep_newlines else out
 
 
 C_ESCAPES = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
@@ -215,24 +215,32 @@ def _diff_path(target):
     return target[2:] if target.startswith("b/") else target
 
 
-def scan_staged(root):
-    """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
-    allow = load_allow(root)
+STAGED = ("diff", "--cached", "-M", "--diff-filter=ACMR")
+# The prefixes are fixed whatever the person's diff.mnemonicPrefix or diff.noprefix say.
+STAGED_LINES = (*STAGED, "--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
+# What is committed, not what the person's external diff program or a converter in .gitattributes shows of it.
+RAW = ("--no-ext-diff", "--no-textconv")
+GIT_LOOKS_AT = 8000  # Git takes a file for binary when these first bytes hold a NUL.
+PATHS_PER_CALL = 100
+
+
+def _scan_diff(diff, allow, headers_anywhere=False):
+    """(findings, long_line_paths) for the added lines of a diff. A '+++ ' line names a file only before a file's
+    first hunk: in a hunk it is an added line that starts with '++ '. headers_anywhere is for the output of an
+    external diff program, which need not start each file with 'diff --git'."""
     findings, long_line_paths = [], set()
-    for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0"):
-        if name and sensitive_name(name) and not _allowed("", name, allow):
-            findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
-    # The prefixes are fixed whatever the person's diff.mnemonicPrefix or diff.noprefix say. Only a newline
-    # ends a diff line: text after a form feed or a lone carriage return is still part of the added line.
-    diff = _git(root, "diff", "--cached", "-M", "--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/",
-                "--diff-filter=ACMR", keep_newlines=True)
-    path, line_no = None, 0
+    path, line_no, in_header = None, 0, True
+    # Only a newline ends a diff line: text after a form feed or a lone carriage return is still part of it.
     for line in diff.split("\n"):
-        if line.startswith("+++ "):
+        if line.startswith("diff --git "):
+            path, in_header = None, True
+            continue
+        if line.startswith("+++ ") and (in_header or headers_anywhere):
             target = line[4:]
             path = None if target == "/dev/null" else _diff_path(target)
             continue
         if line.startswith("@@"):
+            in_header = False
             match = re.search(r"\+(\d+)", line)
             line_no = int(match.group(1)) if match else 0
             continue
@@ -244,6 +252,61 @@ def scan_staged(root):
                 long_line_paths.add(path)
             findings += found
             line_no += 1
+    return findings, long_line_paths
+
+
+def _staged_start(root, path):
+    """The staged file's first bytes; none when Git can't read it (a submodule), so it is scanned, not skipped."""
+    # ':0:' and not ':', which would read a name like '1:x' as a merge stage.
+    with subprocess.Popen(["git", "-C", str(root), "cat-file", "blob", ":0:" + path], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL) as process:
+        start = process.stdout.read(GIT_LOOKS_AT)
+        process.kill()
+    return start
+
+
+def _marked_binary(root):
+    """The staged text files Git shows as 'Binary files differ', because .gitattributes marks them or because the
+    file they replace was binary: (path,) each, or (old, new) for a renamed one."""
+    fields = iter(_git(root, *STAGED, *RAW, "--numstat", "-z", keep_newlines=True,
+                       errors="surrogateescape").split("\0"))
+    marked = []
+    for entry in fields:
+        if not entry:
+            continue
+        added, _, path = entry.split("\t", 2)
+        # A renamed file's entry has no path; its old and new names follow.
+        paths = (path,) if path else (next(fields), next(fields))
+        if added == "-" and b"\0" not in _staged_start(root, paths[-1]):
+            marked.append(paths)
+    return marked
+
+
+def scan_staged(root):
+    """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
+    allow = load_allow(root)
+    findings = []
+    for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0"):
+        if name and sensitive_name(name) and not _allowed("", name, allow):
+            findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
+    shown = _git(root, *STAGED_LINES, keep_newlines=True)
+    # Undecodable bytes are replaced here, or a binary file with no NUL byte would stop the commit.
+    raw = _git(root, *STAGED_LINES, *RAW, keep_newlines=True, errors="replace")
+    found, long_line_paths = _scan_diff(raw, allow)
+    findings += found
+    marked = _marked_binary(root)
+    for i in range(0, len(marked), PATHS_PER_CALL):
+        paths = [path for pair in marked[i:i + PATHS_PER_CALL] for path in pair]
+        found, long_lines = _scan_diff(_git(root, "--literal-pathspecs", *STAGED_LINES, *RAW, "--text", "--",
+                                            *paths, keep_newlines=True, errors="replace"), allow)
+        findings += found
+        long_line_paths |= long_lines
+    if shown != raw:
+        # Never less than Git shows the person: a converter can turn a real binary file into text.
+        known = {(f.path, f.kind, f.masked) for f in findings}
+        found, long_lines = _scan_diff(shown, allow, headers_anywhere=True)
+        findings += [f for f in found if (f.path, f.kind, f.masked) not in known]
+        long_line_paths |= long_lines
     return findings, long_line_paths
 
 
