@@ -227,7 +227,8 @@ def cmd_set(args):
         print(f"Moved to {name(new_lead)}: {', '.join(moved)}.")
     if still_owed:
         print(f"Still owed by {name(old_lead)}: {', '.join(still_owed)}. "
-              f'To move one: holon.py step {args.id} <step> --ask {new_lead} --why "..."')
+              f'To move one: holon.py step {args.id} <step> --ask {new_lead} --why "..." '
+              f"(if {name(new_lead)} already gave their part, this asks for it again)")
 
 
 def _mentions(value, record_id):
@@ -1154,7 +1155,7 @@ def build_parser():
     p.add_argument("step")
     p.add_argument("--state")
     p.add_argument("--band", choices=model.BANDS)
-    p.add_argument("--ask", help="person ids to ask, comma separated")
+    p.add_argument("--ask", help="person ids to ask, comma separated; someone who already gave is asked again")
     p.add_argument("--asked", help="what they are asked for")
     p.add_argument("--due", help="YYYY-MM-DD")
     p.set_defaults(func=cmd_step)
