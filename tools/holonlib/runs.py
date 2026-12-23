@@ -33,8 +33,15 @@ def _part(person, asked, due):
             "note": None}
 
 
+def _asked_again(part):
+    """Gave before and owes again: set back by open_step, with what they gave kept until they give anew."""
+    return not part.get("done") and bool(part.get("given"))
+
+
 def step_complete(step):
     parts = step.get("people") or []
+    if any(_asked_again(p) for p in parts):
+        return False  # someone else's earlier answer never closes a step one person was asked to redo
     done = sum(1 for p in parts if p.get("done"))
     when = (step.get("complete") or {}).get("when", "all")
     if when == "any":
@@ -140,6 +147,7 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
     run = project.require(run_id, "run")
     step = _find_step(run, step_id)
     present = {p["person"] for p in step["people"]}
+    again = {}
     for person in ask or []:
         project.require(person, "person")
         if person not in present:
@@ -147,9 +155,15 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
             present.add(person)
         else:
             for part in step["people"]:
-                if part["person"] == person and not part.get("done"):
+                if part["person"] != person:
+                    continue
+                if not part.get("done"):
                     part["asked"] = asked or part["asked"]
                     part["due"] = due or part["due"]
+                elif band not in ("finished", "not started"):
+                    before = dict(part)
+                    part.update({"done": False, "asked": asked or part["asked"], "due": due})
+                    again[f"{step_id}.{person}"] = [before, dict(part)]  # the next give replaces the note
     if band:
         if band not in model.BANDS:
             raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
@@ -166,7 +180,7 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
         run["step"] = step_id
     _sync_run(run, reopen=band in ("active", "waiting"))
     project.save()
-    project.log(who, "opened step " + step_id, [run_id], why)
+    project.log(who, "opened step " + step_id, [run_id], why, change=again or None)
     return run
 
 
@@ -190,8 +204,9 @@ def give(project, run_id, step_id, person, who, why, artifact=None, note=None):
             links.append({"run": run_id, "step": step_id, "role": "made"})
         if artifact not in run.setdefault("artifacts", []):
             run["artifacts"].append(artifact)
-    part.update({"done": True, "given": model.today(), "artifact": artifact or part.get("artifact"),
-                 "note": note if note is not None else part.get("note")})
+    if note is None and not _asked_again(part):  # an earlier "endorsed" never speaks for a new part
+        note = part.get("note")
+    part.update({"done": True, "given": model.today(), "artifact": artifact or part.get("artifact"), "note": note})
 
     _refresh_step(project, step)
     if step["band"] == "finished":
@@ -213,9 +228,10 @@ def _lead_steps(project, run):
 def hand_over(project, run, old_lead, new_lead):
     """Move the lead's own unfinished steps from the old lead (or the starter) to the new one.
 
-    Parts already given stay as they were. A part the new lead already holds is not doubled: the moved part is
-    dropped. Returns (moved, still_owed): the names of the steps changed, and of the unfinished steps where
-    the old lead still owes a part (someone asked them by name). Neither saves nor logs: the caller does.
+    Parts already given stay as they were, and so does one its person was asked to give again. A part the new
+    lead already holds is not doubled: the moved part is dropped. Returns (moved, still_owed): the names of the
+    steps changed, and of the unfinished steps where the old lead still owes a part (someone asked them by
+    name). Neither saves nor logs: the caller does.
     """
     lead_steps = _lead_steps(project, run)
     leaving = {old_lead, run.get("started_by")}
@@ -228,7 +244,8 @@ def hand_over(project, run, old_lead, new_lead):
             has_new = any(p["person"] == new_lead for p in step["people"])
             kept = []
             for part in step["people"]:
-                if part["person"] in leaving and part["person"] != new_lead and not part.get("done"):
+                if part["person"] in leaving and part["person"] != new_lead and not part.get("done") \
+                        and not _asked_again(part):
                     changed = True
                     if has_new:
                         continue

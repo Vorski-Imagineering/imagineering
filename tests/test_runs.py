@@ -295,7 +295,7 @@ class OpenStepTest(RunCase, unittest.TestCase):
         answer = next(s for s in project.get(self.RUN)["steps"] if s["id"] == "answer")
         self.assertNotEqual(answer["state"], "done")
         self.assertEqual(answer["state"], runs.derived_state(project, answer))
-        self.assertEqual(answer["state"], "open: anyone can do this")
+        self.assertEqual(answer["state"], "waiting on Ana for answers")
 
     def test_reopened_active_step_works_its_state_out_again(self):
         self.answers_given()
@@ -314,6 +314,114 @@ class OpenStepTest(RunCase, unittest.TestCase):
         self.assertEqual(self.step("answer")["state"], "not needed")
         self.ok("step", self.RUN, "answer", "--band", "waiting", "--state", "a second look", "--why", "again")
         self.assertEqual(self.step("answer")["state"], "a second look")
+
+
+class AskAgainTest(RunCase, unittest.TestCase):
+    """#148: naming someone in --ask who already gave owes their part again; what they gave is kept."""
+
+    RUN = "demo:run/goals-questionnaire"
+
+    def answers_given(self, *extra, note="first"):
+        self.start(*extra)
+        self.ok("give", self.RUN, "draft", "--note", "the draft", "--why", "drafted")
+        for who in ("ana", "ben"):
+            self.ok("give", self.RUN, "answer", "--note", note, "--why", "mine", who=who)
+
+    def part(self, person, step="answer"):
+        return next(p for p in self.step(step)["people"] if p["person"] == person)
+
+    def test_reopened_step_waits_for_everyone_asked_again(self):
+        self.answers_given()
+        out = self.ok("step", self.RUN, "answer", "--band", "active", "--ask", "ana,ben",
+                      "--asked", "a second look", "--why", "the report changed")
+        self.assertEqual(out, f"{self.RUN}: waiting on Ana and Ben for a second look")
+        self.ok("give", self.RUN, "answer", "--why", "looked", who="ben")
+        self.assertEqual(self.step("answer")["band"], "waiting")
+        self.assertEqual(self.step("answer")["state"], "waiting on Ana for a second look")
+        self.assertIn("a second look", self.ok("waiting", "--person", "ana"))
+        out = self.ok("give", self.RUN, "answer", "--why", "looked", who="ana")
+        self.assertIn('step "Everyone answers" finished; the flow moved to "Bring the answers together"', out)
+
+    def test_ask_again_without_band_reopens_a_finished_step(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+        self.assertEqual(self.step("answer")["band"], "waiting")
+        self.assertEqual(self.step("answer")["state"], "waiting on Ana for answers")
+        self.assertEqual(self.run_record()["step"], "answer")
+
+    def test_ask_again_on_a_step_still_open(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        self.ok("give", self.RUN, "answer", "--why", "mine", who="ana")
+        self.ok("step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+        self.assertEqual(self.step("answer")["state"], "waiting on Ana and Ben for answers")
+
+    def test_what_was_given_stays_in_the_record_and_the_history(self):
+        self.start()
+        self.ok("give", self.RUN, "draft", "--why", "drafted")
+        self.ok("add", "artifact", "--type", "questionnaire", "--title", "Ana answers", "--why", "x")
+        self.ok("give", self.RUN, "answer", "--note", "first", "--artifact", "demo:questionnaire/ana-answers",
+                "--why", "mine", who="ana")
+        before = self.part("ana")
+        self.ok("step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+        after = self.part("ana")
+        self.assertFalse(after["done"])
+        for field in ("given", "artifact", "note"):
+            self.assertTrue(before[field])
+            self.assertEqual(after[field], before[field])
+        logged = self.actions()[-1]
+        self.assertEqual(logged["did"], "opened step answer")
+        self.assertEqual(logged["change"], {"answer.ana": [before, after]})
+        self.ok("give", self.RUN, "answer", "--note", "second", "--why", "looked", who="ana")
+        self.assertEqual(self.part("ana")["note"], "second")
+        self.assertEqual(self.part("ana")["artifact"], "demo:questionnaire/ana-answers")
+        self.assertIn(logged, self.actions())
+
+    def test_old_due_date_is_not_carried_over(self):
+        self.answers_given("--deadline", "2026-12-05")
+        self.assertEqual(self.part("ana")["due"], "2026-12-05")
+        with at("2026-12-10T09:00:00+00:00"):
+            self.ok("step", self.RUN, "answer", "--ask", "ana", "--why", "look again")
+            self.assertIsNone(self.part("ana")["due"])
+            self.assertEqual(self.step("answer")["state"], "waiting on Ana for answers")
+            self.ok("step", self.RUN, "answer", "--ask", "ben", "--due", "2026-12-20", "--why", "look again")
+            self.assertEqual(self.part("ben")["due"], "2026-12-20")
+
+    def test_someone_elses_old_answer_does_not_close_the_step(self):
+        for when in ("any", 1):
+            with self.subTest(when=when):
+                self.drop_project()
+                self.setUp()
+                self.answers_given()
+                project = Project(self.root)
+                next(s for s in project.get(self.RUN)["steps"] if s["id"] == "answer")["complete"] = {"when": when}
+                project.save()
+                self.ok("step", self.RUN, "answer", "--band", "active", "--ask", "ana", "--why", "look again")
+                self.ok("step", self.RUN, "answer", "--why", "a refresh")
+                self.assertEqual(self.step("answer")["band"], "waiting")
+                self.ok("give", self.RUN, "answer", "--why", "looked", who="ana")
+                self.assertEqual(self.step("answer")["band"], "finished")
+
+    def test_an_old_endorsement_does_not_speak_for_the_new_part(self):
+        self.answers_given(note="endorsed")
+        self.ok("step", self.RUN, "answer", "--ask", "ana", "--why", "the report changed")
+        self.ok("give", self.RUN, "answer", "--why", "looked", who="ana")
+        self.assertIsNone(self.part("ana")["note"])
+        self.ok("give", self.RUN, "answer", "--why", "again, not asked", who="ben")
+        self.assertEqual(self.part("ben")["note"], "endorsed")
+
+    def test_hand_over_leaves_a_part_asked_again_with_its_person(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "draft", "--band", "active", "--ask", "victor", "--why", "look again")
+        out = self.ok("set", self.RUN, "responsible=ana", "--why", "hand over")
+        self.assertEqual([(p["person"], p["note"]) for p in self.step("draft")["people"]], [("victor", "the draft")])
+        self.assertIn("Still owed by Victor: Draft the questions", out)
+
+    def test_closing_a_step_asks_nobody_again(self):
+        self.answers_given()
+        self.ok("step", self.RUN, "answer", "--band", "finished", "--ask", "ana", "--why", "closed")
+        self.assertTrue(self.part("ana")["done"])
+        self.assertNotIn("change", self.actions()[-1])
 
 
 class HandOverTest(RunCase, unittest.TestCase):

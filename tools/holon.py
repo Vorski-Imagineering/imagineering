@@ -1154,7 +1154,7 @@ def build_parser():
     p.add_argument("step")
     p.add_argument("--state")
     p.add_argument("--band", choices=model.BANDS)
-    p.add_argument("--ask", help="person ids to ask, comma separated")
+    p.add_argument("--ask", help="person ids to ask, comma separated; someone who already gave is asked again")
     p.add_argument("--asked", help="what they are asked for")
     p.add_argument("--due", help="YYYY-MM-DD")
     p.set_defaults(func=cmd_step)
