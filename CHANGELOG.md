@@ -16,6 +16,8 @@ change it makes, and `migrations.json` lists them in order.
   new file, and its name, like any new file. Before, it never read it, so a password or an email address in it
   was committed without a word.
 - Nothing the guard refused before passes now. A clean file still replaces a link without a message.
+  Only when a converter or diff program set in `.gitattributes` fails on it does the commit stop, as it already
+  does for a new file.
 - Projects need no sync: the guard runs from the plugin.
 
 ## 23 December 2026: commands stay quick in a project with a big single-file dashboard (#149)
