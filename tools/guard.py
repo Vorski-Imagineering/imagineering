@@ -14,9 +14,11 @@ line) in .imagineering/guard-allow.txt; a pattern matches the finding or the fil
 
 import argparse
 import io
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import Counter, namedtuple
 from pathlib import Path, PurePosixPath
 
@@ -174,10 +176,10 @@ def load_allow(root):
     return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
 
 
-def _git(root, *args, keep_newlines=False, errors="strict"):
+def _git(root, *args, keep_newlines=False, errors="strict", env=None):
     # quotePath off: Git would otherwise quote names with accents, and the diff parser would miss them.
     out = subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
-                         text=not keep_newlines, check=True).stdout
+                         text=not keep_newlines, check=True, env=env).stdout
     # Same encoding as text mode, without turning a lone carriage return into a newline.
     return io.TextIOWrapper(io.BytesIO(out), errors=errors, newline="").read() if keep_newlines else out
 
@@ -217,10 +219,7 @@ def _diff_path(target):
 
 STAGED = ("diff", "--cached", "-M", "--diff-filter=ACMR")
 # The prefixes are fixed whatever the person's diff.mnemonicPrefix or diff.noprefix say.
-LINES = ("--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
-STAGED_LINES = (*STAGED, *LINES)
-# What STAGED leaves out: a path that changes type, such as a symbolic link replaced by a file.
-RETYPED = ("diff", "--cached", "-M", "--diff-filter=T")
+STAGED_LINES = (*STAGED, "--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
 # What is committed, not what the person's external diff program or a converter in .gitattributes shows of it.
 RAW = ("--no-ext-diff", "--no-textconv")
 
@@ -270,12 +269,12 @@ def _holds_text(root, blob):
     return text
 
 
-def _marked_binary(root):
+def _marked_binary(root, base=(), env=None):
     """(path, old id or None, new id) of each staged text file Git shows as 'Binary files differ', because
     .gitattributes marks it or because the file it replaces was binary. Ids, since a name handed back to Git can
     match nothing (accents, on a Mac) or a whole folder."""
-    fields = iter(_git(root, *STAGED, *RAW, "--raw", "--no-abbrev", "--numstat", "-z", keep_newlines=True,
-                       errors="surrogateescape").split("\0"))
+    fields = iter(_git(root, *STAGED, *RAW, "--raw", "--no-abbrev", "--numstat", "-z", *base, keep_newlines=True,
+                       errors="surrogateescape", env=env).split("\0"))
     ids, marked = {}, []
     for entry in fields:
         if entry.startswith(":"):
@@ -294,15 +293,6 @@ def _marked_binary(root):
     return marked
 
 
-def _replaced_links(root):
-    """(path, None, new id) of each staged ordinary file that replaces a symbolic link. No old id: the link's
-    target is not an earlier version of the file."""
-    fields = _git(root, *RETYPED, "--raw", "--no-abbrev", "-z", keep_newlines=True,
-                  errors="surrogateescape").split("\0")
-    return [(path, None, entry.split(" ")[3]) for entry, path in zip(fields[::2], fields[1::2])
-            if entry.startswith(":120000 100")]
-
-
 def _marked_lines(root, old, new):
     """The diff between two versions of a file, as text whatever .gitattributes says; all of it when it is new.
     Undecodable bytes are replaced: the file may be a binary one with no NUL byte."""
@@ -313,21 +303,49 @@ def _marked_lines(root, old, new):
     return "@@ -0,0 +1 @@\n" + "\n".join("+" + line for line in text.split("\n"))
 
 
+def _index_replaced_links(root, env):
+    """Fill the index env names with only the staged ordinary files that replace a symbolic link; False when there
+    are none. Git calls that a change of type (T), which STAGED leaves out with every other one."""
+    changes = subprocess.run(["git", "-C", str(root), "diff", "--cached", "--diff-filter=T", "--raw", "--no-abbrev",
+                              "-z"], capture_output=True, check=True).stdout.split(b"\0")
+    entries = b""
+    for change, path in zip(changes[::2], changes[1::2]):
+        old_mode, mode, _, blob, _ = change.split(b" ")
+        if old_mode == b":120000" and mode.startswith(b"100"):
+            entries += mode + b" " + blob + b"\t" + path + b"\0"
+    if entries:
+        subprocess.run(["git", "-C", str(root), "update-index", "-z", "--index-info"], input=entries, check=True,
+                       env=env)
+    return bool(entries)
+
+
 def scan_staged(root):
     """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
     allow = load_allow(root)
+    findings, long_line_paths = _scan_index(root, allow)
+    with tempfile.TemporaryDirectory() as folder:
+        # On their own and compared with nothing, so that each is read exactly as a new file is.
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(folder) / "index"))
+        if _index_replaced_links(root, env):
+            nothing = _git(root, "hash-object", "-t", "tree", os.devnull).strip()
+            found, long_lines = _scan_index(root, allow, (nothing,), env)
+            findings += found
+            long_line_paths |= long_lines
+    return findings, long_line_paths
+
+
+def _scan_index(root, allow, base=(), env=None):
+    """What scan_staged returns, for the index env names (the person's own when None) against base (HEAD)."""
     findings = []
-    links = _replaced_links(root)
-    names = _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0")
-    for name in names + [path for path, _, _ in links]:
+    for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z", *base, env=env).split("\0"):
         if name and sensitive_name(name) and not _allowed("", name, allow):
             findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
-    shown = _git(root, *STAGED_LINES, keep_newlines=True)
+    shown = _git(root, *STAGED_LINES, *base, keep_newlines=True, env=env)
     # Undecodable bytes are replaced here, or a binary file with no NUL byte would stop the commit.
-    raw = _git(root, *STAGED_LINES, *RAW, keep_newlines=True, errors="replace")
+    raw = _git(root, *STAGED_LINES, *RAW, *base, keep_newlines=True, errors="replace", env=env)
     found, long_line_paths = _scan_diff(raw, allow)
     findings += found
-    for path, old, new in _marked_binary(root) + [link for link in links if _holds_text(root, link[2])]:
+    for path, old, new in _marked_binary(root, base, env):
         found, long_lines = _scan_diff(_marked_lines(root, old, new), allow, name=path)
         findings += found
         long_line_paths |= long_lines
@@ -336,14 +354,6 @@ def scan_staged(root):
         known = {(f.path, f.kind, f.masked) for f in findings}
         found, long_lines = _scan_diff(shown, allow, headers_anywhere=True)
         findings += [f for f in found if (f.path, f.kind, f.masked) not in known]
-        long_line_paths |= long_lines
-    if links:
-        # The same for them. Other changes of type are in this diff too, and are not read.
-        paths = {path for path, _, _ in links}
-        known = {(f.path, f.kind, f.masked) for f in findings}
-        shown = _git(root, *RETYPED, *LINES, keep_newlines=True, errors="replace")
-        found, long_lines = _scan_diff(shown, allow, headers_anywhere=True)
-        findings += [f for f in found if f.path in paths and (f.path, f.kind, f.masked) not in known]
         long_line_paths |= long_lines
     return findings, long_line_paths
 

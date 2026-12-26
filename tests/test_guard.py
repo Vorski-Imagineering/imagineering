@@ -512,6 +512,51 @@ class StagedTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("  a.doc:2  secret", result.stderr)
 
+    def test_a_file_that_replaces_a_link_is_read_no_less_than_a_new_file(self):
+        # Each of these is refused in a new file; the review of #153 found each could pass in a replaced link.
+        late = b"x" * 9000 + b"\0\n"
+        cases = {"a real binary the converter hides a line of": ("sed -e /hunter/d", ASSIGNED.encode() + b"\n" + late),
+                 "a converted line that looks like a file header": ("tr -d '\\000' <",
+                                                                    b"x\0\n++ added\n" + ASSIGNED.encode() + b"\n")}
+        for case, (command, data) in cases.items():
+            with self.subTest(case):
+                self.converter(command, "*.doc")
+                self.stage_bytes("new.doc", data)
+                self.assertEqual(self.scan().returncode, 1)
+                git(self.repo, "rm", "-qf", "new.doc")
+                self.commit_link("a.doc", "old.md")
+                self.replace("a.doc", data)
+                self.assertEqual(self.scan().returncode, 1)
+                git(self.repo, "rm", "-qf", "a.doc")
+                git(self.repo, "commit", "-qm", "gone")
+
+    def test_a_diff_program_that_names_the_file_its_own_way_hides_nothing_in_a_replaced_link(self):
+        script = self.repo / "show.sh"
+        script.write_text("#!/bin/sh\necho '--- /dev/fd/1'\necho '+++ /dev/fd/2'\necho '@@ -0,0 +1 @@'\n"
+                          "tr -d '\\000' < \"$5\" | sed 's/^/+/'\n", encoding="utf-8")
+        script.chmod(0o755)
+        git(self.repo, "config", "diff.own.command", "./show.sh")
+        self.stage(".gitattributes", "*.doc diff=own\n")
+        self.commit_link("a.doc", "old.md")
+        self.replace("a.doc", b"\0" + ASSIGNED.encode() + b"\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("secret", result.stderr)
+
+    def test_a_replaced_link_does_not_bring_in_other_changes_of_type(self):
+        # The converter fails on the file that became a link, which commits when it is alone.
+        self.converter("false", "*.doc")
+        self.stage(".gitattributes", "")
+        self.stage("a.doc", "plain\n")
+        self.commit_link("notes.md", "old.md")
+        self.stage(".gitattributes", "*.doc diff=conv\n")
+        (self.repo / "a.doc").unlink()
+        (self.repo / "a.doc").symlink_to("old.md")
+        git(self.repo, "add", "a.doc")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.replace("notes.md", b"clean\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
     def test_a_clean_file_that_replaces_a_link_commits(self):
         self.commit_link("notes.md", "old.md")
         for data in (b"nothing to see\n", b"x\0\xff\n" + ASSIGNED.encode()):
@@ -519,7 +564,7 @@ class StagedTest(unittest.TestCase):
             self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
             self.stage(".gitattributes", "* -diff\n")
             self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
-            git(self.repo, "rm", "-q", "--cached", ".gitattributes")
+            git(self.repo, "rm", "-qf", ".gitattributes")
 
     def test_other_changes_of_type_still_commit(self):
         (self.repo / "plain.md").write_text("plain\n", encoding="utf-8")
@@ -542,7 +587,7 @@ class StagedTest(unittest.TestCase):
             self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
             self.stage(".gitattributes", "* -diff\n")
             self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
-            git(self.repo, "rm", "-q", "--cached", ".gitattributes")
+            git(self.repo, "rm", "-qf", ".gitattributes")
 
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
