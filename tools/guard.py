@@ -217,7 +217,10 @@ def _diff_path(target):
 
 STAGED = ("diff", "--cached", "-M", "--diff-filter=ACMR")
 # The prefixes are fixed whatever the person's diff.mnemonicPrefix or diff.noprefix say.
-STAGED_LINES = (*STAGED, "--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
+LINES = ("--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
+STAGED_LINES = (*STAGED, *LINES)
+# What STAGED leaves out: a path that changes type, such as a symbolic link replaced by a file.
+RETYPED = ("diff", "--cached", "--diff-filter=T")
 # What is committed, not what the person's external diff program or a converter in .gitattributes shows of it.
 RAW = ("--no-ext-diff", "--no-textconv")
 
@@ -291,6 +294,15 @@ def _marked_binary(root):
     return marked
 
 
+def _replaced_links(root):
+    """(path, None, new id) of each staged ordinary file that replaces a symbolic link. No old id: the link's
+    target is not an earlier version of the file."""
+    fields = _git(root, *RETYPED, "--raw", "--no-abbrev", "-z", keep_newlines=True,
+                  errors="surrogateescape").split("\0")
+    return [(path, None, entry.split(" ")[3]) for entry, path in zip(fields[::2], fields[1::2])
+            if entry.startswith(":120000 100")]
+
+
 def _marked_lines(root, old, new):
     """The diff between two versions of a file, as text whatever .gitattributes says; all of it when it is new.
     Undecodable bytes are replaced: the file may be a binary one with no NUL byte."""
@@ -305,7 +317,9 @@ def scan_staged(root):
     """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
     allow = load_allow(root)
     findings = []
-    for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0"):
+    links = _replaced_links(root)
+    names = _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z").split("\0")
+    for name in names + [path for path, _, _ in links]:
         if name and sensitive_name(name) and not _allowed("", name, allow):
             findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
     shown = _git(root, *STAGED_LINES, keep_newlines=True)
@@ -313,7 +327,7 @@ def scan_staged(root):
     raw = _git(root, *STAGED_LINES, *RAW, keep_newlines=True, errors="replace")
     found, long_line_paths = _scan_diff(raw, allow)
     findings += found
-    for path, old, new in _marked_binary(root):
+    for path, old, new in _marked_binary(root) + [link for link in links if _holds_text(root, link[2])]:
         found, long_lines = _scan_diff(_marked_lines(root, old, new), allow, name=path)
         findings += found
         long_line_paths |= long_lines
@@ -322,6 +336,14 @@ def scan_staged(root):
         known = {(f.path, f.kind, f.masked) for f in findings}
         found, long_lines = _scan_diff(shown, allow, headers_anywhere=True)
         findings += [f for f in found if (f.path, f.kind, f.masked) not in known]
+        long_line_paths |= long_lines
+    if links:
+        # The same for them. Other changes of type are in this diff too, and are not read.
+        paths = {path for path, _, _ in links}
+        known = {(f.path, f.kind, f.masked) for f in findings}
+        shown = _git(root, *RETYPED, *LINES, keep_newlines=True, errors="replace")
+        found, long_lines = _scan_diff(shown, allow, headers_anywhere=True)
+        findings += [f for f in found if f.path in paths and (f.path, f.kind, f.masked) not in known]
         long_line_paths |= long_lines
     return findings, long_line_paths
 
