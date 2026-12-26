@@ -176,10 +176,10 @@ def load_allow(root):
     return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
 
 
-def _git(root, *args, keep_newlines=False, errors="strict", env=None):
+def _git(root, *args, keep_newlines=False, errors="strict"):
     # quotePath off: Git would otherwise quote names with accents, and the diff parser would miss them.
     out = subprocess.run(["git", "-C", str(root), "-c", "core.quotePath=false", *args], capture_output=True,
-                         text=not keep_newlines, check=True, env=env).stdout
+                         text=not keep_newlines, errors=None if keep_newlines else errors, check=True).stdout
     # Same encoding as text mode, without turning a lone carriage return into a newline.
     return io.TextIOWrapper(io.BytesIO(out), errors=errors, newline="").read() if keep_newlines else out
 
@@ -269,12 +269,12 @@ def _holds_text(root, blob):
     return text
 
 
-def _marked_binary(root, base=(), env=None):
+def _marked_binary(root, base=()):
     """(path, old id or None, new id) of each staged text file Git shows as 'Binary files differ', because
     .gitattributes marks it or because the file it replaces was binary. Ids, since a name handed back to Git can
     match nothing (accents, on a Mac) or a whole folder."""
     fields = iter(_git(root, *STAGED, *RAW, "--raw", "--no-abbrev", "--numstat", "-z", *base, keep_newlines=True,
-                       errors="surrogateescape", env=env).split("\0"))
+                       errors="surrogateescape").split("\0"))
     ids, marked = {}, []
     for entry in fields:
         if entry.startswith(":"):
@@ -303,49 +303,53 @@ def _marked_lines(root, old, new):
     return "@@ -0,0 +1 @@\n" + "\n".join("+" + line for line in text.split("\n"))
 
 
-def _index_replaced_links(root, env):
-    """Fill the index env names with only the staged ordinary files that replace a symbolic link; False when there
-    are none. Git calls that a change of type (T), which STAGED leaves out with every other one."""
-    changes = subprocess.run(["git", "-C", str(root), "diff", "--cached", "--diff-filter=T", "--raw", "--no-abbrev",
-                              "-z"], capture_output=True, check=True).stdout.split(b"\0")
-    entries = b""
+def _tree_without_replaced_links(root):
+    """The tree of what is staged, less the ordinary files that replace a symbolic link; None when there are none.
+    Git calls that a change of type (T), which STAGED leaves out. Against this tree each is a new file instead, and
+    nothing else is in the diff."""
+    def git(*args, **kwargs):
+        return subprocess.run(["git", "-C", str(root), *args], stdout=subprocess.PIPE, check=True, **kwargs).stdout
+
+    changes = git("diff", "--cached", "--diff-filter=T", "--raw", "--no-abbrev", "-z").split(b"\0")
+    removals = b""
     for change, path in zip(changes[::2], changes[1::2]):
         old_mode, mode, _, blob, _ = change.split(b" ")
         if old_mode == b":120000" and mode.startswith(b"100"):
-            entries += mode + b" " + blob + b"\t" + path + b"\0"
-    if entries:
-        subprocess.run(["git", "-C", str(root), "update-index", "-z", "--index-info"], input=entries, check=True,
-                       env=env)
-    return bool(entries)
+            removals += b"0 " + b"0" * len(blob) + b"\t" + path + b"\0"
+    if not removals:
+        return None
+    with tempfile.TemporaryDirectory() as folder:  # an index of our own: the person's is never written
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(folder) / "index"))
+        git("update-index", "-z", "--index-info", input=git("ls-files", "-s", "-z") + removals, env=env)
+        return git("write-tree", "--missing-ok", env=env).decode().strip()
 
 
 def scan_staged(root):
     """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
     allow = load_allow(root)
     findings, long_line_paths = _scan_index(root, allow)
-    with tempfile.TemporaryDirectory() as folder:
-        # On their own and compared with nothing, so that each is read exactly as a new file is.
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(folder) / "index"))
-        if _index_replaced_links(root, env):
-            nothing = _git(root, "hash-object", "-t", "tree", os.devnull).strip()
-            found, long_lines = _scan_index(root, allow, (nothing,), env)
-            findings += found
-            long_line_paths |= long_lines
+    tree = _tree_without_replaced_links(root)
+    if tree:
+        found, long_lines = _scan_index(root, allow, (tree,), errors="replace")
+        findings += found
+        long_line_paths |= long_lines
     return findings, long_line_paths
 
 
-def _scan_index(root, allow, base=(), env=None):
-    """What scan_staged returns, for the index env names (the person's own when None) against base (HEAD)."""
+def _scan_index(root, allow, base=(), errors="strict"):
+    """What scan_staged returns, for what is staged against base (the last commit when empty). errors is for text
+    that is not UTF-8."""
     findings = []
-    for name in _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z", *base, env=env).split("\0"):
+    names = _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACR", "-z", *base, errors=errors)
+    for name in names.split("\0"):
         if name and sensitive_name(name) and not _allowed("", name, allow):
             findings.append(Finding(name, None, "file that holds secrets or personal settings", name))
-    shown = _git(root, *STAGED_LINES, *base, keep_newlines=True, env=env)
+    shown = _git(root, *STAGED_LINES, *base, keep_newlines=True, errors=errors)
     # Undecodable bytes are replaced here, or a binary file with no NUL byte would stop the commit.
-    raw = _git(root, *STAGED_LINES, *RAW, *base, keep_newlines=True, errors="replace", env=env)
+    raw = _git(root, *STAGED_LINES, *RAW, *base, keep_newlines=True, errors="replace")
     found, long_line_paths = _scan_diff(raw, allow)
     findings += found
-    for path, old, new in _marked_binary(root, base, env):
+    for path, old, new in _marked_binary(root, base):
         found, long_lines = _scan_diff(_marked_lines(root, old, new), allow, name=path)
         findings += found
         long_line_paths |= long_lines

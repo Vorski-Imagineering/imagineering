@@ -527,6 +527,8 @@ class StagedTest(unittest.TestCase):
                 self.commit_link("a.doc", "old.md")
                 self.replace("a.doc", data)
                 self.assertEqual(self.scan().returncode, 1)
+                (self.repo / ".gitattributes").unlink()  # still staged, so Git still uses it
+                self.assertEqual(self.scan().returncode, 1)
                 git(self.repo, "rm", "-qf", "a.doc")
                 git(self.repo, "commit", "-qm", "gone")
 
@@ -559,7 +561,7 @@ class StagedTest(unittest.TestCase):
 
     def test_a_clean_file_that_replaces_a_link_commits(self):
         self.commit_link("notes.md", "old.md")
-        for data in (b"nothing to see\n", b"x\0\xff\n" + ASSIGNED.encode()):
+        for data in (b"nothing to see\n", b"caf\xe9 in Latin-1\n", b"x\0\xff\n" + ASSIGNED.encode()):
             self.replace("notes.md", data)
             self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
             self.stage(".gitattributes", "* -diff\n")
