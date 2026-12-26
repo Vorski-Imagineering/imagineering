@@ -10,6 +10,16 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 26 December 2026: the commit guard reads a file that replaces a symbolic link (#153)
+
+- When a link in the project (a symbolic link) is replaced by an ordinary file, the guard now checks the whole
+  new file, and its name, like any new file. Before, it never read it, so a password or an email address in it
+  was committed without a word.
+- Nothing the guard refused before passes now. A clean file still replaces a link without a message.
+  Only when a converter or diff program set in `.gitattributes` fails on it does the commit stop, as it already
+  does for a new file.
+- Projects need no sync: the guard runs from the plugin.
+
 ## 23 December 2026: commands stay quick in a project with a big single-file dashboard (#149)
 
 - A command that changed nothing `Dashboard (single file).html` is made from leaves the file alone. Before, it

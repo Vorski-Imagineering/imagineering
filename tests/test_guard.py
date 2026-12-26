@@ -468,6 +468,129 @@ class StagedTest(unittest.TestCase):
         self.assertIn("1 possible sensitive item(s)", result.stderr)
         self.assertIn("  a.md:2  secret", result.stderr)
 
+    def commit_link(self, name, target):
+        (self.repo / name).symlink_to(target)
+        git(self.repo, "add", "-f", name)
+        git(self.repo, "commit", "-qm", "a link")
+
+    def replace(self, name, data):
+        (self.repo / name).unlink()
+        self.stage_bytes(name, data)
+        changed = git(self.repo, "diff", "--cached", "--name-status", "--", name).stdout
+        self.assertEqual(changed, "T\t" + name + "\n")
+
+    def test_a_file_that_replaces_a_link_is_scanned(self):
+        # #153: Git calls this a change of type, which the guard never asked for.
+        self.commit_link("notes.md", "old.md")
+        self.replace("notes.md", ("plain\nmail " + EMAIL + "\n").encode())
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  notes.md:2  email", result.stderr)
+        self.assertIn("1 possible sensitive item(s)", result.stderr)
+
+    def test_a_marked_file_that_replaces_a_link_is_scanned(self):
+        # Compared with the link's target, this file would have no added line.
+        self.stage(".gitattributes", "*.md -diff\n")
+        self.commit_link("notes.md", EMAIL)
+        self.replace("notes.md", EMAIL.encode())
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  notes.md:1  email", result.stderr)
+
+    def test_a_settings_file_that_replaces_a_link_is_refused_by_name(self):
+        self.commit_link(".env", "old.md")
+        self.replace(".env", b"A=1\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  .env  file that holds secrets", result.stderr)
+
+    def test_what_a_converter_shows_of_a_file_that_replaces_a_link_is_scanned(self):
+        self.converter("tr -d '\\000' <", "*.doc")
+        self.commit_link("a.doc", "old.md")
+        self.replace("a.doc", b"x\0y\n" + ASSIGNED.encode() + b"\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  a.doc:2  secret", result.stderr)
+
+    def test_a_file_that_replaces_a_link_is_read_no_less_than_a_new_file(self):
+        # Each of these is refused in a new file; the review of #153 found each could pass in a replaced link.
+        late = b"x" * 9000 + b"\0\n"
+        cases = {"a real binary the converter hides a line of": ("sed -e /hunter/d", ASSIGNED.encode() + b"\n" + late),
+                 "a converted line that looks like a file header": ("tr -d '\\000' <",
+                                                                    b"x\0\n++ added\n" + ASSIGNED.encode() + b"\n")}
+        for case, (command, data) in cases.items():
+            with self.subTest(case):
+                self.converter(command, "*.doc")
+                self.stage_bytes("new.doc", data)
+                self.assertEqual(self.scan().returncode, 1)
+                git(self.repo, "rm", "-qf", "new.doc")
+                self.commit_link("a.doc", "old.md")
+                self.replace("a.doc", data)
+                self.assertEqual(self.scan().returncode, 1)
+                (self.repo / ".gitattributes").unlink()  # still staged, so Git still uses it
+                self.assertEqual(self.scan().returncode, 1)
+                git(self.repo, "rm", "-qf", "a.doc")
+                git(self.repo, "commit", "-qm", "gone")
+
+    def test_a_diff_program_that_names_the_file_its_own_way_hides_nothing_in_a_replaced_link(self):
+        script = self.repo / "show.sh"
+        script.write_text("#!/bin/sh\necho '--- /dev/fd/1'\necho '+++ /dev/fd/2'\necho '@@ -0,0 +1 @@'\n"
+                          "tr -d '\\000' < \"$5\" | sed 's/^/+/'\n", encoding="utf-8")
+        script.chmod(0o755)
+        git(self.repo, "config", "diff.own.command", "./show.sh")
+        self.stage(".gitattributes", "*.doc diff=own\n")
+        self.commit_link("a.doc", "old.md")
+        self.replace("a.doc", b"\0" + ASSIGNED.encode() + b"\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("secret", result.stderr)
+
+    def test_a_replaced_link_does_not_bring_in_other_changes_of_type(self):
+        # The converter fails on the file that became a link, which commits when it is alone.
+        self.converter("false", "*.doc")
+        self.stage(".gitattributes", "")
+        self.stage("a.doc", "plain\n")
+        self.commit_link("notes.md", "old.md")
+        self.stage(".gitattributes", "*.doc diff=conv\n")
+        (self.repo / "a.doc").unlink()
+        (self.repo / "a.doc").symlink_to("old.md")
+        git(self.repo, "add", "a.doc")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.replace("notes.md", b"clean\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_a_clean_file_that_replaces_a_link_commits(self):
+        self.commit_link("notes.md", "old.md")
+        for data in (b"nothing to see\n", b"caf\xe9 in Latin-1\n", b"x\0\xff\n" + ASSIGNED.encode()):
+            self.replace("notes.md", data)
+            self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+            self.stage(".gitattributes", "* -diff\n")
+            self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+            git(self.repo, "rm", "-qf", ".gitattributes")
+
+    def test_other_changes_of_type_still_commit(self):
+        (self.repo / "plain.md").write_text("plain\n", encoding="utf-8")
+        (self.repo / "a.bin").write_bytes(b"x\0\xff\n")
+        (self.repo / "notes.md").symlink_to("old.md")
+        commit = "1" * 40  # a submodule's commit is not in this repository
+        git(self.repo, "add", "plain.md", "a.bin", "notes.md")
+        git(self.repo, "update-index", "--add", "--cacheinfo", "160000," + commit + ",sub")
+        git(self.repo, "commit", "-qm", "one of each")
+        (self.repo / "plain.md").unlink()
+        (self.repo / "plain.md").symlink_to("old.md")
+        git(self.repo, "add", "plain.md")
+        git(self.repo, "update-index", "--cacheinfo", "160000," + commit + ",a.bin")
+        git(self.repo, "update-index", "--force-remove", "sub")
+        self.stage("sub", "clean\n")
+        self.assertEqual(git(self.repo, "diff", "--cached", "--name-status").stdout, "T\ta.bin\nT\tplain.md\nT\tsub\n")
+        for with_a_replaced_link in (False, True):
+            if with_a_replaced_link:
+                self.replace("notes.md", b"clean\n")
+            self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+            self.stage(".gitattributes", "* -diff\n")
+            self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+            git(self.repo, "rm", "-qf", ".gitattributes")
+
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
                                 capture_output=True, text=True)
