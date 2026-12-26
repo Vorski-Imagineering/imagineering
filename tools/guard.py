@@ -220,7 +220,7 @@ STAGED = ("diff", "--cached", "-M", "--diff-filter=ACMR")
 LINES = ("--unified=0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
 STAGED_LINES = (*STAGED, *LINES)
 # What STAGED leaves out: a path that changes type, such as a symbolic link replaced by a file.
-RETYPED = ("diff", "--cached", "--diff-filter=T")
+RETYPED = ("diff", "--cached", "-M", "--diff-filter=T")
 # What is committed, not what the person's external diff program or a converter in .gitattributes shows of it.
 RAW = ("--no-ext-diff", "--no-textconv")
 

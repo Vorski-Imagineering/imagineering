@@ -536,11 +536,13 @@ class StagedTest(unittest.TestCase):
         git(self.repo, "update-index", "--force-remove", "sub")
         self.stage("sub", "clean\n")
         self.assertEqual(git(self.repo, "diff", "--cached", "--name-status").stdout, "T\ta.bin\nT\tplain.md\nT\tsub\n")
-        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
-        self.replace("notes.md", b"clean\n")
-        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
-        self.stage(".gitattributes", "* -diff\n")
-        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        for with_a_replaced_link in (False, True):
+            if with_a_replaced_link:
+                self.replace("notes.md", b"clean\n")
+            self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+            self.stage(".gitattributes", "* -diff\n")
+            self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+            git(self.repo, "rm", "-q", "--cached", ".gitattributes")
 
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
