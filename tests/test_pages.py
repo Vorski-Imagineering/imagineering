@@ -14,7 +14,7 @@ from holonlib import check
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
             "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html",
-            "time.html", "projects.html", "overview.html", "board.html"}
+            "time.html", "projects.html", "overview.html", "board.html", "glance.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -55,7 +55,7 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
-        self.assertEqual(labels, ["Home", "Overview", "Help", "Sub-projects", "Board", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
+        self.assertEqual(labels, ["Home", "Overview", "Help", "Sub-projects", "At a glance", "Board", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
                                   "To-dos", "History", "Time"])
 
     def test_overview_shows_six_sections_in_order(self):
@@ -229,6 +229,11 @@ class PagesTest(unittest.TestCase):
             f"vm.runInNewContext(fs.readFileSync({json.dumps(str(PAGES / 'holon-pages.js'))},'utf8'),ctx);"
             "const HP=ctx.window.HP;console.log(JSON.stringify(" + expression + "))")
         return json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_a_session_link_is_only_ever_a_session(self):
+        self.assertEqual(self.run_hp('[HP.sessionHref({stand:{session:"local_1-a"}}),HP.sessionHref({stand:{session:"x/../y?z"}}),'
+                                     'HP.sessionHref({})]'), ["claude://claude.ai/epitaxy/local_1-a", None, None])
 
     @unittest.skipUnless(shutil.which("node"), "needs node")
     def test_pages_anywhere_in_the_repo_find_the_data_and_the_menu(self):

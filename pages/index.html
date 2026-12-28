@@ -42,6 +42,10 @@
 </main>
 <script>
 HP.load(function () {
+  if (HP.whole()) {  /* one flow with others inside it: At a glance is the first page */
+    if (HP.bundled) HP.go("glance.html"); else window.location.replace("glance.html");
+    return;
+  }
   var E = HP.el, holon = HP.holon();
   var previousVisit = HP.lastVisit();
   HP.masthead("index.html");

@@ -170,8 +170,35 @@ HP.load(function () {
   }
   var LINE = { "waits-for": ["Waits for", "Holds back"], "hands-to": ["Hands something to", "Gets something from"],
                "came-from": ["Came from", "Led to"] };
+  var BORDER = { both: "Both sides agree", one: "Only one side", twice: "Claimed twice", nobody: "Nobody has it", unchecked: "Not compared yet" };
+  function drawStand(run) {
+    var s = HP.stand(run), href = HP.sessionHref(run), rows = [];
+    if (s.replaced) rows.push(E("p", {}, [E("strong", {}, "Replaced. "), s.replaced + " ", (s.replaced_by || []).map(function (id, i) { return [i ? ", " : "", HP.link(id)]; })]));
+    if (s.running) rows.push(E("p", {}, [E("strong", {}, "Already running. "), s.running]));
+    if (s.can_start) rows.push(E("p", {}, [E("strong", {}, "Can start now. "), s.can_start]));
+    if (s.blocked) rows.push(E("p", {}, [E("strong", {}, "What holds it up. "), s.blocked]));
+    [["written", "Its page"], ["reviewed", "The review of its page"]].forEach(function (f) {
+      if (!s[f[0]]) return;
+      var doc = HP.documents().filter(function (d) { return HP.docFiles(d).indexOf(s[f[0]].file) >= 0; })[0];
+      rows.push(E("p", {}, [E("a", { href: doc ? HP.docHref(doc) : HP.fileHref(s[f[0]].file) }, f[1]), ", " + HP.date(s[f[0]].on)]));
+    });
+    if ("hours" in s) rows.push(E("p", {}, [E("strong", {}, "Your time: "), s.hours === null ? "nobody knows yet. " : s.hours + " hours a week. ", s.hours_note || ""]));
+    if (href && !s.replaced) rows.push(E("p", {}, E("a", { "class": "button", href: href }, "Open its session")));
+    if (rows.length) main.appendChild(E("section", { "class": "card" }, rows));
+  }
+  function drawBorders(run) {
+    var some = HP.artifacts("border").filter(function (b) { return b.between.indexOf(run.id) >= 0; });
+    if (!some.length) return;
+    main.appendChild(E("h2", { "class": "section-title" }, "Its borders"));
+    main.appendChild(E("ul", { "class": "list" }, some.map(function (b) {
+      return E("li", { "class": "item", id: b.id }, [E("div", { "class": "item-title" }, b.title), E("div", { "class": "item-meta" }, [
+        E("span", { "class": b.state === "both" ? "given" : "owed" }, BORDER[b.state]), " with ",
+        HP.link(b.between[0] === run.id ? b.between[1] : b.between[0]), ". ", b.body || ""])]);
+    })));
+  }
   function drawGuide(run, defs) {
     var now = HP.stepOf(run), def = defs[run.step] || {}, held = HP.heldBy(run);
+    drawStand(run);
     main.appendChild(HP.stages(run));
     if (now && run.band !== "finished") {
       main.appendChild(E("section", { "class": "card" }, [
@@ -190,6 +217,7 @@ HP.load(function () {
       main.appendChild(E("h2", { "class": "section-title" }, "Answered"));
       past.forEach(function (q) { main.appendChild(HP.questionCard(q, run)); });
     }
+    drawBorders(run);
     var loose = HP.inside(run, "");
     if (loose.length) {
       main.appendChild(E("h2", { "class": "section-title" }, "Inside it"));
@@ -256,7 +284,7 @@ HP.load(function () {
       })));
     }
 
-    var linked = (run.artifacts || []).map(HP.get).filter(function (a) { return a && !(guided && a.type === "question"); });
+    var linked = (run.artifacts || []).map(HP.get).filter(function (a) { return a && !(guided && (a.type === "question" || a.type === "border")); });
     var documents = linked.filter(HP.isDocument);
     var artifacts = linked.filter(function (a) { return !HP.isDocument(a); });
     var placed = {};

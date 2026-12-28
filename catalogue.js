@@ -725,6 +725,14 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "type",
+  "id": "border",
+  "name": "Border",
+  "purpose": "One thing that has to be somebody's, between two flows, and whether both sides say so",
+  "maturity": "draft",
+  "made_by": []
+},
+{
+  "kind": "type",
   "id": "decision",
   "name": "Decision",
   "purpose": "Something the team has settled",

@@ -128,7 +128,7 @@ class PluginCatalogueTest(unittest.TestCase):
                                             "state-of-the-nation", "seed", "idea"})
         self.assertEqual(types, {"questionnaire", "response", "summary", "decision", "to-do", "review",
                                  "plan-document", "agenda", "meeting-notes", "person", "workshop", "document",
-                                 "question"})
+                                 "question", "border"})
         for process in processes.values():
             self.assertEqual(check.check_process(process, process["id"]), [])
             for step in process["steps"]:

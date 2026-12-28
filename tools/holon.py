@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import artifacts, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, packs, queries, questions, release, runs, site, subprojects, sync, timelog, tree  # noqa: E402
+from holonlib import artifacts, borders, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, packs, queries, questions, release, runs, site, standing, subprojects, sync, timelog, tree  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -495,6 +495,42 @@ def cmd_connect(args):
 def cmd_tree(args):
     project = Project.find(args.root)
     print("\n".join(tree.lines(project, args.run)) or "No flows yet.")
+
+
+def cmd_stand(args):
+    project = Project.find(args.root)
+    if not args.run:
+        late = standing.changed_since(project)
+        print("\n".join(f"{page} has changed since the board was told: holon.py stand {run['id']} ..." for run, page in late)
+              or "Every page is as the board knows it.")
+        return
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    run = project.require(args.run, "run")
+    said = {k: getattr(args, k) for k in ("talked", "written", "reviewed", "hours", "week", "more", "taken", "replaced_by")
+            + standing.SENTENCES if getattr(args, k) is not None}
+    change = standing.say(project, run, said)
+    if not change:
+        print("Nothing to change.")
+        return
+    project.save()
+    project.log(who, "said where it stands", [args.run], why, change=change)
+    print(f"{args.run}: " + ", ".join(k for k in change if k != "seen") if set(change) != {"seen"} else
+          f"{args.run}: its page is as the board knows it now")
+
+
+def cmd_border(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    record, change = borders.say(project, args.what, args.run, args.other, args.state, note=args.note, slug=args.slug)
+    if change == {}:
+        print("Nothing to change.")
+        return
+    project.save()
+    project.log(who, "found a border" if change is None else "changed a border", [record["id"]] + record["between"], why,
+                **({"change": change} if change else {}))
+    print(f"{record['id']}: {record['state']}")
 
 
 def cmd_ask(args):
@@ -1266,6 +1302,34 @@ def build_parser():
     p = sub.add_parser("tree", parents=[common], help="the flows inside each other")
     p.add_argument("run", nargs="?")
     p.set_defaults(func=cmd_tree)
+
+    p = sub.add_parser("stand", parents=[common],
+                       help="say where a flow stands (talked, page, review, what blocks it, hours); alone: which pages changed since")
+    p.add_argument("run", nargs="?", help="the flow; with none, list the pages that changed since the board was told")
+    p.add_argument("--talked", choices=standing.TALKED, help="the talk with the person it is for")
+    p.add_argument("--written", metavar="FILE", help="its page")
+    p.add_argument("--reviewed", metavar="FILE", help="the review of its page")
+    p.add_argument("--blocked", help='what holds it up, in one sentence ("" when nothing does)')
+    p.add_argument("--running", help="what already runs, in one sentence")
+    p.add_argument("--can-start", help="what can start now, in one sentence")
+    p.add_argument("--hours", help="the person's hours a week it asks for, or unknown")
+    p.add_argument("--hours-note", help="where that figure comes from")
+    p.add_argument("--more", action="append", metavar='"8:when"', help="a kind of week that asks for more hours; repeat for more")
+    p.add_argument("--session", help="the id of the session where it is worked on")
+    p.add_argument("--replaced", help="what took its place, in words; the flow stays, marked so")
+    p.add_argument("--replaced-by", action="append", metavar="FLOW", help="the flow that took its place; repeat for more")
+    p.add_argument("--week", help="on the flow above them all: the hours there are in a week")
+    p.add_argument("--taken", action="append", metavar='"8:what"', help="... and hours already spoken for; repeat for more")
+    p.set_defaults(func=cmd_stand)
+
+    p = sub.add_parser("border", parents=[common], help="say who has one thing between two flows: both agree, one side, twice, nobody")
+    p.add_argument("what", help="the thing that passes between them, in a few words")
+    p.add_argument("run")
+    p.add_argument("other")
+    p.add_argument("--state", choices=borders.STATES, required=True)
+    p.add_argument("--note", help="what each side says, or what would settle it")
+    p.add_argument("--slug")
+    p.set_defaults(func=cmd_border)
 
     p = sub.add_parser("ask", parents=[common], help="write down a question a flow needs answered")
     p.add_argument("run")

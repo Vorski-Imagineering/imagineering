@@ -424,6 +424,21 @@
       return !run || (q.runs || []).some(function (l) { return l.run === run.id; });
     });
   };
+  /* What someone said about where a flow stands, beyond its steps (tools/holonlib/standing.py). */
+  HP.stand = function (run) { return (run && run.stand) || {}; };
+  /* The one flow above the others, when someone has said where those stand: then At a glance is the first page. */
+  HP.whole = function () {
+    return HP.runs().filter(function (r) {
+      var kids = HP.inside(r);
+      return HP.guided(r) && !HP.get(r.parent) && kids.length > 1 && kids.some(function (k) { return k.stand; });
+    })[0] || null;
+  };
+  /* The assistant's session where a flow is worked on, or the nearest one above it. */
+  HP.sessionHref = function (run) {
+    var id = HP.stand(run).session;
+    if (id) return /^[\w-]+$/.test(id) ? "claude://claude.ai/epitaxy/" + id : null;
+    return run && HP.get(run.parent) ? HP.sessionHref(HP.get(run.parent)) : null;
+  };
   /* The flows a journey was written for in this way: its steps say what the job is. */
   HP.guided = function (run) {
     return (((HP.process(run.process) || {}).steps) || []).some(function (s) { return s.job; });
@@ -434,6 +449,7 @@
      open (Live) is reached as soon as the flow is at it. */
   HP.where = function (run) {
     var now = HP.stepOf(run), steps = run.steps || [];
+    if (HP.stand(run).replaced) return { text: "Replaced", reached: "Replaced", next: null };
     if (run.band === "finished") return { text: "Finished", reached: "Finished", next: null };
     if (!now) return { text: run.state, reached: run.state, next: null };
     if ((HP.process(run.process) || {}).names !== "reached" || HP.stepDef(run, now.id).stays) {
@@ -958,13 +974,18 @@
     var links = [["index.html", "Home", false, "home"], ["overview.html", "Overview", false, "overview"],
                  ["about.html", "Help", false, "help"]];
     if (HP.subProjects().some(function (s) { return s.listed; })) links.push(["projects.html", "Sub-projects", false, "projects"]);
+    /* A flow with others inside it: its overview comes first, in Home's place; Overview only once it is written. */
+    if (HP.whole()) {
+      links = links.filter(function (l) { return l[0] === "about.html"; });
+      links.unshift(["glance.html", "At a glance", false, "home"]);
+    }
     if (HP.runs().some(HP.guided)) links.push(["board.html", "Board", false, "board"]);
     links.push(["run.html", "Flows", false, "flows"]);
     if (chapterRun) links.push(["chapter-comparison.html", "Chapters", false, "chapters"]);
     links.push(["documents.html", "Documents", false, "documents"],
                ["conversations.html", "Conversations", false, "conversations"],
                ["decisions.html", "Decisions", false, "decisions"], ["todos.html", "To-dos", false, "todos"]);
-    var standard = ["index.html", "overview.html", "board.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
+    var standard = ["index.html", "glance.html", "overview.html", "board.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
                     "decisions.html", "todos.html", "activity.html", "time.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();
@@ -1072,7 +1093,8 @@
      copied on a click. */
   HP.dock = function () {
     var suggestions = HP.suggest(), me = HP.me(), mine = me ? HP.waiting(me) : [];
-    var lead = suggestions.length ? suggestions[0].text : mine.length ?
+    var open = HP.whole() ? HP.questions().filter(function (q) { return q.state === "open" && q.asked === me; }).length : 0;
+    var lead = open ? "You have " + open + (open === 1 ? " open question." : " open questions.") : suggestions.length ? suggestions[0].text : mine.length ?
       "You have " + mine.length + (mine.length === 1 ? " part" : " parts") + " to give." : "Nothing stands out right now.";
     return HP.el("footer", { "class": "dock", "aria-label": "Ask the assistant" }, [
       HP.el("p", { "class": "dock-say" }, [HP.el("strong", {}, lead),

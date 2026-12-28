@@ -199,5 +199,58 @@ class QuestionTest(TreeCase, unittest.TestCase):
         self.assertEqual((self.run_record(run)["step"], self.run_record(run)["band"]), before)
 
 
+class StandTest(TreeCase, unittest.TestCase):
+    def test_what_is_said_and_taken_back(self):
+        run = self.flow("A")
+        (self.root / "a.md").write_text("one")
+        self.ok("stand", run, "--talked", "done", "--written", "a.md", "--blocked", "A name.", "--hours", "1.5",
+                "--more", "8:a week with a check", "--why", "t")
+        stand = self.run_record(run)["stand"]
+        self.assertEqual((stand["talked"]["state"], stand["written"]["file"], stand["hours"]), ("done", "a.md", 1.5))
+        self.assertEqual(stand["more"], [{"hours": 8, "when": "a week with a check"}])
+        self.ok("stand", run, "--blocked", "", "--hours", "unknown", "--talked", "no", "--why", "t")
+        stand = self.run_record(run)["stand"]
+        self.assertNotIn("blocked", stand)
+        self.assertNotIn("talked", stand)
+        self.assertIsNone(stand["hours"])
+        self.assertIn("hours", stand)  # unknown is not the same as never asked
+        self.clean()
+
+    def test_a_page_that_changed_since_is_named(self):
+        run = self.flow("A")
+        (self.root / "a.md").write_text("one")
+        self.ok("stand", run, "--written", "a.md", "--why", "t")
+        self.assertIn("Every page", self.ok("stand"))
+        (self.root / "a.md").write_text("two")
+        self.assertIn("a.md has changed", self.ok("stand"))
+        self.ok("stand", run, "--why", "read it: nothing to change here")
+        self.assertIn("Every page", self.ok("stand"))
+
+    def test_replaced_is_marked_and_kept(self):
+        a, b = self.flow("A"), self.flow("B")
+        self.ok("stand", a, "--replaced", "B does this now", "--replaced-by", b, "--why", "t")
+        record = self.run_record(a)
+        self.assertEqual((record["band"], record["state"], record["stand"]["replaced_by"]), ("finished", "replaced", [b]))
+        self.clean()
+
+    def test_nonsense_refused(self):
+        run = self.flow("A")
+        self.assertIn("no file", self.refused("stand", run, "--written", "none.md", "--why", "t"))
+        self.assertIn("not a number", self.refused("stand", run, "--hours", "some", "--why", "t"))
+        self.assertIn("look like", self.refused("stand", run, "--more", "8", "--why", "t"))
+
+
+class BorderTest(TreeCase, unittest.TestCase):
+    def test_found_then_settled(self):
+        a, b = self.flow("A"), self.flow("B")
+        self.ok("border", "Old contacts", a, b, "--state", "nobody", "--note", "both leave it out", "--why", "t")
+        self.ok("border", "Old contacts", b, a, "--state", "both", "--why", "agreed")
+        found = Project(self.root).artifacts["border"]
+        self.assertEqual([(r["state"], r["band"], r["body"]) for r in found], [("both", "finished", "both leave it out")])
+        self.assertIn(found[0]["id"], self.run_record(b)["artifacts"])
+        self.assertIn("two flows", self.refused("border", "X", a, a, "--state", "both", "--why", "t"))
+        self.clean()
+
+
 if __name__ == "__main__":
     unittest.main()

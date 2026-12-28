@@ -196,7 +196,8 @@ def _fit(parts):
         return html if html and _size(html) <= LIMIT else None, left, rate
 
     # The most documents that fit, shortest first: compressed sizes are not additive, so counts are tried, until
-    # one fits and the next doesn't. The last try's compression says which count to try; after three, halve.
+    # one fits and the next doesn't. The last try's compression says which count to try, and is close; after three, step down from
+    # there (one, two, four fewer), and halve what is left between.
     # Lengths are the bytes that get compressed, whatever the alphabet.
     totals = list(itertools.accumulate(_size(json.dumps(e["html"], ensure_ascii=False)) for e in long))
     fixed = _size(whole) - (totals[-1] if totals else 0)
@@ -205,6 +206,8 @@ def _fit(parts):
         middle = (low + high) // 2
         if tries < 3:
             middle = min(max(bisect.bisect_right(totals, LIMIT * 3 / 4 / rate - fixed), low), high)
+        elif not best:
+            middle = max(high - (2 ** (tries - 3) - 1), low)
         tries += 1
         html, left, rate = attempt(middle)
         if html:

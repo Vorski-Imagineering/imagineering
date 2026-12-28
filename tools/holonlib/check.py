@@ -6,7 +6,7 @@ import copy
 from collections import Counter, namedtuple
 from pathlib import Path
 
-from . import datafile, decisions, layout, model, questions, subprojects, timelog, tree
+from . import borders, datafile, decisions, layout, model, questions, standing, subprojects, timelog, tree
 from .project import tidy_run
 
 Problem = namedtuple("Problem", "file line id message")
@@ -161,6 +161,9 @@ def check(root):
             if step.get("band") == "waiting" and not owed:
                 problems.append(Problem(rel, None, rid, f"{what} is waiting, but on no one: say on whom, or move it on"))
 
+        for message in standing.problems(run, known):
+            problems.append(Problem(rel, None, rid, message))
+
     for rid, message in tree.problems(runs):
         problems.append(Problem(rel, None, rid, message))
 
@@ -211,7 +214,8 @@ def check(root):
         if record.get("evidence") not in model.EVIDENCE + (None,):
             problems.append(Problem(rel, None, aid, f"evidence {record.get('evidence')!r} should be one of "
                                                     + ", ".join(model.EVIDENCE)))
-        for message in questions.problems(record, known, {r.get("id"): r for r in runs}):
+        for message in questions.problems(record, known, {r.get("id"): r for r in runs}) + \
+                borders.problems(record, {r.get("id"): r for r in runs}):
             problems.append(Problem(rel, None, aid, message))
         for field in model.DATE_FIELDS:
             value = record.get(field)

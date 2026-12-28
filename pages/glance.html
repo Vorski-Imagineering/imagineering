@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>At a glance</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+</head>
+<body>
+<main class="page glance" id="main">
+  <h1>At a glance</h1>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el, main = document.getElementById("main"), top = HP.whole();
+  HP.masthead("glance.html");
+  HP.treeStyle();
+  if (!top) {
+    main.appendChild(E("p", { "class": "empty" }, "Nothing to show here yet. This page follows one flow with others inside it."));
+    return;
+  }
+  /* ---- the words ---- */
+  function noun(run, fallback) {  /* "A charter's life" is the journey of a charter */
+    var m = /^An? (.+?)['\u2019]s life$/.exec((HP.process((run || {}).process) || {}).name || "");
+    return m ? m[1] : fallback;
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var SMALL = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+  function num(n) { return SMALL[n] || String(n); }
+  function hours(n) { return String(Math.round(n * 10) / 10); }
+  function section(title, id) { main.appendChild(E("h2", { "class": "section-title", id: id }, title)); }
+  function add(tag, cls, kids) { var n = E(tag, { "class": cls }, kids); main.appendChild(n); return n; }
+  function live(run) { return HP.inside(run).filter(function (r) { return !HP.stand(r).replaced; }); }
+
+  var parts = live(top), ids = parts.map(function (p) { return p.id; });
+  var one = noun(parts[0], "flow"), many = one + "s";
+  var small = noun(parts.map(function (p) { return live(p)[0]; }).filter(Boolean)[0], "flow") + "s";
+  function agreed(p) { var s = HP.stepOf(p, "agreed"); return !!s && s.band === "finished"; }
+  /* The flow of `parts` that something belongs to, or the one above them all. */
+  function home(run) {
+    while (run && ids.indexOf(run.id) < 0 && run.id !== top.id) run = HP.get(run.parent);
+    return run || top;
+  }
+
+  /* ---- 1. what is waiting for the person who looks ---- */
+  var me = HP.me(), groups = {}, order = [];
+  HP.questions().filter(function (q) { return q.state === "open" && (!me || !q.asked || q.asked === me); }).forEach(function (q) {
+    var on = home(HP.get(((q.runs || [])[0] || {}).run));
+    if (!groups[on.id]) { groups[on.id] = []; order.push(on); }
+    groups[on.id].push(q);
+  });
+  function weight(q) { return q.holds ? (q.runs || []).length : 0; }
+  /* What holds up the most first; among equals, what was asked last. */
+  order.forEach(function (r) { groups[r.id] = groups[r.id].reverse().sort(function (a, b) { return weight(b) - weight(a); }); });
+  order.sort(function (a, b) { return weight(groups[b.id][0]) - weight(groups[a.id][0]); });
+
+  var pages = parts.filter(function (p) { return HP.stand(p).written; }).length;
+  var yes = parts.filter(agreed).length, runs = HP.runs().filter(function (r) { return HP.stand(r).running && !HP.stand(r).replaced; });
+  main.appendChild(E("p", { "class": "lede" },
+    (pages ? cap(num(pages)) + " of " + num(parts.length) + " " + many + (pages === 1 ? " has" : " have") + " a finished page. " :
+      "No " + one + " has a finished page yet. ") +
+    (yes ? cap(num(yes)) + (yes === 1 ? " is" : " are") + " agreed. " : "None is agreed yet. ") +
+    (runs.length ? cap(num(runs.length)) + (runs.length === 1 ? " thing is" : " things are") + " already running." : "Nothing is running yet.")));
+  var acts = HP.actions(), last = acts.length ? acts[acts.length - 1].when : null;
+  if (last) add("p", "muted", "As of " + HP.date(last) + ", " + last.slice(11, 16) + ".");
+
+  section("What is waiting for you", "waiting");
+  if (!order.length) add("p", "empty", "Nothing. Nobody has an open question for you.");
+  else {
+    add("ol", "rows", order.map(function (r) {
+      var list = groups[r.id], first = list[0], session = HP.sessionHref(r);
+      return E("li", {}, [E("span", { "class": "row-name" }, r === top ? "The whole team" : r.title),
+        E("a", { "class": "row-go", href: session || HP.href(first.id) }, first.title),
+        list.length > 1 ? E("details", {}, [E("summary", {}, "and " + num(list.length - 1) + " more"),
+          E("ul", {}, list.slice(1).map(function (q) { return E("li", {}, E("a", { href: HP.href(q.id) }, q.title)); }))]) : null]);
+    }));
+    if (order.some(HP.sessionHref)) add("p", "muted", "Each line opens its session in the Claude app on the Mac. The first ones hold up the most.").style.marginTop = ".6rem";
+  }
+
+  /* ---- 2. how far, the furthest first ---- */
+  function far(p) { var s = HP.stand(p); return (agreed(p) ? 8 : 0) + (s.reviewed ? 4 : 0) + (s.written ? 2 : 0) + (s.talked ? 1 : 0); }
+  section("How far each " + one + " is", "far");
+  function dot(state, label) {
+    return E("td", {}, E("span", { "class": "dot" + (state === 2 ? " dot-done" : state ? " dot-part" : ""), role: "img", "aria-label": label }));
+  }
+  main.appendChild(E("table", { "class": "far" }, [E("thead", {}, E("tr", {}, [E("th", {}, "")].concat(
+    ["Talk", "Page", "Review", "Agreed", cap(small)].map(function (h) { return E("th", { scope: "col" }, h); })))),
+    parts.slice().sort(function (a, b) { return far(b) - far(a); }).map(function (p) {
+      var s = HP.stand(p), talk = (s.talked || {}).state, kids = live(p);
+      var going = kids.filter(function (k) { return HP.stand(k).running; }).length;
+      return E("tbody", {}, [E("tr", {}, [E("th", { scope: "row" }, HP.link(p.id)),
+        dot(talk === "done" ? 2 : talk ? 1 : 0, talk === "done" ? "yes" : talk ? "under way" : "not yet"),
+        dot(s.written ? 2 : 0, s.written ? "yes" : "not yet"), dot(s.reviewed ? 2 : 0, s.reviewed ? "yes" : "not yet"),
+        dot(agreed(p) ? 2 : 0, agreed(p) ? "yes" : "not yet"),
+        E("td", {}, kids.length ? E("span", { "class": going ? "" : "muted", title: going + " of " + kids.length + " running" }, going + " of " + kids.length) : "\u2013")]),
+        E("tr", {}, E("td", { "class": "far-why", colspan: "6" }, s.blocked || (agreed(p) ? "Nothing holds it up." : HP.gap(null, "Nobody has said what holds it up."))))]);
+    })]));
+  add("ul", "keys", [["dot dot-done", "yes"], ["dot dot-part", "under way"], ["dot", "not yet"]].map(function (k) {
+    return E("li", {}, [E("span", { "class": k[0] }), k[1]]); }).concat(E("li", {}, cap(small) + ": how many are running")));
+
+  /* ---- 3. running, and ready ---- */
+  section("What is running, and what can start", "start");
+  function sentences(field) {
+    return HP.runs().filter(function (r) { return HP.stand(r)[field] && !HP.stand(r).replaced; }).map(function (r) {
+      return E("li", {}, [HP.link(r.id), E("span", { "class": "row-name" }, HP.stand(r)[field])]);
+    });
+  }
+  [["Already running", "running", "Nothing yet."], ["Can start now", "can_start", "Nothing: everything waits for an answer."]].forEach(function (g) {
+    var list = sentences(g[1]);
+    main.appendChild(E("h3", {}, g[0]));
+    if (list.length) add("ul", "rows", list); else add("p", "empty", g[2]);
+  });
+
+  /* ---- 4. the borders ---- */
+  var SAY = { nobody: "Nobody has it", twice: "Claimed twice", one: "Only one side", unchecked: "Not compared yet", both: "Both agree" };
+  var WORST = ["both", "unchecked", "one", "twice", "nobody"];
+  var borders = HP.artifacts("border").filter(function (b) { return ids.indexOf(b.between[0]) >= 0 && ids.indexOf(b.between[1]) >= 0; });
+  function pair(a, b) { return [a, b].sort().join(" "); }
+  var known = {};
+  borders.forEach(function (b) { known[pair(b.between[0], b.between[1])] = true; });
+  /* Where one gives something to another and nobody has compared the two sides, say so. */
+  parts.forEach(function (p) { (p.links || []).forEach(function (l) {
+    if (l.kind === "hands-to" && ids.indexOf(l.to) >= 0 && !known[pair(p.id, l.to)]) {
+      borders.push({ title: l.what || "Something passes over", between: [p.id, l.to], state: "unchecked" });
+    }
+  }); });
+
+  var NS = "http://www.w3.org/2000/svg";
+  function S(tag, attrs, kids) {
+    var n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    [].concat(kids || []).forEach(function (k) { n.appendChild(typeof k === "string" ? document.createTextNode(k) : k); });
+    return n;
+  }
+  function stroke(d, state) {
+    return [S("path", { d: d, "class": "b-line b-" + state })].concat(state === "twice" ? [S("path", { d: d, "class": "b-line b-core" })] : []);
+  }
+  /* The order round the ring that crosses the fewest lines; with more than eight, the order they came in. */
+  function ring(edges) {
+    var n = parts.length, best = null, least = Infinity;
+    function crossings(at) {
+      var c = 0;
+      for (var i = 0; i < edges.length; i++) for (var j = i + 1; j < edges.length; j++) {
+        var a = at[edges[i][0]], b = at[edges[i][1]], x = at[edges[j][0]], y = at[edges[j][1]];
+        if (a > b) { var t = a; a = b; b = t; }
+        if (x === a || x === b || y === a || y === b) continue;
+        if ((x > a && x < b) !== (y > a && y < b)) c++;
+      }
+      return c;
+    }
+    (function walk(done, left) {
+      if (!left.length) {
+        var at = {}; done.forEach(function (id, i) { at[id] = i; });
+        var c = crossings(at);
+        if (c < least) { least = c; best = done; }
+        return;
+      }
+      left.forEach(function (id) { if (least) walk(done.concat(id), left.filter(function (o) { return o !== id; })); });
+    })(ids.slice(0, 1), n > 8 ? [] : ids.slice(1));
+    return n > 8 ? ids : best;
+  }
+  var chosen = null, box = E("div", {}), svg;
+  function drawMap() {
+    var by = {}, W = 360, H = 410, w = 104, at = {};
+    borders.forEach(function (b) {
+      var k = pair(b.between[0], b.between[1]);
+      if (!by[k] || WORST.indexOf(b.state) > WORST.indexOf(by[k].state)) by[k] = b;
+    });
+    var edges = Object.keys(by).map(function (k) { return by[k].between.concat(by[k].state); });
+    var place = ring(edges), n = place.length;
+    place.forEach(function (id, i) {
+      var a = -Math.PI / 2 + 2 * Math.PI * (i + 0.5) / parts.length;
+      at[id] = [W / 2 + (W / 2 - w / 2 - 3) * Math.max(-1, Math.min(1, 1.25 * Math.cos(a))), H / 2 + (H / 2 - 22) * Math.sin(a)];
+    });
+    svg = S("svg", { "class": "map", viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "How the " + many + " connect. The list below says the same in words." });
+    edges.sort(function (a, b) { return WORST.indexOf(a[2]) - WORST.indexOf(b[2]); }).forEach(function (e) {
+      var a = at[e[0]], b = at[e[1]], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      /* Bent towards the middle, so that a line past a neighbour doesn't go behind its box. */
+      var apart = Math.abs(place.indexOf(e[0]) - place.indexOf(e[1])), bend = Math.min(apart, n - apart) === 2 ? 0.6 : 0.2;
+      var g = S("g", { "data-a": e[0], "data-b": e[1] }, stroke("M" + a + "Q" + [mx + (W / 2 - mx) * bend, my + (H / 2 - my) * bend] + " " + b, e[2]));
+      g.appendChild(S("title", {}, HP.get(e[0]).title + " and " + HP.get(e[1]).title + ": " + SAY[e[2]].toLowerCase()));
+      svg.appendChild(g);
+    });
+    parts.forEach(function (p) {
+      var c = at[p.id], words = p.title.split(" "), lines = [p.title];
+      if (p.title.length > 14 && words.length > 1) {
+        var cut = 1;
+        while (cut < words.length - 1 && words.slice(0, cut + 1).join(" ").length <= p.title.length / 2 + 2) cut++;
+        lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+      }
+      var g = S("g", { "data-node": p.id, tabindex: "0", role: "button", "aria-label": "Show only " + p.title }, [
+        S("rect", { x: c[0] - w / 2, y: c[1] - 20, width: w, height: 40, rx: 8 })].concat(lines.map(function (t, i) {
+          return S("text", { x: c[0], y: c[1] + (lines.length > 1 ? (i ? 8 : -8) : 0) }, t); })));
+      function pick() { chosen = chosen === p.id ? null : p.id; mark(); drawBorders(); }
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+      svg.appendChild(g);
+    });
+    return svg;
+  }
+  function mark() {
+    Array.prototype.forEach.call(svg.querySelectorAll("g"), function (g) {
+      var n = g.getAttribute("data-node");
+      g.setAttribute("class", !chosen ? "" : n ? (n === chosen ? "map-on" : "") :
+        g.getAttribute("data-a") === chosen || g.getAttribute("data-b") === chosen ? "" : "map-off");
+    });
+  }
+  function item(b) {
+    return E("li", {}, [E("strong", {}, b.title), E("span", { "class": "row-name" }, [HP.get(b.between[0]).title + " and " + HP.get(b.between[1]).title + ". ", b.body || ""])]);
+  }
+  function drawBorders() {
+    box.textContent = "";
+    var shown = borders.filter(function (b) { return !chosen || b.between.indexOf(chosen) >= 0; });
+    if (chosen) box.appendChild(E("p", { "class": "muted" }, "Only " + HP.get(chosen).title + ". Tap it again for all."));
+    WORST.slice().reverse().sort(function (a, b) { return (a === "both") - (b === "both"); }).forEach(function (state) {
+      var some = shown.filter(function (b) { return b.state === state; });
+      if (!some.length) return;
+      box.appendChild(E("details", { "class": "fold", open: state === "nobody" || state === "twice" || chosen ? "" : null }, [
+        E("summary", {}, SAY[state] + ": " + some.length), E("ul", { "class": "rows" }, some.map(item))]));
+    });
+  }
+  if (borders.length) {
+    section("How they connect", "map");
+    add("p", "muted", "Each line shows its worst open point. Tap a " + one + " to see only its own.");
+    main.appendChild(drawMap());
+    add("ul", "keys", ["both", "one", "twice", "nobody", "unchecked"].map(function (s) {
+      return E("li", {}, [S("svg", { viewBox: "0 0 30 8", "aria-hidden": "true" }, stroke("M1 4H29", s)), SAY[s].toLowerCase()]); }));
+    drawBorders();
+    main.appendChild(box);
+  }
+
+  /* ---- 5. the week ---- */
+  var week = HP.stand(top);
+  if (week.week) {
+    section("Does it fit in your week?", "week");
+    var sum = function (list) { return list.reduce(function (n, x) { return n + (x.hours || 0); }, 0); };
+    var taken = sum(week.taken || []), known2 = parts.filter(function (p) { return typeof HP.stand(p).hours === "number"; });
+    var unknown = parts.filter(function (p) { return known2.indexOf(p) < 0; });
+    var asked = sum(known2.map(HP.stand)), base = taken + asked;
+    var weeks = [["A normal week", 0]];
+    parts.forEach(function (p) { (HP.stand(p).more || []).forEach(function (m) { weeks.push([cap(m.when), m.hours]); }); });
+    var most = Math.max.apply(null, weeks.map(function (w) { return base + w[1]; }).concat(week.week));
+    var over = weeks.filter(function (w) { return base + w[1] > week.week; });
+    add("p", null, [E("strong", {}, base > week.week ? "No. " : over.length ? "A normal week, yes. Not every week. " : unknown.length ? "So far, yes. " : "Yes. "),
+      "About " + (base > week.week ? Math.round(base - week.week) + " hours too many already." : Math.round(week.week - base) + " hours are left in a normal week" +
+        (unknown.length ? ", and " + num(unknown.length) + " " + (unknown.length === 1 ? one + " hasn" : many + " haven") + "\u2019t said what they need." : "."))]);
+    weeks.forEach(function (w) {
+      var total = base + w[1], left = week.week - total;
+      function seg(cls, n, end) { return n ? E("i", { "class": cls + (end ? " week-end" : ""), style: "width:" + 100 * n / most + "%" }) : null; }
+      add("div", "week", [E("div", { "class": "week-say" }, [E("span", {}, w[0]), E("b", {}, Math.round(total) + " h: " + (left < 0 ? Math.round(-left) + " too many" : Math.round(left) + " left"))]),
+        E("div", { "class": "week-bar", role: "img", "aria-label": hours(total) + " of " + week.week + " hours" }, [seg("week-taken", taken), seg("week-asked", asked, !w[1]),
+          seg("week-more", w[1], true), E("span", { "class": "week-mark", style: "left:calc(" + 100 * week.week / most + "% - 2px)" })])]);
+    });
+    add("ul", "keys", [["key week-taken", "already spoken for"], ["key week-asked", "asked by the " + many], ["key week-more", "extra in that week"]].map(function (k) {
+      return E("li", {}, [E("span", { "class": k[0] }), k[1]]); }).concat(E("li", {}, "The upright line is " + week.week + " hours.")));
+    if (week.hours_note) add("p", "muted", week.hours_note);
+    function row(h, what, note) { return E("tr", {}, [E("td", {}, h), E("td", {}, [what, note ? E("span", { "class": "row-name" }, note) : null])]); }
+    main.appendChild(E("details", { "class": "fold" }, [E("summary", {}, "Where the hours come from"), E("table", { "class": "sums" },
+      parts.map(function (p) { var s = HP.stand(p); return row(typeof s.hours === "number" ? hours(s.hours) + " h" : "unknown", p.title, s.hours_note); })
+        .concat((week.taken || []).map(function (t) { return row(hours(t.hours) + " h", t.what, "Already spoken for"); })))]));
+  }
+
+  /* ---- 6. what changed, on the last day that anything did ---- */
+  var news = [];
+  function tell(day, rank, node) { if (day) news.push([String(day).slice(0, 10), rank, node]); }
+  HP.runs().forEach(function (r) {
+    var s = HP.stand(r);
+    if (s.reviewed) tell(s.reviewed.on, 1, [HP.link(r.id), ": page written, reviewed and repaired"]);
+    else if (s.written) tell(s.written.on, 1, [HP.link(r.id), ": page written"]);
+    else if (s.talked) tell(s.talked.on, 2, [HP.link(r.id), s.talked.state === "done" ? ": talked through" : ": the talk is under way"]);
+    if (s.running) tell(r.started, 3, [HP.link(r.id), ": started"]);
+  });
+  HP.artifacts("decision").forEach(function (d) { if (d.state === "agreed") tell(d.decided_on || d.created, 4, ["Agreed: ", HP.link(d.id)]); });
+  if (news.length) {
+    var day = news.map(function (n) { return n[0]; }).sort().pop();
+    section(day === HP.today() ? "What changed today" : "What changed on " + HP.date(day), "changed");
+    news = news.filter(function (n) { return n[0] === day; }).sort(function (a, b) { return a[1] - b[1]; });
+    function list(some) { return E("ul", { "class": "rows" }, some.map(function (n) { return E("li", {}, n[2]); })); }
+    main.appendChild(list(news.filter(function (n) { return n[1] < 4; })));
+    var ink = news.filter(function (n) { return n[1] === 4; });
+    if (ink.length) main.appendChild(E("details", { "class": "fold" }, [E("summary", {}, "You agreed to " + num(ink.length) + (ink.length === 1 ? " thing" : " things")), list(ink)]));
+  }
+  main.appendChild(E("p", { "class": "footer" }, ["Every " + one + ", with its " + small + ", questions and answers: ", E("a", { href: "board.html" }, "the Board"), "."]));
+});
+</script>
+</body>
+</html>

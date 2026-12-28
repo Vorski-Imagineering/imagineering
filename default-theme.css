@@ -316,6 +316,71 @@ a.tile:hover, button.tile:hover { border-color: var(--accent); }
 .graph .graph-on { stroke: var(--accent); }
 .graph .graph-off { opacity: 0.15; }
 
+/* ---- At a glance: what waits, how far, what can start, the borders and the week ---- */
+
+.glance{max-width:46rem;padding-top:1.4rem}
+.glance h1{margin-bottom:.3rem}
+.glance .lede{margin-bottom:.4rem;color:var(--ink)}
+.glance .section-title{margin:2.2rem 0 .5rem}
+.glance .muted{margin-bottom:.6rem}
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.rows>li{border-bottom:1px solid var(--rule);padding:.65rem 0}
+.row-name{display:block;font-size:.85rem;color:var(--ink-soft)}
+.row-go{font-weight:600;text-decoration:none;color:var(--ink)}
+.row-go::after{content:" \203a";color:var(--accent)}
+.row-go:hover{text-decoration:underline}
+body:has(.glance) > .dock{display:none}
+.rows details{margin-top:.3rem;font-size:.92rem}
+.glance summary{cursor:pointer;color:var(--ink-soft);padding:.25rem 0}
+.rows details ul{margin:.2rem 0 .3rem;padding-left:1.1rem}
+.far{width:100%;table-layout:fixed;border-collapse:collapse}
+.far th{font-weight:400}
+.far thead th{font-size:.75rem;line-height:1.15;color:var(--ink-soft);vertical-align:bottom;padding:0 1px .35rem;text-align:center;width:2.85rem}
+.far thead th:last-child{width:3.9rem}
+.far tbody th a{color:var(--ink);text-decoration:none}
+.far tbody th a:hover{text-decoration:underline}
+.far .muted{white-space:nowrap}
+.far thead th:first-child{width:auto}
+.far tbody{border-top:1px solid var(--rule)}
+.far tbody:last-child{border-bottom:1px solid var(--rule)}
+.far tbody th{text-align:left;font-weight:600;padding:.55rem .3rem 0 0;line-height:1.25}
+.far td{text-align:center;padding:.55rem 0 0}
+.far .far-why{text-align:left;padding:.1rem 0 .6rem;font-size:.92rem;line-height:1.4;color:var(--ink-soft)}
+.dot{display:inline-block;width:1rem;height:1rem;border-radius:50%;border:2px solid var(--idle);vertical-align:-.15rem}
+.dot-done{background:var(--finished);border-color:var(--finished)}
+.dot-part{border-color:var(--finished);background:linear-gradient(90deg,var(--finished) 50%,transparent 50%)}
+.keys{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;list-style:none;margin:.6rem 0;padding:0;font-size:.85rem;color:var(--ink-soft)}
+.keys li{display:flex;align-items:center;gap:.4rem}
+.keys svg{width:30px;height:8px}
+.map{display:block;width:100%;max-width:27rem;height:auto;margin:0 auto}
+.map text{font:600 12.5px var(--sans);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.map rect{fill:var(--surface);stroke:var(--idle);stroke-width:1.25}
+.map g{cursor:pointer}
+.map g:hover rect,.map g:focus rect,.map .map-on rect{stroke:var(--accent);stroke-width:2.5}
+.map g:focus{outline:none}
+.map .map-off{opacity:.15}
+.b-line{fill:none;stroke-width:2.5}
+.b-both{stroke:var(--finished)}
+.b-one{stroke:var(--waiting);stroke-dasharray:7 4}
+.b-twice{stroke:var(--danger);stroke-width:6}
+.b-core{stroke:var(--paper);stroke-width:2}
+.b-nobody{stroke:var(--danger);stroke-dasharray:1.5 6;stroke-width:4;stroke-linecap:round}
+.b-unchecked{stroke:var(--idle);stroke-width:1.25}
+.week{margin:0 0 .9rem}
+.week-say{display:flex;justify-content:space-between;gap:1rem;font-size:.95rem}
+.week-say b{white-space:nowrap}
+.week-bar{position:relative;display:flex;gap:2px;height:14px;margin-top:.25rem}
+.week-bar i{display:block;height:100%}
+.week-taken{background:var(--idle)}
+.week-asked{background:var(--accent)}
+.week-more{background:var(--waiting)}
+.week-end{border-radius:0 4px 4px 0}
+.week-mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.key{display:inline-block;width:.8rem;height:.8rem;border-radius:2px}
+.sums{width:100%;border-collapse:collapse;font-size:.92rem}
+.sums td{padding:.3rem 0;border-top:1px solid var(--rule);vertical-align:top}
+.sums td:first-child{width:5.2rem;font-weight:600;white-space:nowrap;padding-right:.7rem}
+
 @media (max-width: 40rem) {
   h1 { font-size: 1.7rem; }
   .compare thead { display: none; }

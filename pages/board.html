@@ -39,7 +39,7 @@ HP.load(function () {
   var ready = flows.filter(function (r) {
     if (r.band === "finished" || HP.heldBy(r).length) return false;
     var up = HP.get(r.parent);
-    return up && HP.guided(up) && (r.in_step || up.step) === up.step && !gotFar(up, r);
+    return up && HP.guided(up) && !HP.stand(up).replaced && (r.in_step || up.step) === up.step && !gotFar(up, r);
   });
   /* A flow has done its part for now once it has got as far as the step it is in asks for. */
   function gotFar(up, r) {
@@ -47,6 +47,8 @@ HP.load(function () {
     var there = reach && HP.stepOf(r, reach);
     return !!there && there.band === "finished";
   }
+  /* Where someone keeps saying what can start (HP.stand), that is the answer, not what the steps suggest. */
+  if (HP.whole()) ready = flows.filter(function (r) { return HP.stand(r).can_start && !HP.stand(r).replaced; });
   ready.sort(function (a, b) {
     function rank(r) { return [r.deadline || "9999", HP.above(r).length, -(r.steps || []).filter(function (s) { return s.band === "finished"; }).length]; }
     var x = rank(a), y = rank(b);
@@ -61,7 +63,7 @@ HP.load(function () {
     pick.appendChild(E("div", { "class": "card" }, [
       E("div", { "class": "item-title" }, HP.link(r.id)),
       E("div", { "class": "item-meta" }, [HP.track(r), r.deadline ? ". Due " + HP.date(r.deadline) : ""]),
-      def.job ? E("p", {}, def.job + ".") : null, HP.startBox(r)]));
+      HP.stand(r).can_start ? E("p", {}, HP.stand(r).can_start) : def.job ? E("p", {}, def.job + ".") : null, HP.startBox(r)]));
   });
   if (ready.length > 3) pick.appendChild(E("p", { "class": "muted" }, plural(ready.length - 3, "more is", "more are") + " ready, in the tree below."));
   main.appendChild(pick);

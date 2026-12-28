@@ -127,3 +127,12 @@ properties: `--frame` (the band), `--frame-ink` (its text), `--frame-soft` (quie
 | `.graph` | The Board's picture of what is connected to what |
 | `.graph-on` | … the lines of the flow in focus |
 | `.graph-off` | … the other lines meanwhile |
+| `.glance` | The page At a glance |
+| `.rows`, `.row-name`, `.row-go` | Its plain lines: a small name or note, and the link |
+| `.far`, `.far-why` | How far each one is, and what holds it up |
+| `.dot`, `.dot-done`, `.dot-part` | Not yet, yes, under way |
+| `.keys`, `.key` | What the marks mean |
+| `.map`, `.map-on`, `.map-off` | How they connect: the one tapped, and the lines that aren't its own |
+| `.b-line`, `.b-both`, `.b-one`, `.b-twice`, `.b-core`, `.b-nobody`, `.b-unchecked` | A line, by who has the border |
+| `.week`, `.week-say`, `.week-bar`, `.week-taken`, `.week-asked`, `.week-more`, `.week-end`, `.week-mark` | The hours of a week, against those there are |
+| `.sums` | Where the hours come from |

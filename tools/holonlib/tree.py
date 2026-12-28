@@ -198,6 +198,8 @@ def step_name(run):
 def where(run, definition):
     """Where a flow is, in words, as HP.where on the pages: a journey whose steps are named by what is reached
     ("names": "reached") isn't at "Agreed" until that step is finished."""
+    if (run.get("stand") or {}).get("replaced"):
+        return "replaced"
     if run.get("band") == "finished":
         return "finished"
     step = next((s for s in definition.get("steps") or [] if s.get("id") == run.get("step")), {})

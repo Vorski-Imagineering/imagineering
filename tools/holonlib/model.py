@@ -26,7 +26,7 @@ ORDER = {
     "holon": ["name", "short", "kind", "description", "parent", "children", "github", "types",
               "plugin_version", "schema_version", "migrations", "document_folders"],
     "run": ["id", "process", "title", "state", "band", "step", "started", "started_by", "responsible", "deadline",
-            "participants", "outline", "steps", "artifacts", "parent", "in_step", "children", "links", "rounds"],
+            "participants", "outline", "steps", "artifacts", "parent", "in_step", "children", "links", "rounds", "stand"],
     "step": ["id", "name", "state", "band", "complete", "people"],
     "part": ["person", "asked", "due", "done", "given", "artifact", "note"],
     "artifact": ["id", "type", "title", "state", "band", "body", "files", "runs", "outline", "evidence",
