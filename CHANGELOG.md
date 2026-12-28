@@ -10,6 +10,13 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 28 December 2026: the ChatGPT export works with ChatGPT's current page
+
+- `export-chatgpt-as-markdown` found no messages: ChatGPT had changed its page. It now finds them again, scrolls
+  the whole conversation itself, and checks the number of messages it saved against what the page holds.
+- Each reply now ends with the links behind its citation chips.
+- Projects need no sync: the skill runs from the plugin.
+
 ## 28 December 2026: the commit guard reads a link that replaces a file, and a file that replaces a submodule (#157)
 
 - When an ordinary file in the project is replaced by a symbolic link, the guard now checks the link's target and
