@@ -74,6 +74,7 @@ HP.load(function () {
   }
 
   function drawArtifact(a, run) {
+    if (a.type === "question") return HP.questionCard(a, run);
     var meta = [E("span", { "class": "tag" }, a.type), " ", HP.band(a.band), a.state ? " " + cap(a.state) + "." : ""];
     if (a.evidence) meta.push(" ", E("span", { "class": "evidence" }, a.evidence));
     var note = approval(a);
@@ -135,6 +136,13 @@ HP.load(function () {
       }
       if (a.outline) facts.push(" Serves: " + headingOf(run, a.outline) + ".");
       if (facts.length) card.appendChild(E("p", { "class": "muted" }, facts));
+      var kind = HP.catalogue().filter(function (e) { return e.kind === "type" && e.id === a.type; })[0] || {};
+      var asks = {};
+      (kind.asks || []).forEach(function (x) { asks[x[0]] = x[1]; });
+      (kind.shows || []).forEach(function (x) {
+        if (!a[x[0]] && !asks[x[0]]) return;
+        card.appendChild(E("p", {}, [E("strong", {}, x[1] + ": "), HP.gap(a[x[0]], asks[x[0]])]));
+      });
     }
     if ((a.files || []).length) {
       card.appendChild(E("ul", {}, a.files.map(function (f) {
@@ -146,6 +154,64 @@ HP.load(function () {
     return card;
   }
 
+  /* ---- a flow on a journey that says what the job is at each step ---- */
+
+  function stepQuestions(run, step) {
+    return HP.questions(run).filter(function (q) {
+      return (q.runs || []).some(function (l) { return l.run === run.id && l.step === step.id; });
+    });
+  }
+  function flowList(flows) {
+    return E("ul", { "class": "flows" }, flows.map(function (r) {
+      var open = HP.questions(r).filter(function (q) { return q.state === "open"; }).length;
+      return E("li", { "class": "flow-line" }, E("a", { href: HP.href(r.id) }, [E("span", {}, [r.title, open ? E("span", { "class": "flow-count" },
+        " " + open + (open === 1 ? " open question" : " open questions")) : ""]), HP.track(r)]));
+    }));
+  }
+  var LINE = { "waits-for": ["Waits for", "Holds back"], "hands-to": ["Hands something to", "Gets something from"],
+               "came-from": ["Came from", "Led to"] };
+  function drawGuide(run, defs) {
+    var now = HP.stepOf(run), def = defs[run.step] || {}, held = HP.heldBy(run);
+    main.appendChild(HP.stages(run));
+    if (now && run.band !== "finished") {
+      main.appendChild(E("section", { "class": "card" }, [
+        E("h2", { "class": "section-title", style: "margin-top:0" }, (HP.where(run).next ? "Next: " : "Now: ") + now.name),
+        def.job ? E("p", {}, def.job + ".") : null,
+        held.length ? E("p", { "class": "owed" }, "First: " + held.map(function (h) { return h.title; }).join(" ")) : null,
+        HP.startBox(run)]));
+    }
+    var questions = HP.questions(run), open = questions.filter(function (q) { return q.state === "open"; });
+    var past = questions.filter(function (q) { return q.state !== "open"; });
+    if (open.length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Open questions"));
+      open.forEach(function (q) { main.appendChild(HP.questionCard(q, run)); });
+    }
+    if (past.length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Answered"));
+      past.forEach(function (q) { main.appendChild(HP.questionCard(q, run)); });
+    }
+    var loose = HP.inside(run, "");
+    if (loose.length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Inside it"));
+      main.appendChild(flowList(loose));
+    }
+    var lines = HP.lines(run);
+    if (lines.length) {
+      main.appendChild(E("h2", { "class": "section-title" }, "Connected to"));
+      Object.keys(LINE).forEach(function (kind) {
+        [true, false].forEach(function (out) {
+          var some = lines.filter(function (l) { return l.kind === kind && l.out === out; });
+          if (!some.length) return;
+          main.appendChild(E("h3", {}, LINE[kind][out ? 0 : 1]));
+          main.appendChild(E("ul", { "class": "list" }, some.map(function (l) {
+            return E("li", { "class": "item" }, [E("div", { "class": "item-title" }, HP.link(l.run.id)),
+              l.what ? E("div", { "class": "item-meta" }, l.what) : null]);
+          })));
+        });
+      });
+    }
+  }
+
   /* ---- one run ---- */
 
   function drawRun(run) {
@@ -154,7 +220,10 @@ HP.load(function () {
     var defs = {};
     ((proc && proc.steps) || []).forEach(function (s) { defs[s.id] = s; });
 
-    main.appendChild(E("p", { "class": "muted" }, E("a", { href: "run.html" }, "All flows")));
+    HP.treeStyle();
+    var guided = HP.guided(run), crumbs = [E("a", { href: guided ? "board.html" : "run.html" }, guided ? "Board" : "All flows")];
+    HP.above(run).forEach(function (r) { crumbs.push(" \u203a ", HP.link(r.id)); });
+    main.appendChild(E("p", { "class": "crumbs" }, crumbs));
     main.appendChild(E("h1", {}, run.title));
     main.appendChild(E("p", { "class": "lede" }, [
       E("a", { href: "about.html#" + run.process }, proc ? proc.name : run.process),
@@ -167,13 +236,13 @@ HP.load(function () {
       E("p", {}, ["Lead (responsible): ", run.responsible ? HP.person(run.responsible) : HP.gap(null, "Who leads this flow?"), "."]),
       E("p", {}, ["Members: ", (run.participants || []).length ? HP.names(run.participants) : HP.gap(null, "Who are its members?"), "."])
     ]);
-    if (run.parent) facts.appendChild(E("p", {}, ["Part of ", HP.link(run.parent), "."]));
-    if ((run.children || []).length) {
+    if (run.parent && !guided) facts.appendChild(E("p", {}, ["Part of ", HP.link(run.parent), "."]));
+    if ((run.children || []).length && !guided) {
       var kids = ["Led to "];
       run.children.forEach(function (id, i) { if (i) kids.push(", "); kids.push(HP.link(id)); });
       facts.appendChild(E("p", {}, kids.concat(".")));
     }
-    main.appendChild(facts);
+    if (guided) drawGuide(run, defs); else main.appendChild(facts);
 
     if ((run.outline || []).length) {
       main.appendChild(E("h2", { "class": "section-title" }, "Outline"));
@@ -187,7 +256,7 @@ HP.load(function () {
       })));
     }
 
-    var linked = (run.artifacts || []).map(HP.get).filter(Boolean);
+    var linked = (run.artifacts || []).map(HP.get).filter(function (a) { return a && !(guided && a.type === "question"); });
     var documents = linked.filter(HP.isDocument);
     var artifacts = linked.filter(function (a) { return !HP.isDocument(a); });
     var placed = {};
@@ -197,7 +266,7 @@ HP.load(function () {
       });
     }
 
-    main.appendChild(E("h2", { "class": "section-title" }, "Steps"));
+    main.appendChild(E("h2", { "class": "section-title" }, guided ? "Step by step" : "Steps"));
     var steps = E("ol", { "class": "steps" });
     (run.steps || []).forEach(function (step) {
       var def = defs[step.id] || {};
@@ -205,8 +274,16 @@ HP.load(function () {
       var li = E("li", { "class": "step" + (run.step === step.id && run.band !== "finished" ? " step-current" : ""), id: "step-" + step.id }, [
         E("div", { "class": "step-head" }, [E("h3", { "class": "step-name" }, step.name), HP.band(step.band)]),
         E("div", { "class": "item-meta" }, [["done", "not started", step.band].indexOf(step.state) < 0 ? cap(step.state) + ". " : "",
-          who(def) ? cap("for " + who(def)) + "." : ""])
+          who(def) && !guided ? cap("for " + who(def)) + "." : ""]),
+        def.done_when ? E("p", { "class": "muted" }, "Finished when: " + def.done_when.charAt(0).toLowerCase() + def.done_when.slice(1) + ".") : null
       ]);
+      var asked = guided ? stepQuestions(run, step) : [];
+      if (asked.length) li.appendChild(E("ul", {}, asked.map(function (q) {
+        return E("li", {}, [E("a", { href: "run.html?id=" + encodeURIComponent(run.id) + "#" + encodeURIComponent(q.id) }, q.title),
+          " ", E("span", { "class": q.state === "open" ? "owed" : "given" }, q.state)]);
+      })));
+      var kids = guided ? HP.inside(run, step.id) : [];
+      if (kids.length) li.appendChild(flowList(kids));
       var people = step.people || [];
       if (people.length) {
         li.appendChild(E("ul", { "class": "people" }, people.map(function (part) {
@@ -227,15 +304,40 @@ HP.load(function () {
             part.note ? E("span", { "class": "muted" }, part.note) : null
           ]);
         })));
-      } else if (step.band !== "finished") {
+      } else if (step.band !== "finished" && !guided) {
         li.appendChild(E("p", { "class": "muted" }, def.gives ? "Gives " + def.gives + "." : "Nobody has been asked yet."));
       }
-      madeIn(step.id).forEach(function (a) { placed[a.id] = true; li.appendChild(drawArtifact(a, run)); });
+      var made = madeIn(step.id);
+      if (!guided) made.forEach(function (a) { placed[a.id] = true; li.appendChild(drawArtifact(a, run)); });
+      else {
+        /* Those with a gap first and open; the rest folded to a line each. */
+        made.sort(function (a, b) { return HP.gaps(b).length - HP.gaps(a).length; }).forEach(function (a) {
+          placed[a.id] = true;
+          var gap = HP.gaps(a).length;
+          li.appendChild(E("details", { "class": "fold", open: gap ? "" : null }, [
+            E("summary", {}, [a.title, gap ? E("span", { "class": "flow-count" }, " a gap") : ""]), drawArtifact(a, run)]));
+        });
+        var papers = documents.filter(function (d) { return (d.runs || []).some(function (l) { return l.run === run.id && l.step === step.id; }); });
+        if (papers.length) li.appendChild(E("ul", { "class": "list" }, papers.map(function (d) {
+          return E("li", { "class": "item" }, [E("div", { "class": "item-title" }, HP.link(d.id)),
+            d.purpose ? E("div", { "class": "item-meta" }, d.purpose) : null]);
+        })));
+      }
       steps.appendChild(li);
     });
     main.appendChild(steps);
 
-    if (documents.length) {
+    if (guided) {
+      if ((run.rounds || []).length) {
+        main.appendChild(E("h2", { "class": "section-title" }, "Rounds"));
+        main.appendChild(E("ul", { "class": "list" }, run.rounds.map(function (r) {
+          return E("li", { "class": "item" }, [HP.date(r.on) + ": back to " + ((HP.stepOf(run, r.back_to) || {}).name || r.back_to) + ". " + (r.why || "")]);
+        })));
+      }
+      main.appendChild(E("details", {}, [E("summary", {}, "Who leads it, and its members"), facts]));
+    }
+
+    if (documents.length && !guided) {
       main.appendChild(E("h2", { "class": "section-title" }, "Documents"));
       main.appendChild(E("ul", { "class": "list" }, documents.map(function (d) {
         var verbs = (d.runs || []).filter(function (l) { return l.run === run.id; }).map(function (l) {

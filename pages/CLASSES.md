@@ -107,3 +107,23 @@ properties: `--frame` (the band), `--frame-ink` (its text), `--frame-soft` (quie
 | `.doc-date` | When a document last changed |
 | `.doc-info` | The ⓘ button at the end of a document's line, which opens its details |
 | `.details` | The panel at the side with a document's details: what it is for, its owner, files and flows |
+| `.track` | How far a flow is: a small box for each step, and the step's name |
+| `.track-boxes` | The boxes in it |
+| `.track-done` | … a step that is done |
+| `.track-now` | … the step it is at |
+| `.track-next` | … a step still to come |
+| `.crumbs` | The flows above this one, at the top of its page |
+| `.stages` | A flow's steps in a row, each a link to its place on the flow's page |
+| `.stage-done` | … a step that is done |
+| `.stage-now` | … the step it is at |
+| `.start` | Starting a session on a flow or a question: its buttons, and the prompt to read |
+| `.start-buttons` | The buttons in it |
+| `.start-text` | The prompt |
+| `.ask-open` | On a card: a question nobody has answered yet |
+| `.flows` | Flows inside each other, as a list (the Board's tree) |
+| `.flow-line` | One flow on its line |
+| `.flow-open` | The button that shows what is inside it |
+| `.flow-count` | How many questions it has open |
+| `.graph` | The Board's picture of what is connected to what |
+| `.graph-on` | … the lines of the flow in focus |
+| `.graph-off` | … the other lines meanwhile |

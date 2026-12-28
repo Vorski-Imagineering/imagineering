@@ -2,16 +2,16 @@
 
 In the plugin, `holon.py registry --plugin` writes catalogue.js (for pages and tools) and
 REGISTRY.md (for people). In a project, `holon.py registry` (and build-pages) merges the installed plugin's catalogue
-with the project's own processes/ and types/ into .imagineering/catalogue.js, which is built on each
+with those other plugins brought (packs.py) and the project's own processes/ and types/ into .imagineering/catalogue.js, which is built on each
 computer and not committed; a local definition wins over the plugin's and is marked local.
 """
 
 import re
 from pathlib import Path
 
-from . import datafile, layout
+from . import datafile, layout, packs
 
-ORDER = ["kind", "id", "name", "purpose", "process", "length", "maturity", "local", "skills", "steps", "outline",
+ORDER = ["kind", "id", "name", "purpose", "process", "length", "maturity", "local", "from", "skills", "steps", "outline",
          "may_trigger", "made_by"]
 MATURITY = ("draft", "tried", "proven")
 
@@ -81,6 +81,9 @@ def build_catalogue(root, local=False):
                  "made_by": [m.strip() for m in meta.get("made_by", "").split(",") if m.strip()]}
         if meta.get("document", "").lower() == "yes":
             entry["document"] = True
+        for field in ("shows", "asks"):  # fields its page draws, and the question an empty one leaves open
+            if meta.get(field):
+                entry[field] = [[k.strip(), v.strip()] for k, _, v in (p.partition("=") for p in meta[field].split(";"))]
         if local:
             entry["local"] = True
         entries.append(entry)
@@ -137,6 +140,9 @@ def write_project_catalogue(project_root, plugin=None):
     _, plugin_entries = datafile.read(source)
     local_entries = build_catalogue(project_root / layout.project_definitions(project_root), local=True)
     merged = {(e["kind"], e["id"]): e for e in plugin_entries}
+    for name, folder in packs.folders(project_root):  # journeys another plugin brought; the project's own win
+        for entry in build_catalogue(folder):
+            merged[(entry["kind"], entry["id"])] = dict(entry, **{"from": name})
     for entry in local_entries:
         merged[(entry["kind"], entry["id"])] = entry
     entries = sorted(merged.values(), key=lambda e: (e["kind"], e["id"]))

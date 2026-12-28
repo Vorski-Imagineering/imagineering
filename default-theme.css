@@ -294,6 +294,28 @@ a.tile:hover, button.tile:hover { border-color: var(--accent); }
 .checkout-here::before { background: currentColor; }
 .checkout-missing { color: var(--waiting); }
 
+/* ---- the Board and a flow's page: how far, what is open, how to start. The layout ships in holon-pages.js
+   (HP.treeStyle), so an older theme still gets it; a theme gives the colours. ---- */
+
+.crumbs, .track, .start summary { color: var(--ink-soft); }
+.track-boxes i { border-color: var(--idle); }
+.track-boxes .track-done { background: var(--finished); border-color: var(--finished); }
+.track-boxes .track-now { border-color: var(--accent); }
+.track-boxes .track-next { background: transparent; }
+.stages a { border-color: var(--rule); color: var(--ink-soft); }
+.stages .stage-done { border-color: var(--finished); }
+.stages .stage-now { border-color: var(--accent); }
+.start-buttons .button { background: var(--surface); }
+.start-text { background: var(--paper); }
+.ask-open { border-left-color: var(--waiting); }
+.flows .flows { border-color: var(--rule); }
+.flow-line > a { color: var(--ink); }
+.flow-open { color: var(--ink-soft); }
+.flow-count { color: var(--waiting); }
+.graph { background: var(--surface); border-color: var(--rule); }
+.graph .graph-on { stroke: var(--accent); }
+.graph .graph-off { opacity: 0.15; }
+
 @media (max-width: 40rem) {
   h1 { font-size: 1.7rem; }
   .compare thead { display: none; }

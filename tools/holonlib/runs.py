@@ -7,7 +7,7 @@ A deadline passing never completes a step: people decide what happens next.
 
 from pathlib import Path
 
-from . import datafile, model
+from . import datafile, model, tree
 from .project import Refused
 
 CATALOGUE = Path(".imagineering") / "catalogue.js"
@@ -44,7 +44,7 @@ def step_complete(step):
         return False  # someone else's earlier answer never closes a step one person was asked to redo
     done = sum(1 for p in parts if p.get("done"))
     when = (step.get("complete") or {}).get("when", "all")
-    if when == "any":
+    if when in ("any", "flows"):  # flows: give() has checked the flows inside it; one person's word closes it
         return done >= 1
     if isinstance(when, int):
         return done >= when
@@ -99,7 +99,7 @@ def _find_step(run, step_id):
 
 
 def start_run(project, process_id, title, participants, who, why, slug=None, deadline=None, parent=None,
-              outline=None, responsible=None):
+              outline=None, responsible=None, in_step=None):
     known = processes(project)
     process = known.get(process_id)
     if process is None:
@@ -110,6 +110,10 @@ def start_run(project, process_id, title, participants, who, why, slug=None, dea
     for person in participants:
         project.require(person, "person")
     parent_run = project.require(parent, "run") if parent else None
+    if in_step:
+        if parent_run is None:
+            raise Refused("a step needs a parent flow too")
+        tree.require_step(parent_run, in_step)
 
     steps = []
     for definition in process["steps"]:
@@ -130,6 +134,8 @@ def start_run(project, process_id, title, participants, who, why, slug=None, dea
            "started_by": who, "responsible": responsible, "deadline": deadline, "participants": list(participants),
            "outline": outline if outline is not None else process.get("outline"), "steps": steps,
            "artifacts": [], "parent": parent, "children": []}
+    if in_step:
+        run["in_step"] = in_step
     if steps:
         _refresh_step(project, steps[0])
     _sync_run(run)
@@ -188,10 +194,27 @@ def open_step(project, run_id, step_id, who, why, state=None, band=None, ask=Non
     return run
 
 
+def go_back(project, run_id, step_id, who, why):
+    """Do a step and all the later ones again: a review sent the flow back. Unlike opening one step again
+    (open_step), the later steps are to be done again too, so the flow can't jump over them."""
+    run = project.require(run_id, "run")
+    before = tree.go_back(run, step_id, why)
+    step = _find_step(run, step_id)
+    run["step"] = step_id
+    _refresh_step(project, step)
+    _sync_run(run, reopen=True)
+    project.log(who, "went back to step " + step_id, [run_id], why, change=before)
+    project.save()
+    return run
+
+
 def give(project, run_id, step_id, person, who, why, artifact=None, note=None):
     run = project.require(run_id, "run")
     project.require(person, "person")
     step = _find_step(run, step_id)
+    ready, reason = tree.step_ready(project, run, step)
+    if not ready:
+        raise Refused(reason + ". To close it all the same: holon.py step " + f"{run_id} {step_id} --band finished")
     if step["band"] == "not started":
         raise Refused(f"The step {step['name']!r} hasn't started yet. Open it first: holon.py step {run_id} {step_id}")
     part = next((p for p in step["people"] if p["person"] == person), None)

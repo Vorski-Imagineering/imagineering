@@ -6,7 +6,7 @@ import copy
 from collections import Counter, namedtuple
 from pathlib import Path
 
-from . import datafile, decisions, layout, model, subprojects, timelog
+from . import datafile, decisions, layout, model, questions, subprojects, timelog, tree
 from .project import tidy_run
 
 Problem = namedtuple("Problem", "file line id message")
@@ -67,9 +67,9 @@ def check_process(definition, where):
             problems.append(Problem(where, None, pid, f"step {step.get('id')!r}: who.kind {kind!r} should be one of "
                                                       + ", ".join(model.WHO_KINDS)))
         when = (step.get("complete") or {}).get("when", "all")
-        if not (when in ("all", "any") or (isinstance(when, int) and not isinstance(when, bool) and when > 0)):
+        if not (when in ("all", "any", "flows") or (isinstance(when, int) and not isinstance(when, bool) and when > 0)):
             problems.append(Problem(where, None, pid,
-                                    f"step {step.get('id')!r}: complete.when {when!r} should be all, any or a number"))
+                                    f"step {step.get('id')!r}: complete.when {when!r} should be all, any, flows or a number"))
     return problems
 
 
@@ -161,6 +161,9 @@ def check(root):
             if step.get("band") == "waiting" and not owed:
                 problems.append(Problem(rel, None, rid, f"{what} is waiting, but on no one: say on whom, or move it on"))
 
+    for rid, message in tree.problems(runs):
+        problems.append(Problem(rel, None, rid, message))
+
     by_id = {r.get("id"): r for _, r in artifacts}
 
     def check_decision(rel, record):
@@ -208,6 +211,8 @@ def check(root):
         if record.get("evidence") not in model.EVIDENCE + (None,):
             problems.append(Problem(rel, None, aid, f"evidence {record.get('evidence')!r} should be one of "
                                                     + ", ".join(model.EVIDENCE)))
+        for message in questions.problems(record, known, {r.get("id"): r for r in runs}):
+            problems.append(Problem(rel, None, aid, message))
         for field in model.DATE_FIELDS:
             value = record.get(field)
             if value is not None and not (isinstance(value, str) and model.DATE_RE.match(value)):

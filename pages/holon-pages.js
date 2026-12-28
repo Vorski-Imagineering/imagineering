@@ -373,6 +373,207 @@
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   };
 
+  /* ---- flows inside flows ---------------------------------------------------------------- */
+
+  HP.stepDef = function (run, stepId) {
+    return (((HP.process(run.process) || {}).steps) || []).filter(function (s) { return s.id === stepId; })[0] || {};
+  };
+  HP.stepOf = function (run, stepId) {
+    return (run.steps || []).filter(function (s) { return s.id === (stepId || run.step); })[0] || null;
+  };
+  /* The flows directly inside one, or inside one step of it ("" for those in no step). */
+  HP.inside = function (run, stepId) {
+    return HP.runs().filter(function (r) {
+      return r.parent === run.id && (stepId === undefined || (r.in_step || "") === stepId);
+    });
+  };
+  /* The flows above one, the nearest last; stops where a circle closes. */
+  HP.above = function (run) {
+    var out = [], seen = {}, up = HP.get(run.parent);
+    while (up && !seen[up.id]) { seen[up.id] = true; out.unshift(up); up = HP.get(up.parent); }
+    return out;
+  };
+  /* Lines from this flow, and lines from others that end at it: {run, kind, what, step, out}. */
+  HP.lines = function (run) {
+    var out = [];
+    (run.links || []).forEach(function (l) {
+      var other = HP.get(l.to);
+      if (other) out.push({ run: other, kind: l.kind, what: l.what, step: l.step, out: true });
+    });
+    HP.runs().forEach(function (r) {
+      (r.links || []).forEach(function (l) {
+        if (l.to === run.id) out.push({ run: r, kind: l.kind, what: l.what, step: l.step, out: false });
+      });
+    });
+    return out;
+  };
+  function gotTo(run, stepId) {
+    if (!run) return false;
+    if (!stepId) return run.band === "finished";
+    var s = HP.stepOf(run, stepId);
+    return !!s && s.band === "finished";
+  }
+  /* What holds a flow back now: flows it waits for, and questions nobody has answered. Worked out, never kept. */
+  HP.heldBy = function (run) {
+    return HP.lines(run).filter(function (l) { return l.out && l.kind === "waits-for" && !gotTo(l.run, l.step); })
+      .map(function (l) { return l.run; })
+      .concat(HP.questions(run).filter(function (q) { return q.state === "open" && q.holds; }));
+  };
+  HP.questions = function (run) {
+    return HP.artifacts("question").filter(function (q) {
+      return !run || (q.runs || []).some(function (l) { return l.run === run.id; });
+    });
+  };
+  /* The flows a journey was written for in this way: its steps say what the job is. */
+  HP.guided = function (run) {
+    return (((HP.process(run.process) || {}).steps) || []).some(function (s) { return s.job; });
+  };
+
+  /* Where a flow is, in words. A journey may name its steps by what is reached ("names": "reached"): then the
+     step it is at isn't reached yet, and saying "Agreed" would claim a yes nobody gave. A step that "stays"
+     open (Live) is reached as soon as the flow is at it. */
+  HP.where = function (run) {
+    var now = HP.stepOf(run), steps = run.steps || [];
+    if (run.band === "finished") return { text: "Finished", reached: "Finished", next: null };
+    if (!now) return { text: run.state, reached: run.state, next: null };
+    if ((HP.process(run.process) || {}).names !== "reached" || HP.stepDef(run, now.id).stays) {
+      return { text: now.name, reached: now.name, next: null };
+    }
+    var before = steps.slice(0, steps.indexOf(now)).filter(function (s) { return s.band === "finished"; }).pop();
+    var reached = before ? before.name : "Not begun";
+    return { text: reached + ", next: " + now.name.toLowerCase(), reached: reached, next: now.name };
+  };
+
+  /* A small row of boxes, one for each step: done, now, to come. */
+  HP.track = function (run) {
+    var now = HP.stepOf(run), label = HP.where(run).text;
+    return HP.el("span", { "class": "track" }, [HP.el("span", { "class": "track-boxes", "aria-hidden": "true" },
+      (run.steps || []).map(function (s) {
+        return HP.el("i", { "class": s.band === "finished" ? "track-done" : s === now ? "track-now" : "track-next" });
+      })), " ", label, (run.rounds || []).length ? ", round " + (run.rounds.length + 1) : ""]);
+  };
+
+  /* What to ask an assistant for, to work on a flow. Files are named, never copied into it. */
+  HP.brief = function (run, question) {
+    var up = HP.above(run), def = HP.stepDef(run, run.step), text = [];
+    var journey = (HP.process(run.process) || {}).name || run.process;
+    text.push("Work on the flow \u201c" + run.title + "\u201d (" + journey.toLowerCase() +
+      (up.length ? ", inside \u201c" + up[up.length - 1].title + "\u201d" : "") + ").");
+    var where = HP.where(run);
+    text.push("It is at: " + where.reached + "." + (where.next ? " Next: " + where.next + "." : "") + (def.done_when ? "\nThat is done when: " + def.done_when + "." : ""));
+    if (question) text.push("Start with this question: " + question.title);
+    else if (def.job) text.push("The job: " + def.job + ".");
+    var open = HP.questions(run).filter(function (q) { return q.state === "open" && q !== question; });
+    if (open.length) text.push((question ? "Also open:" : "Open questions:") + open.slice(0, 5).map(function (q) { return "\n- " + q.title; }).join("") +
+      (open.length > 5 ? "\n- and " + (open.length - 5) + " more" : ""));
+    var files = [];
+    [run].concat(up.slice().reverse()).forEach(function (r) {
+      if (files.length) return;
+      HP.documents().forEach(function (d) {
+        if ((d.runs || []).some(function (l) { return l.run === r.id; })) files = files.concat(HP.docFiles(d));
+      });
+    });
+    if (files.length) text.push("Read first: " + files.slice(0, 4).join(", "));
+    var near = HP.lines(run).map(function (l) { return l.run.title; });
+    near = near.filter(function (t, i) { return near.indexOf(t) === i; });
+    if (near.length) text.push("Connected to: " + near.slice(0, 8).join(", "));
+    var holon = "python3 .imagineering/holon ";
+    text.push("Where it stands: " + holon + "status " + run.id);
+    text.push("When we stop, leave nothing only in the chat:\n- an answer, in the person's own words: " + holon + "answer <question id> \"<words>\" --why \"<why>\"\n- a new question: " +
+      holon + "ask " + run.id + " \"<question>\" --of <person> --why \"<why>\"\n- the step, only if it is done: " + holon + "give " + run.id + " " + run.step + " --why \"<what was done>\"\n- then say what is open and what comes next, commit and push");
+    return text.join("\n\n");
+  };
+  /* Links that open a new session with the brief filled in. Nothing is sent until the person sends it. */
+  HP.startLinks = function (text) {
+    var out = [], q = encodeURIComponent(text), path = "";
+    try { path = decodeURIComponent(window.location.pathname); } catch (e) { path = ""; }
+    var at = path.indexOf("/.imagineering/viewer/");
+    var phone = /Android|iPhone|iPad/.test(window.navigator ? window.navigator.userAgent : "");
+    if (!phone && !bundle && window.location.protocol === "file:" && at > 0) {
+      out.push(["Start in the Claude app", "claude://code/new?folder=" + encodeURIComponent(path.slice(0, at)) + "&q=" + q]);
+    }
+    if (HP.holon().github && (phone || !out.length)) {
+      out.push(["Start in the cloud", "https://claude.ai/code/new?repo=" + HP.holon().github + "&q=" + q]);
+    }
+    return out;
+  };
+  HP.startBox = function (run, question) {
+    var text = HP.brief(run, question);
+    return HP.el("div", { "class": "start" }, [
+      HP.el("div", { "class": "start-buttons" }, HP.startLinks(text).map(function (l) {
+        return HP.el("a", { "class": "button", href: l[1] }, l[0]);
+      }).concat([HP.copyButton("Copy the prompt", text)])),
+      HP.el("details", {}, [HP.el("summary", {}, "Read the prompt"), HP.el("p", { "class": "start-text" }, text)])
+    ]);
+  };
+  /* One question: open ones with what is proposed, answered ones with the words that were said. */
+  HP.questionCard = function (q, run, plain) {
+    var open = q.state === "open", card = HP.el("div", { "class": "card" + (open ? " ask-open" : ""), id: q.id }, [
+      HP.el("p", { "class": "question" }, q.title)]);
+    if (q.body) card.appendChild(HP.el("div", { "class": "prose", html: HP.md(q.body) }));
+    if (open) {
+      if ((q.options || []).length) card.appendChild(HP.el("ul", {}, q.options.map(function (o) { return HP.el("li", {}, o); })));
+      card.appendChild(HP.el("p", { "class": "muted" }, [(q.asked ? "Asked of " + HP.person(q.asked) : "Nobody has been asked") +
+        (q.asked_on ? ", " + HP.date(q.asked_on) : "") + "." + (q.holds ? " " : ""),
+        q.holds ? HP.el("span", { "class": "owed" }, "Holds this back.") : ""]));
+      if (run && !plain) card.appendChild(HP.startBox(run, q));
+    } else {
+      if (q.answer) card.appendChild(HP.el("div", { "class": "answer", html: HP.md(q.answer) }));
+      card.appendChild(HP.el("p", { "class": "muted" }, (q.state === "dropped" ? "No longer needed" : HP.person(q.answered_by) + " answered") +
+        (q.answered_on ? ", " + HP.date(q.answered_on) : "") + "."));
+    }
+    return card;
+  };
+  /* The shapes these parts need, in the theme's own colours, so a theme made before them still shows them. */
+  HP.treeStyle = function () {
+    if (document.getElementById("hp-tree-style")) return;
+    document.head.appendChild(HP.el("style", { id: "hp-tree-style" },
+      ".track{display:inline-flex;align-items:center;gap:.5em;font-size:.88rem;color:var(--ink-soft)}" +
+      ".track-boxes{display:inline-flex;gap:3px}.track-boxes i{width:14px;height:9px;border-radius:2px;border:1px solid var(--idle)}" +
+      ".track-boxes .track-done{background:var(--finished);border-color:var(--finished)}" +
+      ".track-boxes .track-now{background:repeating-linear-gradient(135deg,var(--accent) 0 1.5px,transparent 1.5px 4px);border-color:var(--accent)}" +
+      ".start{margin:.8rem 0 0}.start-buttons{display:flex;flex-wrap:wrap;gap:.5rem}.start details{margin-top:.5rem;font-size:.92rem}" +
+      ".start summary{cursor:pointer;color:var(--ink-soft)}.start-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border-radius:6px;padding:.7rem .9rem;margin:.4rem 0 0}" +
+      ".ask-open{border-left:4px solid var(--waiting)}.crumbs{font-size:.92rem;color:var(--ink-soft)}" +
+      ".flows{list-style:none;padding:0;margin:0 0 1rem}.flows .flows{margin:0 0 0 1.05rem;border-left:2px solid var(--rule)}" +
+      ".flow-line{display:flex;gap:.2rem;align-items:center}.flow-line>a{flex:1;display:flex;flex-wrap:wrap;gap:.1rem 1rem;justify-content:space-between;padding:.5rem .6rem;text-decoration:none;color:var(--ink);border-radius:6px}" +
+      ".flow-line>a:hover{background:var(--surface)}.flow-open{border:0;background:none;color:var(--ink-soft);font-size:1.15rem;width:2.2rem;height:2.2rem;cursor:pointer}" +
+      ".flow-count{color:var(--waiting);font-size:.88rem}" +
+      ".stages{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2rem,1fr));gap:.4rem;padding:0;margin:.8rem 0 1.2rem}" +
+      ".stages a{display:block;height:100%;border-top:5px solid var(--rule);padding:.4rem .2rem;text-decoration:none;color:var(--ink-soft);font-size:.9rem;line-height:1.3}" +
+      ".stages a b{display:block;color:var(--ink)}.stages a:hover b{text-decoration:underline}.stages .stage-done{border-color:var(--finished)}.stages .stage-now{border-color:var(--accent)}.stages .stage-now b{color:var(--accent)}" +
+      "@media(max-width:640px){.stages{display:block}.stages a{border-top:0;border-left:5px solid var(--rule);padding:.35rem .7rem}}" +
+      ".graph{width:100%;height:auto;background:var(--surface);border:1px solid var(--rule);border-radius:6px}" +
+      ".graph text{font:600 15px var(--sans);fill:var(--ink);text-anchor:middle;dominant-baseline:middle}.graph rect{fill:var(--paper);stroke:var(--idle);stroke-width:1.5}" +
+      ".graph a:hover rect,.graph a:focus rect{stroke:var(--accent);stroke-width:2.5}.graph path{fill:none;stroke:var(--idle);stroke-width:1.5}.graph .graph-on{stroke:var(--accent);stroke-width:2.5}.graph .graph-off{opacity:.15}"));
+  };
+  /* What a record leaves open: the fields its kind asks for that nobody has filled in. */
+  HP.gaps = function (record) {
+    var kind = HP.catalogue().filter(function (e) { return e.kind === "type" && e.id === record.type; })[0] || {};
+    return (kind.asks || []).filter(function (a) { return !record[a[0]]; });
+  };
+  HP.madeIn = function (run, stepId) {
+    return (run.artifacts || []).map(HP.get).filter(function (a) {
+      return a && (a.runs || []).some(function (l) { return l.run === run.id && l.step === stepId; });
+    });
+  };
+  /* The steps of a flow as links to where each is on its page. */
+  HP.stages = function (run, notes) {
+    var now = HP.stepOf(run);
+    return HP.el("ol", { "class": "stages" }, (run.steps || []).map(function (s) {
+      var n = HP.questions(run).filter(function (q) {
+        return q.state === "open" && (q.runs || []).some(function (l) { return l.run === run.id && l.step === s.id; });
+      }).length;
+      var say = [s === now && run.band !== "finished" ? (HP.where(run).next ? "Next" : "Now") : s.band === "finished" ? "Done" : ""];
+      if (n) say.push(n + (n === 1 ? " open question" : " open questions"));
+      var gaps = HP.madeIn(run, s.id).filter(function (a) { return HP.gaps(a).length; }).length;
+      if (gaps) say.push(gaps + (gaps === 1 ? " gap" : " gaps"));
+      return HP.el("li", {}, HP.el("a", { "class": s.band === "finished" ? "stage-done" : s === now ? "stage-now" : null,
+        "aria-current": s === now ? "step" : null, href: HP.pages + "run.html?id=" + encodeURIComponent(run.id) + "#step-" + s.id },
+        [HP.el("b", {}, s.name), say.filter(Boolean).join(" \u00b7 ")]));
+    }));
+  };
+
   /* Who is looking: settings/me.js, else a choice remembered in this browser. */
   function meKey() { return "imagineering:me:" + (HP.holon().short || ""); }
   HP.me = function () {
@@ -488,6 +689,7 @@
       if ((run.steps || []).length && run.steps.every(function (s) { return s.band === "finished"; })) {
         wanted = wanted.concat(def.may_trigger || []);
       }
+      if (HP.guided(run)) wanted = [];  /* its journey says what the job is; the Board shows it */
       var started = (run.children || []).map(function (c) { return (HP.get(c) || {}).process; });
       wanted.filter(function (p, i) { return wanted.indexOf(p) === i && started.indexOf(p) < 0; })
         .forEach(function (p) {
@@ -715,6 +917,8 @@
     overview: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     flows: '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/>' +
       '<path d="M7.5 12H10c2.5 0 3-5 6.6-6.3"/><path d="M10 12c2.5 0 3 5 6.6 6.3"/>',
+    board: '<rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2" y="16.5" width="6" height="5" rx="1"/>' +
+      '<rect x="16" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5v4M5 16.5v-5h14v5"/>',
     chapters: '<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
     documents: '<path d="M8 4V3.5A1.5 1.5 0 0 1 9.5 2h9A1.5 1.5 0 0 1 20 3.5v13a1.5 1.5 0 0 1-1.5 1.5H18"/>' +
       '<rect x="4" y="6" width="12" height="16" rx="1.5"/><path d="M7.5 10.5h5M7.5 14h5M7.5 17.5h3"/>',
@@ -754,12 +958,13 @@
     var links = [["index.html", "Home", false, "home"], ["overview.html", "Overview", false, "overview"],
                  ["about.html", "Help", false, "help"]];
     if (HP.subProjects().some(function (s) { return s.listed; })) links.push(["projects.html", "Sub-projects", false, "projects"]);
+    if (HP.runs().some(HP.guided)) links.push(["board.html", "Board", false, "board"]);
     links.push(["run.html", "Flows", false, "flows"]);
     if (chapterRun) links.push(["chapter-comparison.html", "Chapters", false, "chapters"]);
     links.push(["documents.html", "Documents", false, "documents"],
                ["conversations.html", "Conversations", false, "conversations"],
                ["decisions.html", "Decisions", false, "decisions"], ["todos.html", "To-dos", false, "todos"]);
-    var standard = ["index.html", "overview.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
+    var standard = ["index.html", "overview.html", "board.html", "projects.html", "run.html", "chapter-comparison.html", "documents.html", "conversations.html",
                     "decisions.html", "todos.html", "activity.html", "time.html", "about.html", "records.html", "registry.html", "theme-preview.html"];
     var own = HP.ownPages().filter(function (page) {
       var name = (page.path || "").split("/").pop();

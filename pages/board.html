@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="imagineering">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board</title>
+<link rel="stylesheet" href="theme.css">
+<script src="holon-pages.js" onerror="this.onerror=null;var hpOut=function(){var p=document.createElement('p');p.setAttribute('role','alert');p.id='hp-outside';p.style.cssText='margin:0;padding:12px 16px;background:#fff3cd;color:#3d3000;font:15px/1.5 sans-serif';p.textContent='This page can\u2019t read the project\u2019s files from here. Open it in your web browser from the project folder: double-click Dashboard.html in your file manager, or paste its file:// address into your browser. App previews show the page without its folder, so it looks empty there.';document.body.insertBefore(p,document.body.firstChild)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',hpOut):hpOut()"></script>
+</head>
+<body>
+<main class="page" id="main">
+  <h1>Board</h1>
+</main>
+<script>
+HP.load(function () {
+  var E = HP.el, main = document.getElementById("main");
+  HP.masthead("board.html");
+  HP.treeStyle();
+  var flows = HP.runs().filter(HP.guided);
+  var tops = flows.filter(function (r) { var up = HP.get(r.parent); return !up || !HP.guided(up); });
+  if (!tops.length) {
+    main.appendChild(E("p", { "class": "empty" }, "Nothing here yet. The board shows flows whose journey says what the job is at each step."));
+    return;
+  }
+  function below(run) { return HP.inside(run).reduce(function (n, k) { return n + openOf(k).length + below(k); }, 0); }
+  function openOf(run) { return HP.questions(run).filter(function (q) { return q.state === "open"; }); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  /* ---- where each whole is ---- */
+  tops.forEach(function (run) {
+    main.appendChild(E("h2", { "class": "section-title" }, HP.link(run.id)));
+    main.appendChild(HP.stages(run));
+  });
+
+  /* ---- what someone can pick up now ---- */
+  var me = HP.me(), asked = HP.questions().filter(function (q) { return q.state === "open" && (!me || !q.asked || q.asked === me); });
+  asked.sort(function (a, b) { return (b.holds ? 1 : 0) - (a.holds ? 1 : 0); });
+  var ready = flows.filter(function (r) {
+    if (r.band === "finished" || HP.heldBy(r).length) return false;
+    var up = HP.get(r.parent);
+    return up && HP.guided(up) && (r.in_step || up.step) === up.step && !gotFar(up, r);
+  });
+  /* A flow has done its part for now once it has got as far as the step it is in asks for. */
+  function gotFar(up, r) {
+    var step = HP.stepOf(up, r.in_step || up.step), reach = ((step || {}).complete || {}).reach;
+    var there = reach && HP.stepOf(r, reach);
+    return !!there && there.band === "finished";
+  }
+  ready.sort(function (a, b) {
+    function rank(r) { return [r.deadline || "9999", HP.above(r).length, -(r.steps || []).filter(function (s) { return s.band === "finished"; }).length]; }
+    var x = rank(a), y = rank(b);
+    for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+    return 0;
+  });
+
+  var pick = E("section", {}, E("h2", { "class": "section-title" }, "Ready to pick up"));
+  if (!ready.length) pick.appendChild(E("p", { "class": "empty" }, "Nothing is ready: everything waits for an answer or for another flow."));
+  ready.slice(0, 3).forEach(function (r) {
+    var def = HP.stepDef(r, r.step);
+    pick.appendChild(E("div", { "class": "card" }, [
+      E("div", { "class": "item-title" }, HP.link(r.id)),
+      E("div", { "class": "item-meta" }, [HP.track(r), r.deadline ? ". Due " + HP.date(r.deadline) : ""]),
+      def.job ? E("p", {}, def.job + ".") : null, HP.startBox(r)]));
+  });
+  if (ready.length > 3) pick.appendChild(E("p", { "class": "muted" }, plural(ready.length - 3, "more is", "more are") + " ready, in the tree below."));
+  main.appendChild(pick);
+
+  var ask = E("section", {}, E("h2", { "class": "section-title" }, me ? "Questions for you" : "Open questions"));
+  if (!asked.length) ask.appendChild(E("p", { "class": "empty" }, "No open questions."));
+  else ask.appendChild(E("ul", { "class": "list" }, asked.map(function (q) {
+    var run = HP.get(((q.runs || [])[0] || {}).run);
+    return E("li", { "class": "item" }, [
+      E("div", { "class": "item-title" }, E("a", { href: HP.href(run.id) + "#" + encodeURIComponent(q.id) }, q.title)),
+      E("div", { "class": "item-meta" }, [run.title, q.holds ? E("span", { "class": "owed" }, ". Holds it back") : ""])]);
+  })));
+  main.appendChild(ask);
+
+  /* ---- what is connected to what ---- */
+  var NS = "http://www.w3.org/2000/svg";
+  function S(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text) n.textContent = text;
+    return n;
+  }
+  function graph(nodes) {
+    var W = 720, H = Math.max(300, 90 + nodes.length * 42), w = 184, h = 44, at = {};
+    nodes.forEach(function (r, i) {
+      var a = -Math.PI / 2 + 2 * Math.PI * i / nodes.length;
+      at[r.id] = [W / 2 + (W / 2 - w / 2 - 14) * Math.cos(a), H / 2 + (H / 2 - h / 2 - 14) * Math.sin(a)];
+    });
+    var svg = S("svg", { "class": "graph", viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "What is connected to what" });
+    var defs = S("defs"), mark = S("marker", { id: "arrow", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto" });
+    mark.appendChild(S("path", { d: "M0 0L8 4L0 8z", style: "fill:context-stroke;stroke:none" }));
+    defs.appendChild(mark); svg.appendChild(defs);
+    function edge(a, b) {
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var k = Math.min((w / 2 + 5) / Math.abs(dx || 1e-6), (h / 2 + 5) / Math.abs(dy || 1e-6));
+      return [a[0] + dx * k, a[1] + dy * k];
+    }
+    var paths = [];
+    nodes.forEach(function (r) {
+      (r.links || []).forEach(function (l) {
+        if (!at[l.to]) return;
+        var p = edge(at[r.id], at[l.to]), q = edge(at[l.to], at[r.id]);
+        /* Bent a little, so that two flows that give to each other show two lines. */
+        var mx = (p[0] + q[0]) / 2 - (q[1] - p[1]) * 0.1, my = (p[1] + q[1]) / 2 + (q[0] - p[0]) * 0.1;
+        var line = S("path", { d: "M" + p + "Q" + [mx, my] + " " + q, "marker-end": "url(#arrow)" });
+        line.appendChild(S("title", {}, r.title + " \u2192 " + HP.get(l.to).title + (l.what ? ": " + l.what : "")));
+        paths.push([line, r.id, l.to]); svg.appendChild(line);
+      });
+    });
+    function light(id) { paths.forEach(function (p) {
+      p[0].setAttribute("class", !id ? "" : p[1] === id || p[2] === id ? "graph-on" : "graph-off"); }); }
+    nodes.forEach(function (r) {
+      var a = S("a", { href: HP.href(r.id) }), c = at[r.id];
+      a.appendChild(S("rect", { x: c[0] - w / 2, y: c[1] - h / 2, width: w, height: h, rx: 6 }));
+      a.appendChild(S("text", { x: c[0], y: c[1] + 1 }, r.title.length > 23 ? r.title.slice(0, 22) + "\u2026" : r.title));
+      ["mouseenter", "focus"].forEach(function (ev) { a.addEventListener(ev, function () { light(r.id); }); });
+      ["mouseleave", "blur"].forEach(function (ev) { a.addEventListener(ev, function () { light(null); }); });
+      svg.appendChild(a);
+    });
+    return svg;
+  }
+  tops.forEach(function (top) {
+    var kids = HP.inside(top), ids = kids.map(function (k) { return k.id; });
+    var joined = kids.filter(function (k) {
+      return HP.lines(k).some(function (l) { return ids.indexOf(l.run.id) >= 0; });
+    });
+    if (joined.length < 2) return;
+    main.appendChild(E("h2", { "class": "section-title" }, "What is connected to what"));
+    main.appendChild(E("p", { "class": "muted" }, "An arrow says that one gives something to another. Open one to read what."));
+    main.appendChild(graph(joined));
+  });
+
+  /* ---- the tree ---- */
+  function line(run, depth) {
+    var kids = HP.inside(run), li = E("li"), open = openOf(run).length;
+    var row = E("div", { "class": "flow-line" }), ul = kids.length ? E("ul", { "class": "flows" }) : null;
+    if (ul) {
+      ul.hidden = depth > 0;
+      var b = E("button", { "class": "flow-open", type: "button", "aria-expanded": String(!ul.hidden),
+        "aria-label": "Show what is inside " + run.title }, ul.hidden ? "+" : "\u2212");
+      b.addEventListener("click", function () {
+        ul.hidden = !ul.hidden; b.textContent = ul.hidden ? "+" : "\u2212"; b.setAttribute("aria-expanded", String(!ul.hidden));
+      });
+      row.appendChild(b);
+      kids.forEach(function (k) { ul.appendChild(line(k, depth + 1)); });
+    }
+    row.appendChild(E("a", { href: HP.href(run.id) }, [
+      E("span", {}, [run.title, open ? E("span", { "class": "flow-count" }, " " + plural(open, "open question", "open questions")) : "",
+        kids.length ? E("span", { "class": "muted" }, " \u00b7 " + kids.length + " inside" +
+          (below(run) ? ", with " + plural(below(run), "open question", "open questions") : "")) : ""]), HP.track(run)]));
+    li.appendChild(row);
+    if (ul) li.appendChild(ul);
+    return li;
+  }
+  main.appendChild(E("h2", { "class": "section-title" }, "Everything, as a tree"));
+  main.appendChild(E("ul", { "class": "flows" }, tops.map(function (t) { return line(t, 0); })));
+});
+</script>
+</body>
+</html>

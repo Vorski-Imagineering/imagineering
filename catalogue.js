@@ -777,6 +777,14 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "type",
+  "id": "question",
+  "name": "Question",
+  "purpose": "Something a flow needs an answer to",
+  "maturity": "draft",
+  "made_by": []
+},
+{
+  "kind": "type",
   "id": "questionnaire",
   "name": "Questionnaire",
   "purpose": "A set of questions put to several people",

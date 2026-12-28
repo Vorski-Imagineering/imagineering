@@ -14,7 +14,7 @@ from holonlib import check
 PAGES = PLUGIN / "pages"
 EXPECTED = {"theme-preview.html", "index.html", "activity.html", "run.html", "documents.html", "about.html",
             "chapter-comparison.html", "records.html", "conversations.html", "decisions.html", "todos.html",
-            "time.html", "projects.html", "overview.html"}
+            "time.html", "projects.html", "overview.html", "board.html"}
 # Words people see: a run is a "process", an artifact a "document" (the data keeps run and artifact).
 INTERNAL_WORDS = re.compile(r"\b(runs?|artifacts?|registry)\b", re.I)
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
@@ -55,7 +55,7 @@ class PagesTest(unittest.TestCase):
     def test_menu_uses_plain_names(self):
         js = (PAGES / "holon-pages.js").read_text(encoding="utf-8")
         labels = re.findall(r'\["[a-z-]+\.html", "([^"]+)"(?:, (?:false|true), "[a-z-]+")?\]', js)
-        self.assertEqual(labels, ["Home", "Overview", "Help", "Sub-projects", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
+        self.assertEqual(labels, ["Home", "Overview", "Help", "Sub-projects", "Board", "Flows", "Chapters", "Documents", "Conversations", "Decisions",
                                   "To-dos", "History", "Time"])
 
     def test_overview_shows_six_sections_in_order(self):
@@ -321,6 +321,33 @@ class PagesTest(unittest.TestCase):
         text = (PAGES / "documents.html").read_text(encoding="utf-8")
         self.assertIn('type="search"', text)
         self.assertIn("HP.folderTree(", text)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_a_flow_says_where_it_is_what_holds_it_and_what_to_ask_for(self):
+        steps = [{"id": "draft", "name": "Drafted", "job": "Draft it"},
+                 {"id": "agree", "name": "Agreed", "job": "Go through it", "done_when": "Someone said yes"},
+                 {"id": "live", "name": "Live", "job": "Review it", "stays": True}]
+
+        def flow(name, at, **more):
+            ids = [s["id"] for s in steps]
+            return dict({"id": "d:run/" + name, "title": name.upper(), "process": "life", "band": "waiting", "step": at,
+                         "steps": [{"id": s["id"], "name": s["name"], "band": "finished" if i < ids.index(at) else "waiting"}
+                                   for i, s in enumerate(steps)]}, **more)
+        runs = [flow("a", "agree", links=[{"kind": "waits-for", "to": "d:run/b", "step": "agree"},
+                                          {"kind": "hands-to", "to": "d:run/c", "what": "a need"}]),
+                flow("b", "agree", parent="d:run/a"), flow("c", "live", parent="d:run/b")]
+        question = {"id": "d:question/q", "type": "question", "title": "Why?", "state": "open", "holds": True,
+                    "runs": [{"run": "d:run/a", "step": "agree"}]}
+        store = {"holon": [{"short": "d", "types": ["question"]}], "runs": runs, "artifacts/question": [question],
+                 "catalogue": [{"kind": "process", "id": "life", "name": "A life", "names": "reached", "steps": steps}]}
+        out = self.run_hp("(()=>{const s=" + json.dumps(store) + ";for(const k in s)ctx.window.HOLON.data(k,s[k]);"
+                          "const g=i=>HP.get('d:run/'+i);return [HP.where(g('a')).text,HP.where(g('c')).text,"
+                          "HP.heldBy(g('a')).map(x=>x.id),HP.above(g('c')).map(x=>x.id),"
+                          "HP.lines(g('c')).map(l=>[l.kind,l.what,l.out]),HP.brief(g('a'))]})()")
+        self.assertEqual(out[:5], ["Drafted, next: agreed", "Live", ["d:run/b", "d:question/q"], ["d:run/a", "d:run/b"],
+                                   [["hands-to", "a need", False]]])
+        for part in ("It is at: Drafted. Next: Agreed.", "Someone said yes", "- Why?", "give d:run/a agree"):
+            self.assertIn(part, out[5])
 
     @unittest.skipUnless(shutil.which("node"), "needs node")
     def test_safe_links(self):

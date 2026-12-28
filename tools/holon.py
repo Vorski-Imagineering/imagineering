@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from holonlib import artifacts, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, queries, release, runs, site, subprojects, sync, timelog  # noqa: E402
+from holonlib import artifacts, bundle, catalogue, check, decisions, docpage, grow, layout, log, merge, migrations, model, packs, queries, questions, release, runs, site, subprojects, sync, timelog, tree  # noqa: E402
 from holonlib.datafile import DataFileError  # noqa: E402
 from holonlib.project import NotAProject, Project, Refused, find_root, init  # noqa: E402
 
@@ -193,6 +193,9 @@ def cmd_set(args):
         raise Refused(f"band must be one of: {', '.join(model.BANDS)}")
     if "evidence" in fields and fields["evidence"] not in model.EVIDENCE + (None,):
         raise Refused(f"evidence must be one of: {', '.join(model.EVIDENCE)}")
+    if ":run/" in args.id and any(k in fields for k in ("parent", "children", "links", "in_step")):
+        raise Refused("where a flow sits and what it is connected to change with holon.py move and holon.py connect, "
+                      "so both ends stay right")
     if "state" in fields and "band" not in fields:
         if record.get("type") == decisions.TYPE and fields["state"] in model.DECISION_STATES:
             fields["band"] = model.DECISION_STATES[fields["state"]]
@@ -453,13 +456,90 @@ def cmd_start_run(args):
     outline = parse_value(args.outline) if args.outline else None
     run = runs.start_run(project, args.process, args.title, split_ids(args.participants), who, need_why(args),
                          slug=args.slug, deadline=args.deadline, parent=args.parent, outline=outline,
-                         responsible=args.lead)
+                         responsible=args.lead, in_step=args.in_step)
     print(run["id"])
+
+
+def cmd_move(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    if bool(args.into) == args.top:
+        raise Usage("say where: --into <flow>, or --top")
+    run = project.require(args.run, "run")
+    before = [run.get("parent"), run.get("in_step")]
+    tree.move(project, run, args.into, step=args.step)
+    project.save()
+    project.log(who, "moved", [i for i in (args.run, args.into, before[0]) if i], why,
+                change={"parent": [before[0], run.get("parent")], "in_step": [before[1], run.get("in_step")]})
+    print(f"{args.run} is now " + (f"inside {args.into}" + (f", step {args.step}" if args.step else "")
+                                   if args.into else "at the top") + ".")
+
+
+def cmd_connect(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    run = project.require(args.run, "run")
+    before = list(run.get("links") or [])
+    if args.remove:
+        tree.disconnect(run, args.kind, args.to)
+    else:
+        tree.connect(project, run, args.kind, args.to, what=args.what, step=args.step)
+    project.save()
+    project.log(who, ("disconnected" if args.remove else "connected"), [args.run, args.to], why,
+                change={"links": [before, run.get("links") or []]})
+    print(f"{args.run} {'no longer ' if args.remove else ''}{args.kind} {args.to}")
+
+
+def cmd_tree(args):
+    project = Project.find(args.root)
+    print("\n".join(tree.lines(project, args.run)) or "No flows yet.")
+
+
+def cmd_ask(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    record = questions.ask(project, args.run, args.question, of=args.of or who, step=args.step, body=args.body,
+                           options=args.option, holds=args.holds, slug=args.slug)
+    project.save()
+    project.log(who, "asked", [record["id"], args.run], why)
+    print(record["id"])
+
+
+def cmd_answer(args):
+    project = Project.find(args.root)
+    who = log.who_am_i(project.root, args.who)
+    why = need_why(args)
+    text = sys.stdin.read().strip() if args.answer == "-" else args.answer
+    record, change = questions.answer(project, args.question, text, by=args.by, drop=args.drop)
+    project.save()
+    project.log(who, record["state"], [record["id"]] + [l["run"] for l in record["runs"]], why, change=change)
+    print(f"{record['id']}: {record['state']}")
+
+
+def cmd_add_journeys(args):
+    root = find_root(args.root or ".")
+    who = log.who_am_i(root, args.who)
+    why = need_why(args)
+    name, added = packs.add(root, args.folder)
+    copy = (root / ".imagineering" / "plugin-catalogue.js").is_file()
+    catalogue.write_project_catalogue(root, None if copy else sync.running_plugin())
+    project = Project(root)
+    project.log(who, "added journeys from " + name, [project.holon.get("id") or project.short], why)
+    print(f"From {name}: " + ", ".join(added))
 
 
 def cmd_step(args):
     project = Project.find(args.root)
     who = log.who_am_i(project.root, args.who)
+    if args.again:
+        if args.band or args.state or args.ask:
+            raise Usage("--again goes back to the step; give it alone")
+        run = runs.go_back(project, args.run, args.step, who, need_why(args))
+        print(f"{args.run}: back at {tree.step_name(run)!r}; this step and the later ones are to be done again")
+        return
     run = runs.open_step(project, args.run, args.step, who, need_why(args), state=args.state, band=args.band,
                          ask=split_ids(args.ask), asked=args.asked, due=args.due)
     print(f"{args.run}: {run['state']}")
@@ -509,6 +589,10 @@ def cmd_waiting(args):
     lines += [f"- To-do: {t['title']} ({t['person'] or 'no owner'}"
               + (f", due {t['due']}" if t["due"] else "") + (", OVERDUE" if t["overdue"] else "") + f")  [{t['id']}]"
               for t in todos]
+    asked = questions.open_ones(project, person=args.person)
+    lines += [f"- Question{' (holds ' + q['run_title'] + ' back)' if q['holds'] and q['run_title'] else ''}: "
+              f"{q['title']} ({q['person'] or 'no one asked'})  [{q['id']}]" for q in asked]
+    todos += asked
     if not getattr(args, "sub_projects", False):
         show(args, items + todos, lines)
         return
@@ -1146,7 +1230,8 @@ def build_parser():
     p.add_argument("--lead", help="the person who leads the flow (METIS's responsible); defaults to whoever starts it")
     p.add_argument("--slug")
     p.add_argument("--deadline", help="YYYY-MM-DD")
-    p.add_argument("--parent", help="the run that suggested this one")
+    p.add_argument("--parent", help="the flow this one is inside")
+    p.add_argument("--in-step", help="the step of the parent it is part of")
     p.add_argument("--outline", help="JSON list of {id, heading, points, step}")
     p.set_defaults(func=cmd_start_run)
 
@@ -1158,7 +1243,52 @@ def build_parser():
     p.add_argument("--ask", help="person ids to ask, comma separated; someone who already gave is asked again")
     p.add_argument("--asked", help="what they are asked for")
     p.add_argument("--due", help="YYYY-MM-DD")
+    p.add_argument("--again", action="store_true",
+                   help="go back to this step: it and every later one is done again (a new round)")
     p.set_defaults(func=cmd_step)
+
+    p = sub.add_parser("move", parents=[common], help="put a flow inside another one, or at the top")
+    p.add_argument("run")
+    p.add_argument("--into", help="the flow it goes inside")
+    p.add_argument("--step", help="the step of that flow it is part of")
+    p.add_argument("--top", action="store_true", help="inside no other flow")
+    p.set_defaults(func=cmd_move)
+
+    p = sub.add_parser("connect", parents=[common], help="draw a line between two flows (waits-for holds work back)")
+    p.add_argument("run")
+    p.add_argument("kind", choices=tree.KINDS)
+    p.add_argument("to")
+    p.add_argument("--what", help="what passes between them, in a few words")
+    p.add_argument("--step", help="with waits-for: only until the other flow has finished this step")
+    p.add_argument("--remove", action="store_true")
+    p.set_defaults(func=cmd_connect)
+
+    p = sub.add_parser("tree", parents=[common], help="the flows inside each other")
+    p.add_argument("run", nargs="?")
+    p.set_defaults(func=cmd_tree)
+
+    p = sub.add_parser("ask", parents=[common], help="write down a question a flow needs answered")
+    p.add_argument("run")
+    p.add_argument("question")
+    p.add_argument("--of", help="the person asked (default: you)")
+    p.add_argument("--step", help="the step it belongs to (default: where the flow is)")
+    p.add_argument("--body", help="why it matters, and what you propose")
+    p.add_argument("--option", action="append", help="one possible answer; repeat for more")
+    p.add_argument("--holds", action="store_true", help="the flow can't go on without the answer")
+    p.add_argument("--slug")
+    p.set_defaults(func=cmd_ask)
+
+    p = sub.add_parser("answer", parents=[common], help="write down a question's answer, in the person's own words")
+    p.add_argument("question")
+    p.add_argument("answer", nargs="?", help="their words; - reads them from standard input")
+    p.add_argument("--by", help="who answered (default: the person asked)")
+    p.add_argument("--drop", action="store_true", help="no longer needed")
+    p.set_defaults(func=cmd_answer)
+
+    p = sub.add_parser("add-journeys", parents=[common],
+                       help="add (or refresh) the journeys and kinds of record another plugin brings")
+    p.add_argument("folder", help="its folder, holding pack.json, processes/ and types/")
+    p.set_defaults(func=cmd_add_journeys)
 
     p = sub.add_parser("give", parents=[common], help="record a person's part in a step")
     p.add_argument("run")

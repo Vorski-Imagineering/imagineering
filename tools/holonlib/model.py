@@ -16,7 +16,7 @@ LINK_ROLES = ("starts", "drafts", "reviews", "revises", "uses", "made", "used")
 #: Where a decision stands (its state), and the band each state goes with.
 DECISION_STATES = {"agreed": "finished", "proposed": "active", "superseded": "finished"}
 #: Fields that hold a calendar date (YYYY-MM-DD) when they are set.
-DATE_FIELDS = ("decided_on", "held_on")
+DATE_FIELDS = ("decided_on", "held_on", "asked_on", "answered_on")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 PART = r"[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -26,7 +26,7 @@ ORDER = {
     "holon": ["name", "short", "kind", "description", "parent", "children", "github", "types",
               "plugin_version", "schema_version", "migrations", "document_folders"],
     "run": ["id", "process", "title", "state", "band", "step", "started", "started_by", "responsible", "deadline",
-            "participants", "outline", "steps", "artifacts", "parent", "children"],
+            "participants", "outline", "steps", "artifacts", "parent", "in_step", "children", "links", "rounds"],
     "step": ["id", "name", "state", "band", "complete", "people"],
     "part": ["person", "asked", "due", "done", "given", "artifact", "note"],
     "artifact": ["id", "type", "title", "state", "band", "body", "files", "runs", "outline", "evidence",

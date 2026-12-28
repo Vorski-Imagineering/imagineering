@@ -193,6 +193,8 @@ def suggest(project):
                 wanted += step_defs.get(step["id"], {}).get("may_trigger", [])
         if run.get("steps") and all(s.get("band") == "finished" for s in run["steps"]):
             wanted += definition.get("may_trigger", [])
+        if any(s.get("job") for s in step_defs.values()):
+            wanted = []  # its journey says what the job is at each step; the Board shows it
         started = {(project.get(c) or {}).get("process") for c in run.get("children") or []}
         for process_id in dict.fromkeys(wanted):
             if process_id in started:
