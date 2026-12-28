@@ -303,10 +303,15 @@ def _marked_lines(root, old, new):
     return "@@ -0,0 +1 @@\n" + "\n".join("+" + line for line in text.split("\n"))
 
 
-def _tree_without_replaced_links(root):
-    """The tree of what is staged, less the ordinary files that replace a symbolic link; None when there are none.
-    Git calls that a change of type (T), which STAGED leaves out. Against this tree each is a new file instead, and
-    nothing else is in the diff."""
+# The changes of type (Git's T, which STAGED leaves out) that are read as a new file is, as the first three digits
+# of the old and the new mode: 100 is an ordinary file, 120 a symbolic link, 160 a submodule. A change to a
+# submodule leaves nothing to read. A submodule replaced by a link is not read.
+READ_AS_NEW = ((b"120", b"100"), (b"100", b"120"), (b"160", b"100"))
+
+
+def _tree_without_replacements(root):
+    """The tree of what is staged, less the files and links of a change in READ_AS_NEW; None when there are none.
+    Against this tree each is a new file or link instead, and nothing else is in the diff."""
     def git(*args, **kwargs):
         return subprocess.run(["git", "-C", str(root), *args], stdout=subprocess.PIPE, check=True, **kwargs).stdout
 
@@ -314,7 +319,7 @@ def _tree_without_replaced_links(root):
     removals = b""
     for change, path in zip(changes[::2], changes[1::2]):
         old_mode, mode, _, blob, _ = change.split(b" ")
-        if old_mode == b":120000" and mode.startswith(b"100"):
+        if (old_mode[1:4], mode[:3]) in READ_AS_NEW:
             removals += b"0 " + b"0" * len(blob) + b"\t" + path + b"\0"
     if not removals:
         return None
@@ -328,7 +333,7 @@ def scan_staged(root):
     """(findings, long_line_paths): the paths where an added line over LONG_LINE characters held a finding."""
     allow = load_allow(root)
     findings, long_line_paths = _scan_index(root, allow)
-    tree = _tree_without_replaced_links(root)
+    tree = _tree_without_replacements(root)
     if tree:
         found, long_lines = _scan_index(root, allow, (tree,), errors="replace")
         findings += found

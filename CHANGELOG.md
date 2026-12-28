@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 28 December 2026: the commit guard reads a link that replaces a file, and a file that replaces a submodule (#157)
+
+- When an ordinary file in the project is replaced by a symbolic link, the guard now checks the link's target and
+  its name, like any new link. When a submodule is replaced by an ordinary file, it checks the whole new file and
+  its name, like any new file. Before, it read neither, so a password or an email address in one was committed
+  without a word.
+- Nothing the guard refused before passes now. A clean link or file still commits without a message, unless its
+  name marks it as holding secrets or settings (such as `.env`), or a converter or diff program set in
+  `.gitattributes` fails on it. Both already stop a new link or file.
+- Projects need no sync: the guard runs from the plugin.
+
 ## 26 December 2026: the commit guard reads a file that replaces a symbolic link (#153)
 
 - When a link in the project (a symbolic link) is replaced by an ordinary file, the guard now checks the whole
