@@ -591,6 +591,85 @@ class StagedTest(unittest.TestCase):
             self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
             git(self.repo, "rm", "-qf", ".gitattributes")
 
+    def commit_submodule(self, name):
+        # A submodule's commit is not in this repository.
+        git(self.repo, "update-index", "--add", "--cacheinfo", "160000," + "1" * 40 + "," + name)
+        git(self.repo, "commit", "-qm", "a submodule")
+
+    def replace_with_link(self, name, target):
+        (self.repo / name).unlink()
+        (self.repo / name).symlink_to(target)
+        git(self.repo, "add", "-f", name)
+        self.assert_type_changed(name)
+
+    def replace_submodule(self, name, data):
+        git(self.repo, "update-index", "--force-remove", name)
+        self.stage_bytes(name, data)
+        self.assert_type_changed(name)
+
+    def assert_type_changed(self, name):
+        changed = git(self.repo, "diff", "--cached", "--name-status", "--", name).stdout
+        self.assertEqual(changed, "T\t" + name + "\n")
+
+    def assert_refused_once_at(self, where):
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  " + where + "  email", result.stderr)
+        self.assertIn("1 possible sensitive item(s)", result.stderr)
+
+    def test_a_link_that_replaces_a_file_is_scanned(self):
+        # #157: a new link with this target was refused, and one that replaced a file was not read.
+        for name, before in (("a.md", "plain\n"), ("b.md", EMAIL)):  # the second holds the very text of the target
+            with self.subTest(name):
+                (self.repo / name).write_text(before, encoding="utf-8")
+                git(self.repo, "add", name)
+                git(self.repo, "commit", "-qm", "a file")
+                self.replace_with_link(name, EMAIL)
+                self.assert_refused_once_at(name + ":1")
+                self.stage(".gitattributes", "* -diff\n")
+                self.assert_refused_once_at(name + ":1")
+                git(self.repo, "rm", "-qf", ".gitattributes")
+                git(self.repo, "commit", "-qm", "a link")
+
+    def test_a_file_that_replaces_a_submodule_is_scanned(self):
+        self.commit_submodule("sub")
+        self.replace_submodule("sub", ("plain\nmail " + EMAIL + "\n").encode())
+        self.assert_refused_once_at("sub:2")
+        self.stage(".gitattributes", "* -diff\n")
+        self.assert_refused_once_at("sub:2")
+
+    def test_a_settings_name_that_replaces_another_type_is_refused(self):
+        (self.repo / ".env").write_text("A=1\n", encoding="utf-8")
+        git(self.repo, "add", "-f", ".env")
+        git(self.repo, "commit", "-qm", "a file")
+        self.commit_submodule("sub/.env")
+        self.replace_with_link(".env", "old.md")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  .env  file that holds secrets", result.stderr)
+        git(self.repo, "commit", "-qm", "a link")
+        (self.repo / "sub").mkdir()
+        self.replace_submodule("sub/.env", b"A=1\n")
+        result = self.scan()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  sub/.env  file that holds secrets", result.stderr)
+
+    def test_a_clean_link_that_replaces_a_file_commits(self):
+        self.replace_with_link("old.md", "new.md")  # the file held an email address, which is only taken away
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+        self.stage(".gitattributes", "* -diff\n")
+        self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+
+    def test_a_clean_file_that_replaces_a_submodule_commits(self):
+        self.commit_submodule("sub")
+        for data in (b"nothing to see\n", b"caf\xe9 in Latin-1\n", b"x\0\xff\n" + ASSIGNED.encode()):
+            with self.subTest(data[:4]):
+                self.replace_submodule("sub", data)
+                self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+                self.stage(".gitattributes", "* -diff\n")
+                self.assertEqual(self.scan().returncode, 0, self.scan().stderr)
+                git(self.repo, "rm", "-qf", ".gitattributes")
+
     def test_scan_all_reports_but_passes(self):
         result = subprocess.run([sys.executable, str(TOOLS / "guard.py"), "scan-all"], cwd=self.repo,
                                 capture_output=True, text=True)
