@@ -13,7 +13,7 @@ kept: the plugin holds the one copy; a project overrides it only by writing .ima
    our current story, how we sound and the words we use. If its front matter still says `status: template`,
    the project has no voice yet: write from this prompt alone, and offer once to build the voice with the
    `create-voice` skill.
-2. **This prompt:** the rules every project shares.
+2. **This prompt:** what goes in, and what is checked at the end. Every project shares it.
 3. **The prompt for the format:** `writing-article`, `writing-report-section`, `writing-one-pager` or
    `writing-social-post`. For a channel, its own prompt: `build-in-public` (and what never goes in a public
    post), `linkedin-article`, `team-update`, `team-emails`.
@@ -21,87 +21,51 @@ kept: the plugin holds the one copy; a project overrides it only by writing .ima
 Where they differ, the more specific one wins: the format prompt over this one, and the project's voice over
 both on who we are, our story and our words.
 
-## How to write
+## Before: is enough there?
 
-1. **Open with the idea,** in one strong sentence.
-2. **Ground it in a real moment from our own work.** Use only facts from the sources you were given. If you
-   need a fact you don't have, leave a marked gap like [FACT NEEDED: …] rather than inventing one.
-3. **Say what it means** for a reader like the ones the voice says we serve.
-4. **End on a conclusion that adds value** for the reader, or an invitation. Never on a summary, and never on
-   a line written for its sound.
+- **The author's own words, whole:** a voice note, a talk, a chat, notes, a raw draft. Never a summary of them. For
+  a text in one person's name, also two or three texts that person wrote; write down what they do every time (how
+  they begin, how they end, a joke their readers wait for) and keep it. With none of the author's own words, ask
+  for two minutes of them talking about one thing that happened. Don't write "I" for somebody who hasn't spoken.
+- **The sources,** in the original. Use only facts from them.
+- **The reader:** who, where they meet the text, what they can do or decide when they have read it.
 
-- Tell achievements as achievements: what we did, and what it made possible.
-- Lead with purpose and the change people feel; give mechanism only when the reader needs it.
-- Ambitions are ambitions, not promises: no dates or numbers nobody chose. Never claim a future step as done.
-- Numbers come from the record, with their date. Never round up.
+## Write it as well as you can
+
+There are no rules of style here, on purpose. In blind tests (29 December 2026) drafts written under the page of
+rules that stood here lost to drafts written without it. How this project sounds is in its voice. How a person
+sounds is in that person's own texts, and those win.
+
+- Keep each format's length and what must be in it. Its order is a suggestion.
 - Use the project's words (journey, flow, members, document), and explain any of them the reader may not know.
-
-## Sentences and paragraphs
-
-A reader should be able to follow the reasoning from the first sentence of a paragraph to the last without
-filling any gaps. These rules keep the prose doing that, and keep out the habits that make writing sound
-machine-made.
-
-1. **Build a cause-to-effect chain.** Each sentence follows from the one before it: it explains it, shows its
-   consequence or gives its example. A paragraph is never a collection of standalone statements.
-2. **End each paragraph on a point.** The last sentence concludes something the reader can use: what follows,
-   what to do, what it means. It does not restate the paragraph.
-3. **No redefinitions.** "It's not X. It's Y." sets up a claim nobody made in order to knock it down. Say what
-   the thing is and what it does.
-4. **No pseudo-profound fragments.** Short sentences are welcome when they carry information. A fragment
-   written to sound reflective ("Teams don't fail. They fade.") is cut or turned into a full claim.
-5. **No rhetorical parallelism.** No triplets or repeated rhythms for effect ("We listen. We learn. We
-   grow."). A list of things that are genuinely parallel is fine; a sentence built for its cadence is not.
-6. **No fragment questions.** "The result? Momentum." becomes a statement. One real question that invites the
-   reader's answer may close a piece.
-7. **No signposting.** Never announce that the important part is coming ("here's the key takeaway", "let that
-   sink in"); write it so the reader sees that it is.
-8. **No "most X can't Y".** A sweeping claim about what most teams or people do is a straw man the reader
-   can't check. Start from what we saw.
-9. **Concrete, not abstract.** Name the person, the moment, the number or the action. "Unlock collective
-   intelligence" says nothing; "three of us agreed the plan in twenty minutes" says something.
-10. **Plain words over noun stacks.** Use a verb or a real adjective instead of piling nouns together. "Team
-    meeting" is fine; "collaboration momentum tracking layer" is not.
-11. **No vague quantifiers.** Not most, mainly, mostly, many, few, some, several, a lot, lots, much, far more,
-    often, usually, very, really, quite, almost, around. Give the number, the name or the example; if you
-    don't know it, find it or leave a [FACT NEEDED] gap; if no number applies, say the thing plainly without
-    the qualifier.
-12. **Stay in the argument.** Don't switch into instructions halfway through ("Start with…", "Try this:").
-    Instructions belong in a how-to piece, or in a closing invitation.
-
-> **Before:** Our agent isn't a tool. It's a teammate. The difference? Everything.
->
-> **After:** Our agent takes on the follow-ups and the record-keeping that used to eat our evenings, which gives
-> each of us that time back for the work we came together to do.
-
-> **Before:** We started in March. In June we ran our first workshop. By the autumn the plan took shape.
->
-> **After:** We started in March without a shared plan, so our first workshop in June was spent agreeing who
-> would own what. Once that was clear, the plan came together in the four weeks that followed, which is why
-> the autumn went into building rather than talking.
-
-## Paragraphs, lists and headings
-
-- **Paragraphs:** two to five sentences that form one chain of reasoning. No one-line paragraphs for effect.
-- **Lists:** only for things that really are parallel and short. If the items need "because", write a
-  paragraph.
-- **Headings** say the point, not the topic ("Momentum needs memory", not "Memory").
-- **Bold:** one thesis sentence per section at most.
+- Use headings only where the author, the format or a long practical text needs them.
 
 ## Don't
 
 - Tech-spec detail the reader didn't ask for: where a tool lives, what it stores, how it is wired.
-- Defensive or hedged lines ("we make no claim that…", "perhaps… maybe…"). State what we believe, once.
 - Hype: revolutionise, game-changing, unlock, leverage, seamless, platform, solution.
 - Clients, prospects or money, private conversations, or contact details, unless the voice or the author says
   they are public.
 
 ## Before you hand it over
 
-Read it as one of the people we serve would. Does it make them want to work this way, and with us? If a
-sentence only informs, make it matter or cut it. Then go through the voice's checklist, and check: each
-sentence follows from the one before; each paragraph ends on a point; no sentence is there only for its
-rhythm (a fragment, a triplet, a "not X, but Y", a signpost, a rhetorical question); no vague quantifier.
+Go through the finished text sentence by sentence, with the sources beside you.
 
-Under the draft, list every fact you used and where it came from, every [FACT NEEDED] gap, and which prompts
-you followed (for example: voice, writing, writing-article).
+**Put right at once:** a fact no source holds (leave a marked gap, [FACT NEEDED: …]); a number without its date or
+rounded up; a plan told as done, or an ambition told as a promise; a quote that isn't word for word; a doubt that got
+lost (about, almost, most, I think, in one place). A word that limits a claim stays: cutting it makes the claim false.
+
+**Keep it, and ask:** every belief, feeling, reason, conclusion, promise or piece of advice the author never gave.
+Some of these make the text good. Only the author can say whether it is true of them.
+
+**Hand over** the text, and under it:
+
+```
+Is this yours? Yes or no:
+1. "the sentence, word for word" (without it: the text goes on with "…")
+I chose between: facts that didn't agree, and which I took
+Facts and where they are from, and every [FACT NEEDED] gap
+Whose yes is needed: …
+```
+
+Every such sentence is on the list, also the small ones. Nothing goes out before the author has answered it.

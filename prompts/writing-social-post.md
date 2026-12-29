@@ -13,22 +13,13 @@ is public: the `build-in-public` prompt's "What never goes in a public post" app
 **Inputs you will be given:** the article or moment it comes from, the author whose voice it is in, the link,
 and the platform.
 
-**Shape (LinkedIn: 80 to 150 words):**
+**What must be in it (LinkedIn: up to 250 words):**
 
-- **First line:** the hook. The single most surprising or useful idea, in under 15 words. It must work on its
-  own, because it is the only line shown before "see more".
-- **Two or three short lines:** one real moment from our work and what it taught us.
-- **One line for the reader:** what this means for one of the people we serve.
-- **Close:** the link, with a plain invitation ("The full piece:", "We wrote up what we learned:"). Or a real
-  question, if we want answers.
-
-**Rules:**
-
-- Written in the author's voice, first person, as something they would say themselves.
-- One idea per post. If there are two, write two posts.
-- No hashtag walls: two at most, only if they help people find it.
-- No emoji chains, no "Excited to announce", no "Thoughts?".
-- No hype words, no tech spec, no hedging.
+- **The first line** works on its own, because it is the only one shown before "see more".
+- **One moment or one idea.** If there are two, write two posts.
+- **The author's voice,** first person, as something they would say themselves.
+- **A close the author means:** the link with a plain invitation, a request, or a question they want answered. Or none.
+- **Two hashtags at most,** only if they help people find it.
 - A post never says more than the article it points to.
 
 > **Before:** Excited to share our latest article on human–AI collaboration! We explore how agents can help

@@ -13,22 +13,14 @@ Load the project's voice (`python3 .imagineering/holon prompt voice`) and the `w
 draft), and any sources. Keep the author's ideas and their best phrases; your job is to make them land, not to
 replace them. If the voice has a line for this author under "Our authors", write in that register.
 
-**Shape (800 to 1,200 words):**
+**What must be in it (up to 1,200 words; the material decides, not the number):**
 
-- **Title:** states the idea, not the topic, as a plain claim. Avoid "X, Not Y" and "X Isn't Y" titles; they
-  set up a claim nobody made.
-- **Standfirst:** one italic sentence under the title that says why this matters now.
-- **Opening:** the idea in the first two sentences. No throat-clearing, no "In today's world…".
-- **Three or four sections,** each with a heading that states its point, and at most one bolded thesis
-  sentence.
-- **At least one moment from our own work,** told concretely, with the lesson it taught.
-- **What it means for the reader,** one of the people the voice says we serve: what they would do
-  differently on Monday.
-- **Ending:** a conclusion that adds value for the reader, or one real question that invites their answer.
-  No summary, and no line written for its sound.
+- **A title** that claims no more than the text shows, and doesn't have the shape of the last ones.
+- **One story or one idea,** and at least one moment from our own work, told concretely. With no such moment in the
+  material, ask for one.
+- **Something for the reader,** one of the people the voice says we serve: something to use, to decide or to answer.
 
 **Approval:** the author approves every word before anyone else sees it, and anyone whose idea or words appear
 approves too. Nothing is published from here. If the project has a journey for articles, follow its steps.
 
-**Hand over:** the article, then the facts and their sources, then any [FACT NEEDED] gaps, then two
-alternative titles.
+**Hand over:** the article with the list from the `writing` prompt, and two alternative titles.

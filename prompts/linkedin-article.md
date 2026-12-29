@@ -36,8 +36,8 @@ Rework this LinkedIn article draft with my comments: <comments>. Follow our Link
 ## For the assistant: the project's voice first
 
 Read `python3 .imagineering/holon prompt voice`, then `python3 .imagineering/holon prompt writing`. Who we are,
-who we serve, our current story and our words come from the voice; the sentence and paragraph rules
-from the writing prompt. This prompt adds what is particular to a LinkedIn article. If the voice's front matter still says
+who we serve, our current story and our words come from the voice; what is checked before it goes out
+comes from the writing prompt. This prompt adds what is particular to a LinkedIn article. If the voice's front matter still says
 `status: template`, the project has no voice yet: go on with the writing prompt, and offer once to build
 the voice with the `create-voice` skill.
 

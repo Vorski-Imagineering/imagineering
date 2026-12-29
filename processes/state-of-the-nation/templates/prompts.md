@@ -161,7 +161,7 @@ under "Missing voices".
 
 First load the project's voice (`python3 .imagineering/holon prompt voice`), then the `writing` and
 `writing-report-section` prompts. The voice says who we are, who we serve and what this year was for in
-our story; the writing prompts carry the sentence and paragraph rules. Where they differ from what follows,
+our story; the writing prompts say what goes in and what is checked at the end. Where they differ from what follows,
 this journey's rules win.
 
 Write the richest shared public story the members' own words allow: who we are, where we've come from, where

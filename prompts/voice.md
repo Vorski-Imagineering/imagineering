@@ -16,7 +16,7 @@ they are what the writing prompts look for. -->
 *Draft or agreed, the date, who shaped it, and the sources it was built from.*
 
 The plugin's writing prompts carry this voice into any assistant: `python3 .imagineering/holon prompt writing`
-first (the sentence and paragraph rules every project shares), then the prompt for the format
+first (what goes in, and what is checked at the end), then the prompt for the format
 (`writing-article`, `writing-report-section`, `writing-one-pager`, `writing-social-post`), or the channel
 prompt (`build-in-public`, `linkedin-article`, `team-update`, `team-emails`).
 
@@ -63,10 +63,8 @@ project's own writing.*
 
 ## Sentences and paragraphs
 
-The plugin's `writing` prompt carries the rules every project shares (a cause-to-effect chain, each
-paragraph ending on a point, no redefinitions, no pseudo-profound fragments, no rhetorical parallelism, no
-fragment questions, no signposting, no "most X can't Y", concrete over abstract, no noun stacks, no vague
-quantifiers). Write here only what this project adds or does differently, with a before and after.
+The plugin's `writing` prompt has no rules of style, on purpose. Write here only what this project does in its own
+way, each with a before and after from its own writing. A few such pairs help more than a list of what to avoid.
 
 ## Craft
 

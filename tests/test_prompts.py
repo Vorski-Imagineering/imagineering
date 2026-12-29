@@ -133,14 +133,19 @@ class VoiceTest(ProjectCase, unittest.TestCase):
                         "## Checklist before you share a draft"):
             self.assertIn(heading, text)
 
-    def test_the_writing_prompt_carries_the_shared_rules(self):
+    def test_the_writing_prompt_says_what_goes_in_and_what_is_checked_and_has_no_rules_of_style(self):
+        # 29 December 2026: blind readers preferred drafts written without the page of rules that stood here.
         text = (PLUGIN / "prompts" / "writing.md").read_text(encoding="utf-8")
-        for rule in ("cause-to-effect chain", "End each paragraph on a point", "No redefinitions",
-                     "No pseudo-profound fragments", "No rhetorical parallelism", "No fragment questions",
-                     "No signposting", "most X can't Y", "Concrete, not abstract", "noun stacks",
-                     "No vague quantifiers", "[FACT NEEDED"):
-            self.assertIn(rule, text)
+        for needed in ("## Before: is enough there?", "## Write it as well as you can", "## Before you hand it over",
+                       "Never a summary of them", "[FACT NEEDED", "Is this yours? Yes or no", "limits a claim stays"):
+            self.assertIn(needed, text)
         self.assertNotIn("EMET", text.split("\n---\n", 1)[1])  # the plugin's default names no project
+        old = ("cause-to-effect chain", "ends on a point", "End each paragraph on a point", "No vague quantifiers",
+               "sentence and paragraph rules", "No rhetorical parallelism")
+        for path in [*(PLUGIN / "prompts").glob("*.md"), PLUGIN / "skills" / "create-voice" / "SKILL.md",
+                     PLUGIN / "processes" / "state-of-the-nation" / "templates" / "prompts.md"]:
+            for phrase in old:
+                self.assertNotIn(phrase, path.read_text(encoding="utf-8"), path.name)
 
     def test_no_plugin_prompt_names_another_project(self):
         # every project gets a copy, some of them public: a prompt never names where it came from

@@ -9,9 +9,9 @@ A project's voice is `.imagineering/project/prompts/voice.md`. Every writing pro
 `writing-article`, `writing-report-section`, `writing-one-pager`, `writing-social-post`, `build-in-public`,
 `linkedin-article`, `team-update`, `team-emails`), and so do journeys that write, such as the State of the
 Nation. Until this skill writes that file the plugin's template (`status: template` in its front matter) is what
-`holon prompt voice` prints, and the project has no voice. The voice holds only what is the project's own. The sentence and paragraph rules every project
-shares stay in the plugin's `writing` prompt, so improvements reach every project; the voice adds to them only
-where this project differs.
+`holon prompt voice` prints, and the project has no voice. The voice holds only what is the project's own. The plugin's `writing` prompt has no rules of style
+(it says what goes in and what is checked at the end), so how the project sounds is said here, mostly in pairs of
+before and after.
 
 Read the template first: `python3 .imagineering/holon prompt voice --plugin`. Keep its headings: the writing
 prompts look for them ("Who we serve", "Our story in time", "Our authors").
@@ -43,7 +43,7 @@ Fill each section of the template from the sources, in the project's own words:
 - **How we sound:** three to five qualities. For each, a do, a don't, and a before and after. Take the
   "before" from real writing (the project's own drafts, or a generic sentence of the kind it wants to avoid)
   and write the "after" in the voice. Check every fact in an "after" against the record.
-- **Sentences and paragraphs:** only what the project adds to the plugin's rules, if anything.
+- **Sentences and paragraphs:** only what this project does in its own way, each with a before and after.
 - **Craft, our authors, words we use and avoid:** from what the sources show, with a reason for each word to
   avoid and what to say instead. Keep the project's words (journey, flow, members, document).
 - **Checklist:** the template's first questions, then the project's own.

@@ -10,6 +10,17 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 29 December 2026: the writing prompts say what goes in and what is checked, not how to write
+
+- `writing` no longer carries the page of rules about sentences and paragraphs of 16 December. Blind readers preferred
+  drafts written without them. It now says what has to be there before a draft (the author's own words, whole), and what
+  is checked after it: facts, lost doubts, and every sentence the author never said, listed as *Is this yours? Yes or no*.
+  Five drafts under these prompts against five under the old ones, six blind readers (agents): 28 to 2 as readers, 27 to 3
+  for the author's voice.
+- `writing-article` and `writing-social-post` keep their length and what must be in a text, and drop the fixed shape.
+- `voice`, `create-voice`, the channel prompts and the State of the Nation prompts say the same.
+- Projects need no sync: prompts are read from the plugin. A project that wants rules of style writes them in its voice.
+
 ## 29 December 2026: review an idea through five lenses
 
 - New skill `idea-lens-review`: persona, jobs to be done, journey, lean validation and go to market,
