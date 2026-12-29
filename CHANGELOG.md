@@ -10,6 +10,11 @@ This page records what changed for projects, newest first. Entries are dated rat
 the build of a change is only known once it is on `main`. Each migration names its id and the schema
 change it makes, and `migrations.json` lists them in order.
 
+## 29 December 2026: review an idea through five lenses
+
+- New skill `idea-lens-review`: persona, jobs to be done, journey, lean validation and go to market,
+  ending with the riskiest assumption and the next cheapest experiment.
+
 ## 28 December 2026: the ChatGPT export works with ChatGPT's current page
 
 - `export-chatgpt-as-markdown` found no messages: ChatGPT had changed its page. It now finds them again, scrolls

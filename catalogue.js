@@ -900,6 +900,12 @@ HOLON.data("catalogue", [
 },
 {
   "kind": "skill",
+  "id": "idea-lens-review",
+  "name": "idea-lens-review",
+  "purpose": "Put a product, venture or service idea through a set of proven lenses (customer persona, jobs-to-be-done, user/customer journey, lean validation and assumption mapping, go-to-market) and come out with the riskiest assumption and the next cheapest experiment. Use this whenever someone shares a raw idea, a pitch, a concept doc, a voice-note transcript or a \"what if we built...\" and wants it pressure-tested, developed, critiqued, de-risked or turned into a plan, even if they never name a framework. Also use it to decide which single lens (persona, JTBD, journey, lean validation, GTM) an idea needs next."
+},
+{
+  "kind": "skill",
   "id": "invite-member",
   "name": "invite-member",
   "purpose": "Bring a new member into the project - record them with their GitHub username, invite them to the project's GitHub repository on the sender's yes, and draft their welcome email from the project's own state with the standard start and follow-up prompts."
